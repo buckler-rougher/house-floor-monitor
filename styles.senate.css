@@ -7765,4 +7765,5 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
 body:has(.rules-page-rule) { overflow-x: clip; }
 ::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: var(--text-primary); }
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
+.committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
