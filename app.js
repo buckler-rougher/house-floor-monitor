@@ -4504,6 +4504,25 @@ function emptyBillsColumn(kind, otherCount) {
 }
 
 // Update bills display
+// A bill the House took up that is not on the schedule ("Also on the floor") has only what the Clerk's floor log says, and a row of the log without a quoted title leaves the card with none. The bill's window
+// asks Congress.gov for its record (lib/remote-bill.js, kept and shared), so the card asks the same way and shows the title from it when it arrives. Asked once for each bill (again after five minutes if it failed).
+const _offScheduleTitles = new Map();   // bill id -> the title from the record
+const _offScheduleAsked = new Map();    // bill id -> when it was asked
+function offScheduleTitle(bill) {
+    if (bill.title || !bill.offSchedule) return bill.title || '';
+    const kept = _offScheduleTitles.get(bill.id);
+    if (kept) return kept;
+    const at = _offScheduleAsked.get(bill.id);
+    if (globalThis.RemoteBill && (!at || Date.now() - at > 5 * 60 * 1000)) {
+        _offScheduleAsked.set(bill.id, Date.now());
+        RemoteBill.fetch(bill.id, 'https://api.evanhollander.org/house-floor/api').then((res) => {
+            const t = res && res.bill && res.bill.title;
+            if (t) { _offScheduleTitles.set(bill.id, t); updateBillsDisplay(); }
+        });
+    }
+    return '';
+}
+
 function updateBillsDisplay() {
     if (!elements.ruleBillsList || !elements.suspensionBillsList) return;
 
@@ -4711,7 +4730,7 @@ function createBillCard(bill, procedure) {
                     <span class="bill-id">${bill.id}</span>
                     ${whipRecTagHtml(bill.id)}
                 </div>
-                <div class="bill-title">${escapeHtml(bill.title)}</div>
+                <div class="bill-title">${escapeHtml(offScheduleTitle(bill))}</div>
                 <div class="bill-meta">
                     <div class="bill-action">${actionText}</div>
                     <div class="bill-date">${actionDate}</div>
