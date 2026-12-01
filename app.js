@@ -5053,7 +5053,13 @@ function openBillModal(billId, opts = {}) {
     const API_BASE = 'https://api.evanhollander.org/house-floor/api';
     const hasDetails = (b) => !!(b.sponsor || b.summary || (b.committees && b.committees.length));
     let detailsState = null;
-    if (!hasDetails(bill) && bill.scheduledRule) {
+    // "Senate amendment to H.R. 2347" is how the schedule words the Senate's amendment, not a bill number: Congress.gov has no record under that name (the lookup always failed), and the record it does have
+    // is of the House bill the amendment amends. So the window does not ask, and points to that bill.
+    const amends = /^Senate amendment to\s+(H\.\s?R\.|S\.|H\.\s?J\.\s?Res\.|S\.\s?J\.\s?Res\.|H\.\s?Con\.\s?Res\.|S\.\s?Con\.\s?Res\.)\s*(\d+)/i.exec(bill.id || '');
+    const amendedId = amends ? `${amends[1].replace(/\s+/g, '')} ${amends[2]}` : null;
+    if (!hasDetails(bill) && amendedId) {
+        detailsState = 'amendment';
+    } else if (!hasDetails(bill) && bill.scheduledRule) {
         detailsState = 'unposted';
     } else if (!hasDetails(bill)) {
         const hit = RemoteBill.cached(bill.id);
@@ -5150,6 +5156,8 @@ function openBillModal(billId, opts = {}) {
     const pendingHtml = pending.sections, summaryPendingHtml = pending.summary;
     const detailsStateHtml = detailsState === 'loading'
         ? pendingHtml
+        : detailsState === 'amendment'
+            ? `<div class="bill-modal-details-state" role="status"><span>This is the Senate\u2019s amendment to <button type="button" class="bill-open" data-bill-open="${escapeHtml(amendedId)}">${escapeHtml(amendedId)}</button>, so Congress.gov has no record of its own for it. The House bill it amends has one.</span></div>`
         : detailsState === 'unposted'
             ? '<div class="bill-modal-details-state" role="status"><span>Congress.gov has not posted this resolution yet. The schedule\u2019s own text is linked below.</span></div>'
         : detailsState === 'failed'
