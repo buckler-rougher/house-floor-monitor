@@ -3680,6 +3680,27 @@ function mergeBills(newArr, existingArr, isQuick = false) {
     });
 }
 
+// The special rule that governs a bill, by its id as the schedule words it. A Senate amendment is listed as "Senate amendment to H.R. 2347", which normalizes to a key of its own and never matches the
+// rule's "HR2347", so the bill number inside the text is the fallback.
+function ruleForBill(billId) {
+    return specialRulesMap.get(normalizeBillIdForRules(billId)) || specialRulesMap.get(extractBillNormFromText(billId)) || undefined;
+}
+
+// The special rules the Majority Leader's schedule lists under "May be considered" ("H. Res. 1679: Providing for consideration of the bill (H.R. 11142) ...; providing for consideration of the bill (H.R. 3495) ..."),
+// in the shape /api/rules gives, for any rule Congress.gov does not have yet (`known`: the numbers it does). The bills are the ones the title names; the status is pending, which is what the schedule says.
+function scheduledRules(mayBe, known) {
+    const out = [];
+    for (const b of mayBe || []) {
+        const m = /^H\.\s?Res\.\s*(\d+)$/i.exec(String(b.id || '').trim());
+        if (!m || known.has(m[1]) || !/providing for consideration/i.test(b.title || '')) continue;
+        const bills = [];
+        for (const t of String(b.title).matchAll(/\b(H\.R\.|S\.|H\.J\.Res\.|H\.Con\.Res\.|S\.Con\.Res\.|S\.J\.Res\.|S\.Res\.)\s*(\d+)/gi)) bills.push(normalizeBillIdForRules(`${t[1]} ${t[2]}`));
+        if (!bills.length) continue;
+        out.push({ hres: `H.Res. ${m[1]}`, hresNum: m[1], title: String(b.title).replace(/\s+/g, ' ').trim(), bills, ruleStatus: 'filed', passageVote: null, passageRoll: null, pdfUrl: b.textUrl || null, sponsor: null });
+    }
+    return out;
+}
+
 // Apply a combined bills+rules+whip payload (from either an initial fetch or an
 // SSE push from the DO). Handles all merge/override logic in one place.
 function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQuick = false) {
@@ -3698,8 +3719,10 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
 
     if (!isQuick) billsFullyEnriched = true;
 
-    // Apply rules — preserve any in-memory ruleStatus overrides set by reconcileVoteWithBills
-    if (rulesData) {
+    // Apply rules — preserve any in-memory ruleStatus overrides set by reconcileVoteWithBills.
+    // The rules are Congress.gov's, PLUS any rule the Majority Leader's schedule names that Congress.gov does not have yet (it can take a day or more): that one is built from the schedule's own title
+    // (scheduledRules, below). Without it the Special Rule cards were LAST week's rule, still mapped to the bills it once covered, and this week's rules sat in May Be Considered as plain cards.
+    {
         const ruleStatusOverrides = new Map();
         const prevRuleStatus = new Map(); // hresNum -> ruleStatus, for notification transitions below
         for (const entry of specialRulesMap.values()) {
@@ -3709,16 +3732,21 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
             }
             if (!prevRuleStatus.has(entry.hresNum)) prevRuleStatus.set(entry.hresNum, entry.ruleStatus);
         }
-        specialRulesMap.clear();
+        const fromCongress = rulesData ? (rulesData.rules || []) : null;   // null: this payload carries no rules (a quick poll), so the map is kept as it is
+        if (fromCongress) specialRulesMap.clear();
+        const known = new Set(fromCongress ? fromCongress.map((r) => String(r.hresNum)) : [...specialRulesMap.values()].map((r) => String(r.hresNum)));
+        const fromSchedule = scheduledRules(billsData.mayBeConsideredBills, known);
         // Sort ascending by H.Res. number so that when a bill has been re-attached to
         // successive rules across weeks, the newest rule always wins the .set() below —
         // Congress.gov's updateDate order is not reliable for this (a bill can appear in
         // several rules, and the map must resolve to whichever one currently governs it).
-        const sortedRules = [...(rulesData.rules || [])].sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
+        const sortedRules = [...(fromCongress || []), ...fromSchedule].sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
         for (const rule of sortedRules) {
             const override = ruleStatusOverrides.get(rule.hresNum);
             const resolvedStatus = override?.ruleStatus ?? rule.ruleStatus;
             for (const billKey of rule.bills) {
+                const existing = specialRulesMap.get(billKey);
+                if (existing && Number(existing.hresNum) > Number(rule.hresNum)) continue;   // a newer rule already governs it
                 specialRulesMap.set(billKey, {
                     hres: rule.hres, hresNum: rule.hresNum, title: rule.title || null,
                     passageVote: override?.passageVote ?? rule.passageVote ?? null,
@@ -4545,7 +4573,7 @@ function updateBillsDisplay() {
         const seen = new Set();
         const cards = [];
         for (const bill of billsData.ruleBills) {
-            const rule = specialRulesMap.get(normalizeBillIdForRules(bill.id));
+            const rule = ruleForBill(bill.id);
             if (rule && !seen.has(rule.hresNum)) {
                 seen.add(rule.hresNum);
                 const statusClass = rule.ruleStatus === 'passed' ? 'passed'
@@ -5104,7 +5132,7 @@ function openBillModal(billId, opts = {}) {
             ? `<div class="bill-modal-details-state is-failed" role="status"><span>${SourceError.text('details', 'congress')}</span><button class="bill-retry" type="button">Try again</button></div>`
             : '';
 
-    const modalRule = bill.procedure === 'rule' ? specialRulesMap.get(normalizeBillIdForRules(bill.id)) : null;
+    const modalRule = bill.procedure === 'rule' ? ruleForBill(bill.id) : null;
     // Fall back to governingHres from the schedule XML when specialRulesMap doesn't have a match
     // (e.g. the H.Res fell outside the top-50 Congress.gov results or the rules endpoint is stale).
     const fallbackHres = (!modalRule && bill.procedure === 'rule' && bill.governingHres) ? bill.governingHres : null;
@@ -7431,7 +7459,7 @@ function updateDebateSection(items) {
     }
 
     // ── 6. Special rule tag ───────────────────────────────────────────────
-    const specialRule = foundBill ? specialRulesMap.get(normalizeBillIdForRules(foundBill.id)) : null;
+    const specialRule = foundBill ? ruleForBill(foundBill.id) : null;
     const fallbackDebateHres = (!specialRule && foundBill?.governingHres) ? foundBill.governingHres : null;
     if (elements.debateRuleTag) {
         if (specialRule) {
