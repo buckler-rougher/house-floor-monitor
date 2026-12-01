@@ -94,13 +94,29 @@ if [ "$mode" = pr ] && [ "$branch" = "$default" ]; then
   branch="$newbranch"
 fi
 
+# A signed commit goes through the 1Password SSH agent, and it fails ("failed to write commit object") when 1Password is closed or locked. So a failed commit opens 1Password (it asks to be
+# unlocked) and tries again for a while, instead of stopping for a person to notice; it still fails closed, with nothing committed or pushed, if 1Password never answers.
+commit_signed() {
+  local tries=0 max="${SHIP_SIGN_TRIES:-8}"
+  until git commit -q -m "$1"; do
+    tries=$((tries + 1))
+    if [ "$(git config --get commit.gpgsign)" != true ] || [ "$tries" -ge "$max" ]; then
+      echo "the commit could not be signed. Open and unlock 1Password, then run this again." >&2
+      return 1
+    fi
+    echo "   the commit could not be signed: opening 1Password, unlock it if it asks (try $tries of $max)" >&2
+    open -a 1Password 2>/dev/null || true
+    sleep 6
+  done
+}
+
 trailer="Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 if git diff --quiet && git diff --cached --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
   say "nothing to commit (the branch already holds the change)"
 else
   git add -A
   git diff --cached --stat
-  run git commit -q -m "$msg
+  run commit_signed "$msg
 
 $trailer"
 fi
