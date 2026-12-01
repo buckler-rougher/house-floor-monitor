@@ -3696,7 +3696,7 @@ function scheduledRules(mayBe, known) {
         const bills = [];
         for (const t of String(b.title).matchAll(/\b(H\.R\.|S\.|H\.J\.Res\.|H\.Con\.Res\.|S\.Con\.Res\.|S\.J\.Res\.|S\.Res\.)\s*(\d+)/gi)) bills.push(normalizeBillIdForRules(`${t[1]} ${t[2]}`));
         if (!bills.length) continue;
-        out.push({ hres: `H.Res. ${m[1]}`, hresNum: m[1], title: String(b.title).replace(/\s+/g, ' ').trim(), bills, ruleStatus: 'filed', passageVote: null, passageRoll: null, pdfUrl: b.textUrl || null, sponsor: null });
+        out.push({ hres: `H.Res. ${m[1]}`, hresNum: m[1], title: String(b.title).replace(/\s+/g, ' ').trim(), bills, ruleStatus: 'filed', passageVote: null, passageRoll: null, pdfUrl: b.textUrl || null, sponsor: null, fromSchedule: true });
     }
     return out;
 }
@@ -3752,7 +3752,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
                     passageVote: override?.passageVote ?? rule.passageVote ?? null,
                     passageRoll: override?.passageRoll ?? rule.passageRoll ?? null,
                     pdfUrl: rule.pdfUrl, ruleStatus: resolvedStatus,
-                    bills: rule.bills, sponsor: rule.sponsor || null,
+                    bills: rule.bills, sponsor: rule.sponsor || null, fromSchedule: !!rule.fromSchedule,
                 });
             }
             // Notify once per rule (not per bill) when it's reported or adopted, if any
@@ -4602,6 +4602,7 @@ function updateBillsDisplay() {
                     pdfUrl: rule.pdfUrl || null,
                     coveredBills: rule.bills || [],
                     sponsor: rule.sponsor || null,
+                    scheduledRule: !!rule.fromSchedule,   // built from the schedule: Congress.gov has no record of it yet, so the window does not ask for one
                 });
                 cards.push(`
                     <button class="bill-card" data-bill-id="${ruleCardId}" data-status="${statusClass}" type="button">
@@ -5033,7 +5034,9 @@ function openBillModal(billId, opts = {}) {
     const API_BASE = 'https://api.evanhollander.org/house-floor/api';
     const hasDetails = (b) => !!(b.sponsor || b.summary || (b.committees && b.committees.length));
     let detailsState = null;
-    if (!hasDetails(bill)) {
+    if (!hasDetails(bill) && bill.scheduledRule) {
+        detailsState = 'unposted';
+    } else if (!hasDetails(bill)) {
         const hit = RemoteBill.cached(bill.id);
         if (hit && !hit.error) applyRemoteDetails(bill, hit.bill);
         else if (hit && hit.error) detailsState = 'failed';
@@ -5128,6 +5131,8 @@ function openBillModal(billId, opts = {}) {
     const pendingHtml = pending.sections, summaryPendingHtml = pending.summary;
     const detailsStateHtml = detailsState === 'loading'
         ? pendingHtml
+        : detailsState === 'unposted'
+            ? '<div class="bill-modal-details-state" role="status"><span>Congress.gov has not posted this resolution yet. The schedule\u2019s own text is linked below.</span></div>'
         : detailsState === 'failed'
             ? `<div class="bill-modal-details-state is-failed" role="status"><span>${SourceError.text('details', 'congress')}</span><button class="bill-retry" type="button">Try again</button></div>`
             : '';
