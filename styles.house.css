@@ -12825,6 +12825,12 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 
 @media (max-width: 640px) {
     .bills-columns { padding-left: var(--sp-12); padding-right: var(--sp-12); }
-    .bill-meta { flex-wrap: wrap; row-gap: var(--sp-2); }
-    .bill-date { white-space: nowrap; }
+    #bills .bill-card .bill-id-row { flex-wrap: nowrap; min-width: 0; }
+    #bills .bill-card .bill-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #bills .bill-card .whip-tag { flex: none; }
+    #bills .bill-card .bill-title { min-height: 2lh; }
+    #bills .bill-card .bill-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--sp-2); align-items: baseline; }
+    #bills .bill-card .bill-action { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #bills .bill-card .bill-date { grid-column: 1; white-space: nowrap; min-height: 1lh; }
+    #bills .bill-card .bill-rice { grid-column: 2; margin-left: 0; }
 }
