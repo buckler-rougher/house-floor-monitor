@@ -12825,7 +12825,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 
 @media (max-width: 640px) {
     .bills-columns { padding-left: var(--sp-12); padding-right: var(--sp-12); }
-    #bills .bill-card .bill-id-row { flex-wrap: nowrap; min-width: 0; }
+    #bills .bill-card .bill-id-row { flex-wrap: nowrap; min-width: 0; min-height: 1.41rem; }
     #bills .bill-card .bill-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #bills .bill-card .whip-tag { flex: none; }
     #bills .bill-card .bill-title { min-height: 2lh; }
