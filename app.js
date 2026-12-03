@@ -448,7 +448,9 @@ function startRestFallback(es) {
     const proceedings = async () => { const p = await get('/proceedings'); if (p && !p.error) push('proceedings', p); };
     bills();
     proceedings();
-    restFallbackTimers = [setInterval(bills, 180_000), setInterval(proceedings, 30_000)];
+    // Every open tab polls while the stream is out, and each request counts against the Worker's daily allowance on the free plan, so: a hidden tab does not ask, and the pace is a minute and a half for the
+    // proceedings and six minutes for the bills.
+    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000)];
 }
 
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
