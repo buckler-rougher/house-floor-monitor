@@ -14059,6 +14059,15 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-row.lv1 { margin-left: 28px; }
 .rules-page-row.nolab { grid-template-columns: 1fr; }   /* the Constitution's paragraphs carry no labels */
 .rules-page-note { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); margin: 0 0 var(--sp-12); }   /* the Archives' notes on an amendment (dates, what it changed) */
+.rules-page-flow p { margin: 0 0 var(--sp-8); }   /* the Senate's rules: the committee's own paragraphs and numbered lists (senate-rules.html) */
+.rules-page-flow ol, .rules-page-flow ul { margin: 0 0 var(--sp-8); padding-left: 1.7em; }
+.rules-page-flow li { margin: 0 0 var(--sp-8); padding-left: 0.2em; }
+.rules-page-flow li > p { margin: 0 0 var(--sp-6); }
+.rules-page-flow sup { font-size: 0.7em; line-height: 0; margin: 0 0.1em; color: var(--text-muted); }
+.rules-page-flow h3, .rules-page-flow h4, .rules-page-flow h5 { font-size: var(--fs-sm); font-weight: 700; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: var(--sp-16) 0 var(--sp-8); }
+.rules-page-notes { margin-top: var(--sp-16); padding-top: var(--sp-8); border-top: 1px solid var(--border-color); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); }   /* the footnotes under a rule, as the committee prints them */
+.rules-page-notes p { margin: 0 0 var(--sp-4); }
+.rules-page-notes sup { font-size: 0.75em; line-height: 0; margin-right: 0.35em; }
 .rules-page-note a { color: var(--accent-blue); text-decoration: none; }
 .rules-page-note a:hover { text-decoration: underline; }
 .rules-page-signers { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--sp-8); }
