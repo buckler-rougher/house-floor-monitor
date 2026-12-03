@@ -71,6 +71,9 @@ const ratified = units.map((u) => /Ratified ([A-Z][a-z]+)\.? (\d{1,2}), (\d{4})/
   .map((m) => ({ y: Number(m[3]), m: MONTHS.findIndex((x) => x.startsWith(m[1].slice(0, 3))), d: Number(m[2]) })).filter((r) => r.m >= 0)
   .sort((a, b) => (a.y - b.y) || (a.m - b.m) || (a.d - b.d)).pop();
 const amendedHtml = ratified ? `                <span>Last amended <b>${ratified.d} ${MONTHS[ratified.m]} ${ratified.y}</b></span>\n` : '';
+// "Archives reviewed 20 November 2025": the earliest review date of the three transcriptions (the notes come from the oldest), as dev/constitution-parse.mjs read it
+const rev = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.reviewed || '');
+const reviewedHtml = rev ? `                <span>Archives reviewed <b>${Number(rev[3])} ${MONTHS[Number(rev[2]) - 1]} ${rev[1]}</b></span>\n` : '';
 const nArticles = units.filter((u) => u.kind === 'article').length;
 const nAmendments = units.filter((u) => u.kind === 'amendment').length;
 const title = 'The Constitution | Monitoring the House Floor';
@@ -114,7 +117,7 @@ const html = `<!DOCTYPE html>
             <div class="rules-page-meta">
                 <span><b>${nArticles}</b> articles</span>
                 <span><b>${nAmendments}</b> amendments</span>
-${amendedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (archives.gov)</a></span>
+${amendedHtml}${reviewedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (archives.gov)</a></span>
             </div>
         </div>
 

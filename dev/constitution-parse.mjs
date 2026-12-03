@@ -105,9 +105,12 @@ for (const u of units) for (const s of u.sections) if (!s.paras.length) throw ne
 const notes = (u) => { if (!u.notes || !u.notes.length) delete u.notes; if (!u.footnotes || !u.footnotes.length) delete u.footnotes; return u; };
 units.forEach(notes);
 
-const updated = (/last reviewed on ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(mainL.join('\n')) || [])[1] || null;
+// each page says "This page was last reviewed on November 20, 2025": the earliest of the three is the date the whole text is good to (the notes on the amendments come from the oldest page)
+const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const reviewedOf = (L) => { const m = /last reviewed on ([A-Z][a-z]+) (\d{1,2}), (\d{4})/.exec(L.join('\n')); if (!m || MON.indexOf(m[1]) < 0) throw new Error('no review date'); return `${m[3]}-${String(MON.indexOf(m[1]) + 1).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`; };
+const pageDates = [mainL, bofrL, lateL].map(reviewedOf);
 const out = {
-  source: { title: 'The Constitution of the United States: A Transcription (National Archives)', url: BASE + 'constitution-transcript', pages: NAMES.map((n) => BASE + n), reviewed: updated },
+  source: { title: 'The Constitution of the United States: A Transcription (National Archives)', url: BASE + 'constitution-transcript', pages: NAMES.map((n, k) => ({ url: BASE + n, reviewed: pageDates[k] })), reviewed: [...pageDates].sort()[0] },
   units,
 };
 fs.writeFileSync(path.join(root, 'dev/constitution.json'), JSON.stringify(out, null, 1) + '\n');

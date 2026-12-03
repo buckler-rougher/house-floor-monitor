@@ -45,4 +45,10 @@ ok('the title block says when it was last amended: the 27th Amendment, ratified 
   assert.ok(fs.readFileSync(path.join(root, 'constitution.html'), 'utf8').includes('Last amended <b>7 May 1992</b>'));
 });
 
+ok('the title block also says when the Archives last reviewed the text (the earliest of its three pages)', () => {
+  assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(DOC.source.reviewed));
+  assert.strictEqual(DOC.source.reviewed, DOC.source.pages.map((p) => p.reviewed).sort()[0]);
+  assert.ok(/Archives reviewed <b>\d{1,2} [A-Z][a-z]+ \d{4}<\/b>/.test(fs.readFileSync(path.join(root, 'constitution.html'), 'utf8')));
+});
+
 console.log(`${n} passed`);

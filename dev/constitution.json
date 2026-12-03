@@ -3,11 +3,20 @@
   "title": "The Constitution of the United States: A Transcription (National Archives)",
   "url": "https://www.archives.gov/founding-docs/constitution-transcript",
   "pages": [
-   "https://www.archives.gov/founding-docs/constitution-transcript",
-   "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
-   "https://www.archives.gov/founding-docs/amendments-11-27"
+   {
+    "url": "https://www.archives.gov/founding-docs/constitution-transcript",
+    "reviewed": "2026-09-08"
+   },
+   {
+    "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+    "reviewed": "2026-11-23"
+   },
+   {
+    "url": "https://www.archives.gov/founding-docs/amendments-11-27",
+    "reviewed": "2025-11-20"
+   }
   ],
-  "reviewed": "September 8, 2026"
+  "reviewed": "2025-11-20"
  },
  "units": [
   {
