@@ -12870,7 +12870,10 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-eyebrow { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-amber); margin: 0 0 var(--sp-12); }
 .rules-page h1 { font-size: clamp(30px, 4.4vw, 42px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0 0 var(--sp-12); }
 .rules-page-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-6) var(--sp-20); font-size: var(--fs-md); color: var(--text-muted); }
-.rules-page-meta .panel-source { font-size: calc(var(--fs-md) * 0.75); margin-left: auto; }
+.rules-page-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-4) var(--sp-16); margin: 0 0 var(--sp-12); }
+.rules-page-top .rules-page-eyebrow { margin: 0; }
+.rules-page-top .panel-source { margin-left: auto; font-size: var(--fs-xs); }
+.rules-page-date b { margin-left: 0.3em; }
 .rules-page-meta b { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .rules-page-text a { color: var(--accent-blue); text-decoration: none; }
 .rules-page-text a:hover { text-decoration: underline; }
@@ -12886,6 +12889,13 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 
 .rules-page-row { display: grid; grid-template-columns: 56px 1fr; gap: var(--sp-8); padding: 3px 0; }
 .rules-page-row.lv1 { margin-left: 28px; }
+.rules-page-row.nolab { grid-template-columns: 1fr; }
+.rules-page-note { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); margin: 0 0 var(--sp-12); }
+.rules-page-note a { color: var(--accent-blue); text-decoration: none; }
+.rules-page-note a:hover { text-decoration: underline; }
+.rules-page-signers { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--sp-8); }
+.rules-page-signers b { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); font-family: var(--font-sans, inherit); }
+.rules-page-signers span { display: block; }
 .rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); padding-top: 3px; }
 .rules-page-text { font-family: 'EMH Serif', Georgia, serif; font-size: 15px; line-height: 1.65; color: var(--text-secondary); }
 @media (max-width: 640px) {
