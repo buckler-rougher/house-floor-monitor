@@ -6985,6 +6985,9 @@ function renderPrivileged() {
         const what = n.title || 'Privileged resolution';
         const running = n.state === 'noticed' || n.state === 'due';
         const who = n.seat ? dischargeSponsorHtml(n.seat, 'Gave notice') : `<span class="dp-sponsor-name">Mr. ${escapeHtml(n.member)}</span>`;
+        // the rule the notice rests on, when the Clerk's sentence names one: a chip that opens it
+        const cited = globalThis.RuleModal ? globalThis.RuleModal.firstCitation(n.text) : null;
+        const ruleChip = cited ? `<span>${globalThis.RuleModal.button(cited)}</span>` : '';
         return {
             key: n.noticeAt, at: n.noticeAt,
             html: `
@@ -6998,6 +7001,7 @@ function renderPrivileged() {
                 ${running ? '<span class="dp-clock gi gi-clock" aria-hidden="true"></span>' : ''}<span class="dp-standing is-${st.cls}">${escapeHtml(n.state === 'noticed' ? 'Notice given' : st.label(n))}</span>
                 <span>noticed ${escapeHtml(when(n.noticeAt))}</span>
                 ${running ? '<span>the Speaker sets the time</span>' : ''}
+                ${ruleChip}
                 <a class="ext" href="https://clerk.house.gov/FloorSummary/ViewFloorActions?date=${escapeHtml(encodeURIComponent(new Date(n.noticeAt).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', timeZone: 'America/New_York' })))}" target="_blank" rel="noopener">Floor record</a>
             </div>
             <div class="dp-people">${who}</div>
@@ -8394,7 +8398,8 @@ function updatePrivilegeNoticeSection(item) {
         });
     }
     const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT (?:TO|OF) OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
-    if (elements.privilegeNoticeDescription) elements.privilegeNoticeDescription.textContent = desc;
+    // the Clerk's sentence names the rule it rests on ("pursuant to clause 2(a)(1) of rule IX"): that citation opens the rule (lib/rule-modal.js)
+    if (elements.privilegeNoticeDescription) elements.privilegeNoticeDescription.innerHTML = globalThis.RuleModal ? globalThis.RuleModal.linkify(escapeHtml(desc)) : escapeHtml(desc);
     const who = desc.match(/^(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+(.+?)\s+notified\b/i);
     const raw = who ? who[1].trim() : '';
     const paren = raw.match(/^(.*?)\s*\(([A-Z]{2})\)$/);
