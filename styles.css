@@ -14035,7 +14035,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page { max-width: 720px; margin: 48px auto; padding: 0 var(--sp-24); }
 .rules-page-intro { margin: 0 0 var(--sp-40); padding-bottom: var(--sp-28); border-bottom: 1px solid var(--border-color); }
 .rules-page-eyebrow { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-amber); margin: 0 0 var(--sp-12); }
-.rules-page h1 { font-family: 'EMH Serif', Georgia, serif; font-size: clamp(36px, 5.2vw, 52px); font-weight: 400; line-height: 1.08; letter-spacing: -0.012em; color: var(--text-primary); margin: 0 0 var(--sp-16); }
+.rules-page h1 { font-size: clamp(30px, 4.4vw, 42px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0 0 var(--sp-16); }
 .rules-page-lede { font-size: var(--fs-xl); line-height: 1.5; color: var(--text-secondary); margin: 0 0 var(--sp-20); max-width: 34em; }
 .rules-page-meta { display: flex; flex-wrap: wrap; gap: var(--sp-6) var(--sp-20); font-size: var(--fs-md); color: var(--text-muted); }
 .rules-page-meta b { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
