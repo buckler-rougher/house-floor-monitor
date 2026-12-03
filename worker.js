@@ -5422,6 +5422,20 @@ async function handleHouseCalendar(env, dateParam) {
   });
 }
 
+// ── /api/house-rule?rule=IX ─────────────────────────────────────────
+// One rule of the Rules of the House, verbatim (lib/house-rule-clauses.js, read off the House's own PDF): what the page's rule modal (lib/rule-modal.js) shows when a citation such as "clause 2(a)(1) of rule IX"
+// is clicked. The text is a constant of the build, so there is no KV and no upstream call, and the answer can be kept a day.
+function handleHouseRule(ruleRaw) {
+  const doc = globalThis.HouseRuleClauses;
+  const key = String(ruleRaw || '').toUpperCase();
+  const clauses = doc && doc.rules && doc.rules[key];
+  const base = { ...CORS_HEADERS, 'Content-Type': 'application/json' };
+  if (!clauses) return new Response(JSON.stringify({ error: 'no such rule' }), { status: 404, headers: { ...base, 'Cache-Control': 'public, max-age=3600' } });
+  const out = {};
+  for (const [n, c] of Object.entries(clauses)) out[n] = { heading: c.heading, text: c.text };
+  return new Response(JSON.stringify({ rule: key, title: (doc.titles && doc.titles[key]) || null, source: doc.source, clauses: out }), { headers: { ...base, 'Cache-Control': 'public, max-age=86400' } });
+}
+
 // ── /api/special-rule?n=1656 ─────────────────────────────────────────────────
 // What a special rule does, read from its text by lib/special-rule.js (patterns, no model) and put in the shape the page draws (lib/special-rule-model.js). The text is GovInfo's
 // enrolled or reported print of the resolution (BILLS-119hres<N>rh | eh | ih), never anything but the House's own words. An extension is a chain across rules (a later rule changes an
@@ -7653,6 +7667,8 @@ async function handleRequest(request, env) {
     return await handleAppropriations(env);
   } else if (/^\/api\/og\/[a-z0-9]+\.png$/.test(path) && request.method === 'GET') {
     return await handleOgImage(env, path.slice('/api/og/'.length, -'.png'.length), url);
+  } else if (path === '/api/house-rule' && request.method === 'GET') {
+    return handleHouseRule(url.searchParams.get('rule'));
   } else if (path === '/api/special-rule' && request.method === 'GET') {
     return await handleSpecialRule(env, url.searchParams.get('n'));
   } else if (path === '/api/discharge-calendar' && request.method === 'GET') {

@@ -12774,13 +12774,13 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 :root[data-chamber="senate"] #proceedings-feed button.proceedings-measure:hover { background: rgba(255, 255, 255, 0.035); border-color: var(--text-muted); }
 :root[data-chamber="senate"] #proceedings-feed .proceedings-measure-title { font-size: var(--fs-lg); margin-top: var(--sp-2); }
 
-.bill-open, button.proc-bill-link, .mem-bill, .mem-link {
+.bill-open, button.proc-bill-link, .mem-bill, .mem-link, .rule-cite {
     padding: 0 var(--sp-6); margin: 0 -1px; border: 1px solid color-mix(in srgb, var(--accent-blue) 55%, transparent); border-radius: var(--radius-4);
     background: transparent; color: var(--accent-blue); text-decoration: none; cursor: pointer;
     transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease;
     -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.bill-open:is(:hover, :focus-visible), button.proc-bill-link:is(:hover, :focus-visible), .mem-bill:is(:hover, :focus-visible), .mem-link:is(:hover, :focus-visible) {
+.bill-open:is(:hover, :focus-visible), button.proc-bill-link:is(:hover, :focus-visible), .mem-bill:is(:hover, :focus-visible), .mem-link:is(:hover, :focus-visible), .rule-cite:is(:hover, :focus-visible) {
     background: color-mix(in srgb, var(--accent-blue) 16%, transparent); border-color: var(--accent-blue); text-decoration: none;
 }
 
@@ -12833,4 +12833,30 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
     #bills .bill-card .bill-action { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #bills .bill-card .bill-date { grid-column: 1; white-space: nowrap; min-height: 1lh; }
     #bills .bill-card .bill-rice { grid-column: 2; margin-left: 0; }
+}
+
+@font-face {
+    font-family: 'EMH Serif';
+    src: url('https://cdn.evanhollander.org/fonts/EMHSerif.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+.rule-cite { font: inherit; }
+.rule-modal-body { padding: var(--sp-4) var(--sp-24) var(--sp-20); }
+.rule-modal-heading { font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 var(--sp-8); }
+.rule-modal-row { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-12); padding: var(--sp-8) 0; border-top: 1px solid var(--border-color); }
+.rule-modal-heading + .rule-modal-row, .rule-modal-body > .rule-modal-row:first-child { border-top: 0; }
+.rule-modal-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.rule-modal-text { font-family: 'EMH Serif', Georgia, serif; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.rule-modal-row.is-cited { background: rgba(255, 193, 7, 0.07); margin: 0 calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); border-radius: var(--radius-6); border-top-color: transparent; }
+.rule-modal-row.is-cited + .rule-modal-row { border-top-color: transparent; }
+.rule-modal-row.is-cited .rule-modal-lab { color: var(--accent-amber); font-weight: 700; }
+.rule-modal-row.is-cited .rule-modal-text { color: var(--text-primary); }
+.rule-modal-empty { margin: var(--sp-8) 0; font-size: var(--fs-md); color: var(--text-muted); }
+.rule-modal-foot { padding: var(--sp-12) var(--sp-24) var(--sp-20); font-size: var(--fs-sm); color: var(--text-muted); border-top: 1px solid var(--border-color); }
+@media (max-width: 640px) {
+    .rule-modal-body { padding-left: var(--sp-16); padding-right: var(--sp-16); }
+    .rule-modal-row { grid-template-columns: 48px 1fr; gap: var(--sp-8); }
+    .rule-modal-foot { padding-left: var(--sp-16); padding-right: var(--sp-16); }
 }

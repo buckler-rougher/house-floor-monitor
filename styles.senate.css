@@ -7707,3 +7707,10 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
   #bills .bill-card .bill-action { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #bills .bill-card .bill-date { grid-column: 1; white-space: nowrap; min-height: 1lh; }
 }
+@font-face {
+    font-family: 'EMH Serif';
+    src: url('https://cdn.evanhollander.org/fonts/EMHSerif.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
