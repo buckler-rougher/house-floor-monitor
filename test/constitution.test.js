@@ -41,8 +41,8 @@ ok('references in the Archives\' notes link to the place they name', () => {
   for (const m of page.matchAll(/href="#([^"]+)"/g)) assert.ok(page.includes(`id="${m[1]}"`), 'dead link #' + m[1]);
 });
 
-ok('the title block says when it was last amended: the 27th Amendment, ratified 7 May 1992', () => {
-  assert.ok(fs.readFileSync(path.join(root, 'constitution.html'), 'utf8').includes('Last amended <b>7 May 1992</b>'));
+ok('the title block says when it was last amended: the 27th Amendment, ratified 07 May 1992', () => {
+  assert.ok(fs.readFileSync(path.join(root, 'constitution.html'), 'utf8').includes('Last amended <b>07 May 1992</b>'));
 });
 
 ok('the title block also says when the Archives last reviewed the text (the earliest of its three pages)', () => {

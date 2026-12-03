@@ -14041,6 +14041,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-4) var(--sp-16); margin: 0 0 var(--sp-12); }   /* the eyebrow at the left and the standard source line at the right, on one row at the top of the title block */
 .rules-page-top .rules-page-eyebrow { margin: 0; }
 .rules-page-top .panel-source { margin-left: auto; font-size: var(--fs-xs); }
+.rules-page-date b { margin-left: 0.3em; }   /* a little air between a date's label and the date, whose mono face runs close to the sans before it */
 .rules-page-meta b { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .rules-page-text a { color: var(--accent-blue); text-decoration: none; }
 .rules-page-text a:hover { text-decoration: underline; }

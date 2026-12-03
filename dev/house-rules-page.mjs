@@ -55,7 +55,7 @@ const clauseCount = rules.reduce((n, r) => n + Object.keys(DOC.rules[r]).length,
 // "Updated 16 January 2025": the date on the Clerk's cover, as dev/house-rule-clauses.mjs read it (nothing is shown if it could not)
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const updated = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.updated || '');
-const updatedHtml = updated ? `                <span>Updated <b>${Number(updated[3])} ${MONTH_NAMES[Number(updated[2]) - 1]} ${updated[1]}</b></span>\n` : '';
+const updatedHtml = updated ? `                <span class="rules-page-date">Updated <b>${updated[3]} ${MONTH_NAMES[Number(updated[2]) - 1]} ${updated[1]}</b></span>\n` : '';
 const title = 'Rules of the House | Monitoring the House Floor';
 const desc = "The Rules of the House of Representatives for the 119th Congress, every rule and clause in full, verbatim from the House's own text.";
 const html = `<!DOCTYPE html>
@@ -79,7 +79,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205d">
+    <link rel="stylesheet" href="styles.house.css?v=20261205e">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
