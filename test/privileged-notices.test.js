@@ -88,4 +88,12 @@ ok('a discharge motion announcement is its own kind, names its measure, and is n
   assert.strictEqual(out.find((x) => x.kind === 'resolution').state, 'considered');
 });
 
+ok('the Clerk\'s "INTENT OF OFFER" wording (3 December 2026, Mr. Al Green) is the same notice', () => {
+  const [a] = PN.build([day('2026-12-03', row('2026-12-03', '15:34:30', 'NOTIFICATION OF INTENT OF OFFER RESOLUTION - Mr. Al Green (TX) notified the House of his intent to offer a privileged resolution pursuant to clause 2(a)(1) of rule IX.'))]);
+  assert.strictEqual(a.kind, 'resolution');
+  assert.strictEqual(a.member, 'Al Green (TX)');
+  assert.strictEqual(a.state, 'noticed');
+  assert.ok(!/^NOTIFICATION/.test(a.text));
+});
+
 console.log(`${n} passed`);
