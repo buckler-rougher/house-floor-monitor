@@ -14054,6 +14054,13 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 /* the parts of a clause: the label hangs in the margin, the text beside it, a numbered part one step in under its paragraph; no rules between them */
 .rules-page-row { display: grid; grid-template-columns: 56px 1fr; gap: var(--sp-8); padding: 3px 0; }
 .rules-page-row.lv1 { margin-left: 28px; }
+.rules-page-row.nolab { grid-template-columns: 1fr; }   /* the Constitution's paragraphs carry no labels */
+.rules-page-note { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); margin: 0 0 var(--sp-12); }   /* the Archives' notes on an amendment (dates, what it changed) */
+.rules-page-note a { color: var(--accent-blue); text-decoration: none; }
+.rules-page-note a:hover { text-decoration: underline; }
+.rules-page-signers { display: grid; grid-template-columns: 9.5em 1fr; gap: var(--sp-8); }
+.rules-page-signers b { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); font-family: var(--font-sans, inherit); }
+.rules-page-signers span { display: block; }
 .rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); padding-top: 3px; }
 .rules-page-text { font-family: 'EMH Serif', Georgia, serif; font-size: 15px; line-height: 1.65; color: var(--text-secondary); }
 @media (max-width: 640px) {
