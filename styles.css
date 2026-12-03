@@ -14036,10 +14036,10 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-intro { margin: 0 0 var(--sp-40); padding-bottom: var(--sp-28); border-bottom: 1px solid var(--border-color); }
 .rules-page-eyebrow { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-amber); margin: 0 0 var(--sp-12); }
 .rules-page h1 { font-size: clamp(30px, 4.4vw, 42px); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); margin: 0 0 var(--sp-12); }
-.rules-page-meta { display: flex; flex-wrap: wrap; gap: var(--sp-6) var(--sp-20); font-size: var(--fs-md); color: var(--text-muted); }
+.rules-page-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-6) var(--sp-20); font-size: var(--fs-md); color: var(--text-muted); }
 .rules-page-meta b { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.rules-page-meta a, .rules-page-text a { color: var(--accent-blue); text-decoration: none; }
-.rules-page-meta a:hover, .rules-page-text a:hover { text-decoration: underline; }
+.rules-page-text a { color: var(--accent-blue); text-decoration: none; }
+.rules-page-text a:hover { text-decoration: underline; }
 .rules-page-rule { margin-bottom: 48px; scroll-margin-top: var(--sp-24); }
 .rules-page-rule h2 { font-size: var(--fs-xl); font-weight: 600; color: var(--text-primary); margin: 0 0 var(--sp-16); padding-bottom: var(--sp-8); border-bottom: 1px solid var(--border-color); }
 .rules-page-num { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); margin-right: var(--sp-8); }
