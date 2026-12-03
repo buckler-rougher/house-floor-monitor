@@ -8367,7 +8367,7 @@ function updatePrivilegeNoticeSection(item) {
             hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
-    const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT TO OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
+    const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT (?:TO|OF) OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
     if (elements.privilegeNoticeDescription) elements.privilegeNoticeDescription.textContent = desc;
     const who = desc.match(/^(?:Mr|Mrs|Ms|Miss|Dr)\.?\s+(.+?)\s+notified\b/i);
     const raw = who ? who[1].trim() : '';
@@ -9640,7 +9640,7 @@ const SOURCE_ENTRY = {
     'committee-chair': [/act as chair/i, 'committee-chair-section'],
     'privilege': [/^point of personal privilege/i, 'privilege-section'],
     'house-privilege': [/^question of the privileges of the house/i, 'privilege-section'],
-    'privilege-notice': [/^notification of intent to offer/i, 'privilege-notice-section']
+    'privilege-notice': [/^notification of intent (?:to|of) offer/i, 'privilege-notice-section']
 };
 function updateSourceManifest(mode) {
     if (!globalThis.SourcePop) return;
