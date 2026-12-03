@@ -75,7 +75,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261204b">
+    <link rel="stylesheet" href="styles.house.css?v=20261204d">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -90,12 +90,10 @@ const html = `<!DOCTYPE html>
         <div class="rules-page-intro">
             <div class="rules-page-eyebrow">119th Congress</div>
             <h1>Rules of the House</h1>
-            <p class="rules-page-lede">Every rule and clause, word for word from the House's own text.</p>
             <div class="rules-page-meta">
                 <span><b>${rules.length}</b> rules</span>
                 <span><b>${clauseCount}</b> clauses</span>
                 <a class="ext" href="${esc(DOC.source.url)}" target="_blank" rel="noopener">Source PDF (rules.house.gov)</a>
-                <span>Not an official copy</span>
             </div>
         </div>
 
