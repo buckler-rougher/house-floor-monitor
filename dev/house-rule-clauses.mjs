@@ -87,8 +87,16 @@ for (const [rule, seg] of Object.entries(rules)) {
     (out[rule] = out[rule] || {})[s.n] = { heading: heading || null, text: full, ...(Object.keys(paras).length ? { paragraphs: paras } : {}) };
   });
 }
+// The date the Clerk put on the pamphlet's cover ("JANUARY 16, 2025", then "(Rev. 1–16–25)"), read off the page, as an ISO date. Shown on the Rules page as "Updated 16 January 2025".
+const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const coverDate = (() => {
+  const text = fs.readFileSync(inFile, 'utf8').split('=====PAGE 2=====')[0];   // the cover page only
+  const m = text.match(/^([A-Z]+) (\d{1,2}), (\d{4})\s*$/m);
+  const mo = m ? MONTHS.indexOf(m[1]) : -1;
+  return mo < 0 ? null : `${m[3]}-${String(mo + 1).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
+})();
 const doc = {
-  source: { title: 'Rules of the House of Representatives, One Hundred Nineteenth Congress', url: 'https://rules.house.gov/sites/evo-subsites/rules.house.gov/files/documents/houserules119thupdated.pdf', note: 'Verbatim, from the PDF the House publishes. Line-end hyphens repaired by dev/house-rule-clauses.mjs; page furniture dropped.' },
+  source: { updated: coverDate, title: 'Rules of the House of Representatives, One Hundred Nineteenth Congress', url: 'https://rules.house.gov/sites/evo-subsites/rules.house.gov/files/documents/houserules119thupdated.pdf', note: 'Verbatim, from the PDF the House publishes. Line-end hyphens repaired by dev/house-rule-clauses.mjs; page furniture dropped.' },
   titles,
   rules: out,
 };
