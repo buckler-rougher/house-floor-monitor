@@ -52,6 +52,10 @@ ${clauses}
 }).join('\n\n');
 
 const clauseCount = rules.reduce((n, r) => n + Object.keys(DOC.rules[r]).length, 0);
+// "Updated 16 January 2025": the date on the Clerk's cover, as dev/house-rule-clauses.mjs read it (nothing is shown if it could not)
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const updated = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.updated || '');
+const updatedHtml = updated ? `                <span>Updated <b>${Number(updated[3])} ${MONTH_NAMES[Number(updated[2]) - 1]} ${updated[1]}</b></span>\n` : '';
 const title = 'Rules of the House | Monitoring the House Floor';
 const desc = "The Rules of the House of Representatives for the 119th Congress, every rule and clause in full, verbatim from the House's own text.";
 const html = `<!DOCTYPE html>
@@ -75,7 +79,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261204u">
+    <link rel="stylesheet" href="styles.house.css?v=20261204y">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -93,7 +97,7 @@ const html = `<!DOCTYPE html>
             <div class="rules-page-meta">
                 <span><b>${rules.length}</b> rules</span>
                 <span><b>${clauseCount}</b> clauses</span>
-                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">Rules of the House (rules.house.gov)</a></span>
+${updatedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">Rules of the House (rules.house.gov)</a></span>
             </div>
         </div>
 
@@ -111,7 +115,7 @@ ${body}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261109a"></script>
-    <script defer src="lib/rules-page.js?v=20261204f"></script>
+    <script defer src="lib/rules-page.js?v=20261204g"></script>
 </body>
 </html>
 `;
