@@ -100,7 +100,7 @@ ${body}
     </footer>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261109a"></script>
-    <script defer src="lib/rules-page.js?v=20261203a"></script>
+    <script defer src="lib/rules-page.js?v=20261203b"></script>
 </body>
 </html>
 `;
