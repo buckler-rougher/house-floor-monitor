@@ -426,6 +426,31 @@ function applyRollLogData(entries) {
 
 // Cold-DO fallback only (see the SSE 'connected' listener) — one combined request
 // instead of separate roll-log/whip-floor-updates/whip-notices-feed calls.
+// When the live stream's Durable Object is out of quota (Cloudflare's free tier, 3 December 2026: "Exceeded allowed volume of requests in Durable Objects free tier"), the
+// stream's first event says so (sourceOfTruth 'worker-singleton-fallback') and it carries only the DomeWatch votes: no bills, rules, whip notices, or proceedings ever
+// arrive, so those panels sat on their loading state all day. Then the page asks for them itself, on a timer, and hands each answer to the handler the stream's event
+// would have reached, so nothing else changes. The timers stop when a stream connects with the Durable Object working again.
+let restFallbackTimers = null;
+function stopRestFallback() {
+    if (!restFallbackTimers) return;
+    restFallbackTimers.forEach(clearInterval);
+    restFallbackTimers = null;
+}
+function startRestFallback(es) {
+    if (restFallbackTimers) return;
+    const base = 'https://api.evanhollander.org/house-floor/api';
+    const get = (path) => fetch(base + path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const push = (type, data) => { if (data) es.dispatchEvent(new MessageEvent(type, { data: JSON.stringify(data) })); };
+    const bills = async () => {
+        const [b, rules, whip] = await Promise.all([get('/bills'), get('/rules'), get('/whip-notices')]);
+        if (b && !b.error) push('bills', { bills: b, rules, whip });
+    };
+    const proceedings = async () => { const p = await get('/proceedings'); if (p && !p.error) push('proceedings', p); };
+    bills();
+    proceedings();
+    restFallbackTimers = [setInterval(bills, 180_000), setInterval(proceedings, 30_000)];
+}
+
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
     try {
         const resp = await fetch('https://api.evanhollander.org/house-floor/api/cold-start-bundle');
@@ -1056,6 +1081,7 @@ function startSSEStreaming() {
         eventSource.addEventListener('connected', (event) => {
             try {
                 const { clientId, rollLogCold, whipFeedCold } = JSON.parse(event.data);
+                if (JSON.parse(event.data).sourceOfTruth === 'worker-singleton-fallback') startRestFallback(eventSource); else stopRestFallback();
                 if (rollLogCold || whipFeedCold) loadColdStartBundle(rollLogCold, whipFeedCold);
                 if (clientId) {
                     const pingUrl = `https://api.evanhollander.org/house-floor/api/stream/votes/current?ping=${encodeURIComponent(clientId)}`;
