@@ -105,7 +105,7 @@ async function handle({ request, next }) {
     return new Response(`User-agent: *\nAllow: /\n\nSitemap: ${HOUSE}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   }
   if (!isSenate && url.pathname === '/sitemap.xml') {
-    const urls = ['/', '/about', '/accessibility'].map((p) => `  <url><loc>${HOUSE}${p}</loc></url>`).join('\n');
+    const urls = ['/', '/about', '/accessibility', '/house-rules'].map((p) => `  <url><loc>${HOUSE}${p}</loc></url>`).join('\n');
     return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
   }
 

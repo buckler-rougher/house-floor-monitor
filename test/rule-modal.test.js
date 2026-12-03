@@ -80,4 +80,20 @@ ok('rules/*.json are current: one file per rule, the same clauses and title as t
   }
 });
 
+ok('house-rules.html is current: every rule and clause of the data, in order, each with the id a citation links to, and the footer links to it', () => {
+  const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
+  const root = path.join(__dirname, '..');
+  const page = fs.readFileSync(path.join(root, 'house-rules.html'), 'utf8');
+  for (const [rule, clauses] of Object.entries(DOC.rules)) {
+    assert.ok(page.includes(`id="rule-${rule.toLowerCase()}"`), 'rule ' + rule);
+    for (const n of Object.keys(clauses)) assert.ok(page.includes(`id="rule-${rule.toLowerCase()}-clause-${n}"`), `rule ${rule} clause ${n}`);
+  }
+  // the page is what the generator writes now: nothing edited by hand, nothing stale
+  const before = page;
+  execFileSync(process.execPath, [path.join(root, 'dev/house-rules-page.mjs')]);
+  assert.strictEqual(fs.readFileSync(path.join(root, 'house-rules.html'), 'utf8'), before, 'run node dev/house-rules-page.mjs');
+  assert.ok(/href="\/house-rules"/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'footer link');
+  assert.ok(/href="\/house-rules#rule-/.test(fs.readFileSync(path.join(root, 'lib/rule-modal.js'), 'utf8')), 'modal link');
+});
+
 console.log(`${n} passed`);
