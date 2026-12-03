@@ -65,6 +65,12 @@ ${meta}${notes ? notes + '\n' : ''}${sections}
 ${signers ? signers + '\n' : ''}${foot ? foot + '\n' : ''}        </section>`;
 }).join('\n\n');
 
+// "Last amended 7 May 1992": the latest ratification date the Archives give for any amendment (nothing is shown if none parses)
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ratified = units.map((u) => /Ratified ([A-Z][a-z]+)\.? (\d{1,2}), (\d{4})/.exec(u.meta || '')).filter(Boolean)
+  .map((m) => ({ y: Number(m[3]), m: MONTHS.findIndex((x) => x.startsWith(m[1].slice(0, 3))), d: Number(m[2]) })).filter((r) => r.m >= 0)
+  .sort((a, b) => (a.y - b.y) || (a.m - b.m) || (a.d - b.d)).pop();
+const amendedHtml = ratified ? `                <span>Last amended <b>${ratified.d} ${MONTHS[ratified.m]} ${ratified.y}</b></span>\n` : '';
 const nArticles = units.filter((u) => u.kind === 'article').length;
 const nAmendments = units.filter((u) => u.kind === 'amendment').length;
 const title = 'The Constitution | Monitoring the House Floor';
@@ -108,7 +114,7 @@ const html = `<!DOCTYPE html>
             <div class="rules-page-meta">
                 <span><b>${nArticles}</b> articles</span>
                 <span><b>${nAmendments}</b> amendments</span>
-                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (archives.gov)</a></span>
+${amendedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (archives.gov)</a></span>
             </div>
         </div>
 
