@@ -69,4 +69,15 @@ ok('every rule in the data has a title, and a clause with no paragraphs is one p
   assert.strictEqual(DOC.titles.IX, 'Questions of Privilege');
 });
 
+ok('rules/*.json are current: one file per rule, the same clauses and title as the data, so the modal shows exactly what the Rules say', () => {
+  const fs = require('fs'); const path = require('path');
+  for (const [rule, clauses] of Object.entries(DOC.rules)) {
+    const f = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules', rule + '.json'), 'utf8'));
+    assert.strictEqual(f.rule, rule); assert.strictEqual(f.title, DOC.titles[rule]);
+    assert.deepStrictEqual(Object.keys(f.clauses), Object.keys(clauses));
+    for (const k of Object.keys(clauses)) assert.strictEqual(f.clauses[k].text, clauses[k].text, `rule ${rule} clause ${k}`);
+    assert.ok(/^https:\/\/rules\.house\.gov\//.test(f.source.url));
+  }
+});
+
 console.log(`${n} passed`);
