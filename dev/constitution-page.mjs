@@ -117,7 +117,7 @@ const html = `<!DOCTYPE html>
             <div class="rules-page-meta">
                 <span><b>${nArticles}</b> articles</span>
                 <span><b>${nAmendments}</b> amendments</span>
-${amendedHtml}${reviewedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (archives.gov)</a></span>
+${amendedHtml}${reviewedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">The Constitution: A Transcription (National Archives)</a></span>
             </div>
         </div>
 

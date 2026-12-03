@@ -97,7 +97,7 @@ const html = `<!DOCTYPE html>
             <div class="rules-page-meta">
                 <span><b>${rules.length}</b> rules</span>
                 <span><b>${clauseCount}</b> clauses</span>
-${updatedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">Rules of the House (rules.house.gov)</a></span>
+${updatedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">Rules of the House (House Rules Committee)</a></span>
             </div>
         </div>
 
