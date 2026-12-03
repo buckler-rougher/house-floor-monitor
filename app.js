@@ -1082,16 +1082,9 @@ function startSSEStreaming() {
         // pure duplicate cost (scattered across edge isolates, hitting KV) for no benefit.
         eventSource.addEventListener('connected', (event) => {
             try {
-                const { clientId, rollLogCold, whipFeedCold } = JSON.parse(event.data);
+                const { rollLogCold, whipFeedCold } = JSON.parse(event.data);
                 if (JSON.parse(event.data).sourceOfTruth === 'worker-singleton-fallback') startRestFallback(eventSource); else stopRestFallback();
                 if (rollLogCold || whipFeedCold) loadColdStartBundle(rollLogCold, whipFeedCold);
-                if (clientId) {
-                    const pingUrl = `https://api.evanhollander.org/house-floor/api/stream/votes/current?ping=${encodeURIComponent(clientId)}`;
-                    const sendPing = () => fetch(pingUrl, { method: 'POST' }).catch(() => {});
-                    sendPing();
-                    const pingInterval = setInterval(sendPing, 90_000);
-                    eventSource.addEventListener('error', () => clearInterval(pingInterval), { once: true });
-                }
             } catch {}
         });
 

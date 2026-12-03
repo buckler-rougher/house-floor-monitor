@@ -8014,15 +8014,7 @@ export class DomeWatchStreamCoordinator {
   startHeartbeat() {
     if (this.heartbeatInterval) return;
     this.heartbeatInterval = setInterval(() => {
-      // Evict clients whose browser hasn't pinged in 2 minutes (zombie cleanup).
-      const staleMs = 2 * 60 * 1000;
-      const now = Date.now();
-      for (const [id, entry] of this.clients) {
-        if (now - entry.lastPingAt > staleMs) {
-          try { entry.controller.close(); } catch {}
-          this.clients.delete(id);
-        }
-      }
+      // A closed browser is dropped by the stream's cancel, or by broadcast() when a write to it fails (this heartbeat is one). Clients no longer ping: each ping cost two requests of the free daily quota.
       if (this.clients.size === 0) {
         clearInterval(this.heartbeatInterval);
         this.heartbeatInterval = null;
