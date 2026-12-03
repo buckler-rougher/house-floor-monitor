@@ -115,7 +115,7 @@ ${body}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261109a"></script>
-    <script defer src="lib/rules-page.js?v=20261204g"></script>
+    <script defer src="lib/rules-page.js?v=20261205a"></script>
 </body>
 </html>
 `;

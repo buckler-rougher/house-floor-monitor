@@ -46,7 +46,7 @@ const row = (text, html) => `                <div class="rules-page-row nolab"><
 const note = (text) => `            <p class="rules-page-note">${linked(text)}</p>`;
 
 const body = units.map((u) => {
-  const head = u.kind === 'preamble' ? `<h2>${esc(u.num)}</h2>` : `<h2><span class="rules-page-num">${esc(u.num)}</span></h2>`;
+  const head = `<h2><span class="rules-page-num">${esc(u.num)}</span></h2>`;   // every heading alike: the Preamble, an Article, the signers, an Amendment are peers
   const sections = u.sections.map((s) => {
     const rows = s.paras.map((p) => row(p)).join('\n');
     return `            <div class="rules-page-clause"${s.n != null ? ` id="${secId(u, s.n)}"` : ''}>
@@ -135,7 +135,7 @@ ${body}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261109a"></script>
-    <script defer src="lib/rules-page.js?v=20261204g"></script>
+    <script defer src="lib/rules-page.js?v=20261205a"></script>
 </body>
 </html>
 `;
