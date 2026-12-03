@@ -12875,6 +12875,7 @@ html.ai-off .bill-link-group > .bill-modal-link {
    along the first row and on to the next; the anchor jumps to the right edge when the line is full width, so it leaves from the left. External links do not animate; they have the arrow. */
 .vrec-row-label.clickable,
 a.site-footer-license:not(.ext),
+button.site-footer-license.rules-toggle,
 .suggest-privacy-link,
 .suggest-data-box a:not([href^="http"]),
 .legal-nav a,
@@ -12888,6 +12889,7 @@ a.site-footer-license:not(.ext),
 }
 .vrec-row-label.clickable:is(:hover, :focus-visible),
 a.site-footer-license:not(.ext):is(:hover, :focus-visible),
+button.site-footer-license.rules-toggle:is(:hover, :focus-visible),
 .suggest-privacy-link:is(:hover, :focus-visible),
 .suggest-data-box a:not([href^="http"]):is(:hover, :focus-visible),
 .legal-nav a:is(:hover, :focus-visible),
@@ -12896,7 +12898,7 @@ a.site-footer-license:not(.ext):is(:hover, :focus-visible),
     background-position: 0 100%;
 }
 @media (prefers-reduced-motion: reduce) {
-    .bill-open, button.proc-bill-link, .vrec-row-label.clickable, a.site-footer-license:not(.ext), .suggest-privacy-link, .suggest-data-box a, .legal-nav a, .legal-section a { transition: none; }
+    .bill-open, button.proc-bill-link, .vrec-row-label.clickable, a.site-footer-license:not(.ext), button.site-footer-license.rules-toggle, .suggest-privacy-link, .suggest-data-box a, .legal-nav a, .legal-section a { transition: none; }
 }
 
 /* The beta notice at the top of the Senate board. */
@@ -14038,3 +14040,6 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rule-modal-toc-row:hover .rule-modal-toc-title { color: var(--text-primary); text-decoration: underline; }
 .rule-modal-toc-title { font-size: var(--fs-md); }
 .rule-modal-toc-n { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* The footer's "Rules of the House" is a button that reads as the plain links beside it: no box, no padding, flush left, and the same underline that grows on hover. */
+button.site-footer-license.rules-toggle { background-color: transparent; border: 0; padding: 0 0 1px; margin: 0; font: inherit; font-size: var(--fs-base); text-align: left; cursor: pointer; }
