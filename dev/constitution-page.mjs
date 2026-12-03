@@ -99,7 +99,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205c">
+    <link rel="stylesheet" href="styles.house.css?v=20261205d">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -112,13 +112,15 @@ const html = `<!DOCTYPE html>
 
     <main class="rules-page">
         <div class="rules-page-intro">
-            <div class="rules-page-eyebrow">United States</div>
+            <div class="rules-page-top">
+                <div class="rules-page-eyebrow">United States</div>
+                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">National Archives and Records Administration</a></span>
+            </div>
             <h1>The Constitution</h1>
             <div class="rules-page-meta">
                 <span><b>${nArticles}</b> articles</span>
                 <span><b>${nAmendments}</b> amendments</span>
-${amendedHtml}${reviewedHtml}                <span class="panel-source">Source: <a href="${esc(DOC.source.url)}" target="_blank" rel="noopener">National Archives and Records Administration</a></span>
-            </div>
+${amendedHtml}${reviewedHtml}            </div>
         </div>
 
 ${body}
