@@ -12860,3 +12860,14 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
     .rule-modal-row { grid-template-columns: 48px 1fr; gap: var(--sp-8); }
     .rule-modal-foot { padding-left: var(--sp-16); padding-right: var(--sp-16); }
 }
+
+.rule-modal-clause + .rule-modal-clause { margin-top: var(--sp-16); }
+.rule-modal-nav { display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-16); margin-top: var(--sp-16); padding-top: var(--sp-12); border-top: 1px solid var(--border-color); }
+.rule-modal-navlink { background: none; border: 0; padding: 0; font: inherit; font-size: var(--fs-md); color: var(--accent-blue); cursor: pointer; }
+.rule-modal-navlink:hover { text-decoration: underline; }
+.rule-modal-toc { display: flex; flex-direction: column; }
+.rule-modal-toc-row { display: grid; grid-template-columns: 84px 1fr auto; gap: var(--sp-12); align-items: baseline; width: 100%; padding: var(--sp-8) 0; background: none; border: 0; border-top: 1px solid var(--border-color); font: inherit; text-align: left; color: var(--text-secondary); cursor: pointer; }
+.rule-modal-toc-row:first-child { border-top: 0; }
+.rule-modal-toc-row:hover .rule-modal-toc-title { color: var(--text-primary); text-decoration: underline; }
+.rule-modal-toc-title { font-size: var(--fs-md); }
+.rule-modal-toc-n { font-size: var(--fs-sm); color: var(--text-muted); font-variant-numeric: tabular-nums; }

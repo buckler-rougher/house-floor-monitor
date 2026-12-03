@@ -80,4 +80,12 @@ ok('rules/*.json are current: one file per rule, the same clauses and title as t
   }
 });
 
+ok('rules/index.json lists every rule in order with its title and clause count, and the footer opens it', () => {
+  const fs = require('fs'); const path = require('path');
+  const idx = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'rules', 'index.json'), 'utf8'));
+  assert.deepStrictEqual(idx.rules.map((r) => r.rule), Object.keys(DOC.rules));
+  for (const r of idx.rules) { assert.strictEqual(r.title, DOC.titles[r.rule]); assert.strictEqual(r.clauses, Object.keys(DOC.rules[r.rule]).length); }
+  assert.ok(/data-rule-all/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'footer button');
+});
+
 console.log(`${n} passed`);

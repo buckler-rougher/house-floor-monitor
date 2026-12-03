@@ -101,5 +101,8 @@ for (const [rule, clauses] of Object.entries(out)) {
   const slim = {}; for (const [n, c] of Object.entries(clauses)) slim[n] = { heading: c.heading, text: c.text };
   fs.writeFileSync(path.join(dir, `${rule}.json`), JSON.stringify({ rule, title: titles[rule] || null, source: doc.source, clauses: slim }));
 }
+// and the table of contents the "all the Rules" window opens on: every rule in order with its title and clause count
+const ROMAN_ORDER = Object.keys(out);
+fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ source: doc.source, rules: ROMAN_ORDER.map((rule) => ({ rule, title: titles[rule] || null, clauses: Object.keys(out[rule]).length })) }));
 const nClauses = Object.values(out).reduce((a, r) => a + Object.keys(r).length, 0);
 console.log(`${Object.keys(out).length} rules, ${nClauses} clauses, ${Math.round(fs.statSync(outFile).size / 1024)} KB -> ${outFile}`);
