@@ -14043,13 +14043,18 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-clause { margin-bottom: var(--sp-24); scroll-margin-top: var(--sp-24); padding: var(--sp-4) 0; }
 .rules-page-clause h3 { font-size: var(--fs-sm); font-weight: 700; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 var(--sp-8); }
 .rules-page-clause h3 span { font-weight: 600; margin-left: var(--sp-6); }
-.rules-page-clause:target { background: rgba(255, 193, 7, 0.07); border-radius: var(--radius-6); margin-left: calc(var(--sp-12) * -1); margin-right: calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); }
-.rules-page-row { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-12); padding: var(--sp-8) 0; border-top: 1px solid var(--border-color); }
-.rules-page-clause h3 + .rules-page-row { border-top: 0; }
-.rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+/* the clause a link arrived at (lib/rules-page.js sets it, after scrolling there): tinted, and fading in as it lands */
+.rules-page-clause.is-target { background: rgba(255, 193, 7, 0.07); border-radius: var(--radius-6); margin-left: calc(var(--sp-12) * -1); margin-right: calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); animation: rules-page-land 1.4s ease-out; }
+@keyframes rules-page-land { from { background: rgba(255, 193, 7, 0.22); } to { background: rgba(255, 193, 7, 0.07); } }
+/* the parts of a clause: the label hangs in the margin, the text beside it, a numbered part one step in under its paragraph; no rules between them */
+.rules-page-row { display: grid; grid-template-columns: 56px 1fr; gap: var(--sp-8); padding: 3px 0; }
+.rules-page-row.lv1 { margin-left: 28px; }
+.rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); padding-top: 3px; }
 .rules-page-text { font-family: 'EMH Serif', Georgia, serif; font-size: 15px; line-height: 1.65; color: var(--text-secondary); }
 @media (max-width: 640px) {
     .rules-page { margin-top: var(--sp-24); padding: 0 var(--sp-16); }
-    .rules-page-row { grid-template-columns: 48px 1fr; gap: var(--sp-8); }
+    .rules-page-row { grid-template-columns: 44px 1fr; }
+    .rules-page-row.lv1 { margin-left: 16px; }
 }
 .rule-modal-more { margin: var(--sp-16) 0 0; padding-top: var(--sp-12); border-top: 1px solid var(--border-color); font-size: var(--fs-md); }
+@media (prefers-reduced-motion: reduce) { .rules-page-clause.is-target { animation: none; } }
