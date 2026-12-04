@@ -31,7 +31,21 @@ function tree(v) {
   }
   return top;
 }
-const list = (pkg, nodes) => `<ul>${nodes.map((n) => `<li>${link(pkg, n.g)}${n.kids.length ? list(pkg, n.kids) : ''}</li>`).join('')}</ul>`;
+// the parsed rulings (dev/precedents-index*.py) by set and chapter: a chapter in the outline that has some carries a button that opens them in place (lib/precedents-search.js)
+const SETKEY = { hinds: 'h', cannon: 'c', deschler: 'd', precedents: 'p' };
+const DATA = { h: 'hinds', c: 'cannon', d: 'deschler', p: 'p2017' };
+const COUNT = {};
+for (const [k, f] of Object.entries(DATA)) {
+  const file = path.join(root, `precedents-data/${f}.json`);
+  if (!fs.existsSync(file)) continue;
+  COUNT[k] = {};
+  for (const r of JSON.parse(fs.readFileSync(file, 'utf8')).rows) COUNT[k][r[1]] = (COUNT[k][r[1]] || 0) + 1;
+}
+const rulings = (set, g) => {
+  const m = /^Chapter (\d+)/.exec(g.title); const n = m && COUNT[set] && COUNT[set][m[1]];
+  return n ? ` <button type="button" class="prec-open" data-set="${set}" data-ch="${m[1]}" aria-expanded="false">${n.toLocaleString('en-US')} ${n === 1 ? 'ruling' : 'rulings'}</button>` : '';
+};
+const list = (pkg, nodes, set) => `<ul>${nodes.map((n) => `<li>${link(pkg, n.g)}${n.g.depth === 1 ? rulings(set, n.g) : ''}${n.kids.length ? list(pkg, n.kids, set) : ''}</li>`).join('')}</ul>`;
 
 const nGran = DOC.sets.reduce((n, s) => n + s.volumes.reduce((m, v) => m + v.granules.length, 0), 0);
 const nVol = DOC.sets.reduce((n, s) => n + s.volumes.length, 0);
@@ -54,24 +68,12 @@ const searchSection = `        <section class="rules-page-rule" id="search" data
 
 `;
 
-const browseSection = `        <section class="rules-page-rule" id="browse" data-toc="Browse">
-            <h2>Browse the precedents</h2>
-            <div class="rules-page-clause">
-                <div class="rules-page-text rules-page-ui rules-page-flow">
-                    <p>Read a set a chapter at a time.</p>
-                    <div id="prec-browse"></div>
-                </div>
-            </div>
-        </section>
-
-`;
-
 const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
   const label = `${SHORT[s.id]} Vol. ${volNo(v)}`;
   return `        <section class="rules-page-rule" id="${v.id.toLowerCase()}" data-toc="${esc(label)}">
             <h2>${esc(v.title)}</h2>
             <div class="rules-page-clause">
-                <div class="rules-page-text rules-page-ui rules-page-flow">${list(v.id, tree(v))}</div>
+                <div class="rules-page-text rules-page-ui rules-page-flow">${list(v.id, tree(v), SETKEY[s.id])}</div>
                 <div class="rules-page-notes"><p>The whole volume: <a class="ext" href="${esc(v.pdf)}" target="_blank" rel="noopener">PDF at the Government Publishing Office</a></p></div>
             </div>
         </section>`;
@@ -100,7 +102,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205u">
+    <link rel="stylesheet" href="styles.house.css?v=20261205v">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -124,7 +126,7 @@ const html = `<!DOCTYPE html>
 ${fetchedHtml}            </div>
         </div>
 
-${searchSection}${browseSection}${body}
+${searchSection}${body}
     </main>
 
     <footer class="site-footer">
@@ -141,8 +143,8 @@ ${searchSection}${browseSection}${body}
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="lib/precedents-search.js?v=20261205p"></script>
-    <script defer src="lib/precedents-page.js?v=20261205g"></script>
+    <script defer src="lib/precedents-search.js?v=20261205q"></script>
+    <script defer src="lib/precedents-page.js?v=20261205h"></script>
 </body>
 </html>
 `;
