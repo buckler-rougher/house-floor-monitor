@@ -29,6 +29,15 @@ ok('one ruling filed under two chapters is one result, with the other section as
   assert.notStrictEqual(g[0].row[2], g[0].also[0][2]);
 });
 
+ok('a filter searches one set alone', () => {
+  const rows = [['1', '1', '1', 'G1', 'A motion to recommit is not debatable.', ''], ['1', '1', '2', 'G2', 'A motion to recommit may be made after the previous question.', '']];
+  rows[0].s = 'h'; rows[1].s = 'c';
+  const e = P.build(rows);
+  assert.strictEqual(e.search('motion to recommit', 10).length, 2);
+  assert.deepStrictEqual(e.search('motion to recommit', 10, 'c').map((h) => h.row[3]), ['G2']);
+  assert.strictEqual(e.search('motion to recommit', 10, 'p').length, 0);
+});
+
 ok('the real index: 12,500 precedents, in 40 chapters, each with a holding and a granule', () => {
   const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   assert.ok(d.rows.length > 12500);
