@@ -68,6 +68,7 @@ function setMemberPhoto(img, url, alt, placeholder) {
         if (alt) img.alt = alt;
         return;
     }
+    delete img.dataset.photoFallback; delete img.dataset.fbTried;
     img.dataset.photo = url;
     img.style.display = 'block';
     img.style.opacity = '0';
@@ -76,6 +77,7 @@ function setMemberPhoto(img, url, alt, placeholder) {
         if (placeholder) placeholder.style.display = 'none';
     };
     img.onerror = () => {
+        if (img.dataset.photoFallback && !img.dataset.fbTried) { img.dataset.fbTried = '1'; return; }   // a senator: lib/actions.js has already asked the Biographical Directory
         img.style.display = 'none';
         delete img.dataset.photo;             // so a retry is possible
         if (placeholder) placeholder.style.display = placeholder.dataset.shown || 'flex';
@@ -5133,7 +5135,7 @@ function openBillModal(billId, opts = {}) {
         name: sp.name || `${sp.firstName} ${sp.lastName}`,
         party: sp.party,
         loc: sp.state + (sp.district != null ? `-${String(sp.district).padStart(2, '0')}` : ''),
-        photoUrl: (sp.bioguideId || sp.bioguide) ? `https://bioguide.congress.gov/photo/${sp.bioguideId || sp.bioguide}.jpg` : '',
+        photoUrl: (sp.bioguideId || sp.bioguide) ? buildBioguidePhotoUrl(sp.bioguideId || sp.bioguide) : '',
         placeholder: MEMBER_PHOTO_PLACEHOLDER,
     } : {});
 
@@ -7624,7 +7626,7 @@ function updateDebateSection(items) {
                 name: `${sp.firstName} ${sp.lastName}`,
                 party: sp.party,
                 loc: sp.state + (sp.district != null ? `-${String(sp.district).padStart(2, '0')}` : ''),
-                photoUrl: `https://bioguide.congress.gov/photo/${sp.bioguideId}.jpg`,
+                photoUrl: buildBioguidePhotoUrl(sp.bioguideId),
                 placeholder: MEMBER_PHOTO_PLACEHOLDER,
             } : null,
             support: {
@@ -9014,9 +9016,9 @@ async function fetchMemberPhotoFromClerkData(leaderName) {
                 setMemberProfileLink(elements.pledgeLeaderWebsite, websiteUrl);
             }
             
-            // Use the official Biographical Directory image path.
+            // The Clerk of the House's photo path (a senator's falls back to the Biographical Directory: lib/actions.js).
             // The photo endpoint is organized by the first letter of the BioGuide ID.
-            const photoUrl = `https://bioguide.congress.gov/photo/${bestMatch.bioguideId}.jpg`;
+            const photoUrl = buildBioguidePhotoUrl(bestMatch.bioguideId);
             setMemberPhoto(elements.pledgeImage, photoUrl, bestMatch.fullName || CHAMBER.presidingTitle);
             return;
         }
@@ -9199,7 +9201,7 @@ function findBestMemberMatchByName(xmlDoc, lastName, state) {
 
 function buildBioguidePhotoUrl(bioguideId) {
     if (!bioguideId) return '';
-    return `https://bioguide.congress.gov/photo/${bioguideId}.jpg`;
+    return `https://clerk.house.gov/images/members/${bioguideId}.jpg`;
 }
 
 function buildCongressProfileUrl(bioguideId) {

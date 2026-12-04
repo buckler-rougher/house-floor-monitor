@@ -261,7 +261,7 @@
   .site-footer-brand .brand-nl { display: inline; }
   .site-footer-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
     gap: var(--sp-24) var(--sp-32);
     align-items: start;
     max-width: 1000px;

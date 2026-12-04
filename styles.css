@@ -418,7 +418,7 @@ body {
 
 .site-footer-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
     gap: var(--sp-24) var(--sp-32);
     align-items: start;
     max-width: 1000px;   /* the panels' column: the floating feed lives in the margin beside it, and the footer never runs under it */
@@ -14150,3 +14150,18 @@ button.prec-open:focus-visible { outline: 2px solid var(--text-muted); outline-o
 .toc .rules-page-tocnum, .toc-card .rules-page-tocnum { display: inline-block; width: 4.5em; }   /* a bold XXXVIII is 3.6em wide: the column leaves a gap after it. The Rules page's Contents: numerals in one column (I to XXVII) so the titles line up */
 
 body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the column; on a phone they must not widen the page */
+/* THE REFERENCE PAGES' SEARCH (lib/page-search.js): a button at the right of the top bar and a box under it, opened by it or by Command-K */
+.page-search-btn { margin-left: auto; display: inline-flex; align-items: center; gap: var(--sp-8); font: inherit; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-secondary); background: none; border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+.page-search-btn:hover { color: var(--text-primary); background: var(--bg-hover, rgba(128, 128, 128, 0.12)); }
+.page-search-btn kbd { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
+.page-search { position: fixed; z-index: 70; top: calc(var(--rules-bar-h, 56px) + 8px); right: var(--sp-24); width: min(480px, calc(100vw - 2 * var(--sp-16))); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); overflow: hidden; }
+.page-search[hidden] { display: none; }
+.page-search-input { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--fs-md); color: var(--text-primary); background: none; border: 0; border-bottom: 1px solid var(--border-color); padding: var(--sp-12) var(--sp-16); outline: none; }
+.page-search-results { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 460px); overflow-y: auto; }
+.page-search-results li { display: grid; gap: 2px; padding: var(--sp-8) var(--sp-16); cursor: pointer; }
+.page-search-results li.is-on { background: var(--bg-hover, rgba(128, 128, 128, 0.14)); }
+.page-search-where { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
+.page-search-text { font-size: var(--fs-sm); line-height: 1.45; color: var(--text-secondary); }
+.page-search-text mark { background: none; color: var(--text-primary); font-weight: 600; }
+.page-search-none { padding: var(--sp-12) var(--sp-16); font-size: var(--fs-sm); color: var(--text-muted); }
+@media (max-width: 640px) { .page-search-btn kbd { display: none; } .page-search { right: var(--sp-16); } }
