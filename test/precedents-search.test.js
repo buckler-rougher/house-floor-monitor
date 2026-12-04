@@ -21,9 +21,11 @@ ok('search ranks the row that says it, and a word nowhere in the data finds noth
   assert.strictEqual(e.search('').length, 0);
 });
 
-ok('the real index: 13,000 precedents, in 40 chapters, each with a holding and a granule', () => {
+ok('the real index: 12,500 precedents, in 40 chapters, each with a holding and a granule', () => {
   const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  assert.ok(d.rows.length > 13000);
+  assert.ok(d.rows.length > 12500);
+  const keys = d.rows.map((r) => [r[0], r[1], r[2], r[4].slice(0, 80)].join('|'));
+  assert.strictEqual(new Set(keys).size, keys.length, 'a section printed in two granules is indexed once');
   assert.ok(Object.keys(d.chapters).length >= 40);
   for (const r of d.rows) {
     assert.strictEqual(r.length, 6);

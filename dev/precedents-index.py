@@ -39,6 +39,12 @@ for f in sorted(glob.glob(os.path.join(folder, '*.htm'))):
             k = re.search(r'(?<=[a-z\)])\.\s+(?=[A-Z])', holding[40:])
             if k: holding, account = holding[:40 + k.start() + 1], clean(holding[40 + k.end():] + ' ' + account)
         if re.match(r'[A-Z0-9"\u201c\u2018\']', holding): rows.append([vol, ch, mm.group(1), gid, holding, cut(account)])
+# govinfo prints some sections in two granules of one chapter (the text, then again under a later heading): the first copy stays, so a search shows each precedent once
+seen = set(); uniq = []
+for r in rows:
+    k = (r[0], r[1], r[2], r[4][:80])
+    if k not in seen: seen.add(k); uniq.append(r)
+rows = uniq
 os.makedirs('precedents-data', exist_ok=True)
 json.dump({'chapters': chapters, 'rows': rows}, open('precedents-data/deschler.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'precedents,', len(chapters), 'chapters ->', 'precedents-data/deschler.json', os.path.getsize('precedents-data/deschler.json') // 1024, 'KB')
