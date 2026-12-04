@@ -29,6 +29,19 @@ ok('one ruling filed under two chapters is one result, with the other section as
   assert.notStrictEqual(g[0].row[2], g[0].also[0][2]);
 });
 
+ok('a precedent is dated from its account (full date, else year, else none), and cited the way the House cites it', () => {
+  assert.strictEqual(new Date(P.dateOf(['', '', '', '', '', 'On Nov. 17, 1967, during consideration of H.R. 13893'])).toISOString().slice(0, 10), '1967-11-17');
+  assert.strictEqual(new Date(P.dateOf(['', '', '', '', '', 'On February 10, 1869,\\2\\ during the count'])).toISOString().slice(0, 10), '1869-02-10');
+  assert.strictEqual(new Date(P.dateOf(['', '', '', '', '', 'In 1873 there was objection'])).getUTCFullYear(), 1873);
+  assert.strictEqual(P.dateOf(['', '', '', '', '', 'The Speaker held that it was in order.']), null);
+  const row = (s, v, c, n) => Object.assign([v, c, n, 'g', 'h', ''], { s });
+  assert.strictEqual(P.cite(row('d', '5', '19', '2.6')), 'Deschler\u2019s Precedents Ch. 19 \u00a7 2.6');
+  assert.strictEqual(P.cite(row('d', '12', '32', '2.14')), 'Deschler-Brown Precedents Ch. 32 \u00a7 2.14');
+  assert.strictEqual(P.cite(row('h', '3', '61', '1964')), '3 Hinds\u2019 Precedents \u00a7 1964');
+  assert.strictEqual(P.cite(row('c', '6', '155', '38')), '6 Cannon\u2019s Precedents \u00a7 38');
+  assert.strictEqual(P.cite(row('p', '1', '1', '3.5')), 'Precedents (Wickham) Ch. 1 \u00a7 3.5');
+});
+
 ok('a filter searches one set alone', () => {
   const rows = [['1', '1', '1', 'G1', 'A motion to recommit is not debatable.', ''], ['1', '1', '2', 'G2', 'A motion to recommit may be made after the previous question.', '']];
   rows[0].s = 'h'; rows[1].s = 'c';

@@ -14077,6 +14077,9 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-text { font-family: 'EMH Serif', Georgia, serif; font-size: 15px; line-height: 1.65; color: var(--text-secondary); }
 .rules-page-text.rules-page-ui { font-family: inherit; }   /* serif is the Rules' own text only: a search box, its blurb and results, and a list of volumes are interface, so sans */
 #search .prec-filter { margin: var(--sp-12) 0 0; }
+#search .prec-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-8) var(--sp-16); }
+#prec-results .prec-tools { margin-top: var(--sp-12); }
+#prec-results .prec-tools .bill-modal-link { margin-top: 0; }
 #prec-results .prec-hits { list-style: none; margin: var(--sp-16) 0 0; padding: 0; }
 #prec-results .prec-hits li { margin: 0; padding: var(--sp-16) 0; border-top: 1px solid var(--border-color); }
 #prec-results .prec-cite { display: inline-block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
