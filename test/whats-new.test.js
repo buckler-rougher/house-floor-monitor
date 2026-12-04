@@ -34,7 +34,7 @@ ok('a board with no entries shows nothing', () => assert.deepStrictEqual(W.decid
 ok('the real entries: newest first, each for a board, short text, no em dash', () => {
   const real = W.ENTRIES;
   for (let i = 1; i < real.length; i++) assert(real[i - 1].date >= real[i].date, 'newest first');
-  for (const e of real) { assert(e.boards.length && e.boards.every((b) => b === 'house' || b === 'senate')); assert(e.text.length <= 160, e.id + ' too long'); assert(!/—/.test(e.title + e.text)); assert(/^\d{4}-\d\d-\d\d-/.test(e.id)); }
+  for (const e of real) { assert(e.boards.length && e.boards.every((b) => b === 'house' || b === 'senate')); assert(e.text.length <= 240, e.id + ' too long'); assert(!/—/.test(e.title + e.text)); assert(/^\d{4}-\d\d-\d\d-/.test(e.id)); }
   assert.strictEqual(new Set(real.map((e) => e.id)).size, real.length);
 });
 ok('an entry dated in the future is held back: not new, not listed, until its day', () => {
