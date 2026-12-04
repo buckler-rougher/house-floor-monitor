@@ -7715,8 +7715,10 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
     font-style: normal;
     font-display: swap;
 }
+:root { --rules-band-r: 24px; }
 .rules-page-intro { position: fixed; top: calc(var(--rules-bar-h, 50px) - 1px); left: 50%; transform: translateX(-50%); width: min(720px, 100vw); box-sizing: border-box; z-index: 40; margin: 0; padding: var(--sp-16) var(--sp-24) var(--sp-20); border-bottom: 1px solid var(--border-color); background: var(--bg-header); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 @media (max-width: 640px) {
+  :root { --rules-band-r: 16px; }
   .rules-page-intro { position: static; transform: none; width: auto; padding: 0 0 var(--sp-20); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0 0 var(--sp-28); }
 }
 body:has(.rules-page-rule) { overflow-x: clip; }
