@@ -10254,6 +10254,14 @@ function initFloorGrid() {
     }
 }
 
+// The line the seats stand on, shared by the seats and by the drawn arcs behind them: the arcs used to take 96% of the height while the seats kept a band clear for the
+// REPUBLICANS / DEMOCRATS labels, which agree on a wide screen (about 7px apart) and drift about 10px apart in the shorter phone map.
+function archFloorY(container, height) {
+    const archLabel = container.querySelector('.arch-label');
+    const labelBand = (archLabel ? archLabel.offsetHeight : 12) + 6;
+    return Math.max(height - labelBand, height * 0.80);
+}
+
 function renderArchSeats() {
     if (!elements.floorArch) return;
 
@@ -10264,7 +10272,7 @@ function renderArchSeats() {
     const h = container.offsetHeight || 280;
     const nRows = US_CHAMBER_LAYOUT.rows.length;
     const cx = w / 2;
-    const floorY = h * 0.96;
+    const floorY = archFloorY(container, h);
     const innerR = w * 0.16, outerR = w * 0.47;
     const aisleHalfW = 21; // half of 42px center-aisle
 
@@ -10328,9 +10336,7 @@ function createUsChamberLayout(container, config) {
     // every row straight through the label text -- four of them overlapped it
     // outright. Measured from the label so it still fits when the mobile rules
     // shrink the type.
-    const archLabel = container.querySelector('.arch-label');
-    const labelBand = (archLabel ? archLabel.offsetHeight : 12) + 6;
-    const floorY = Math.max(height - labelBand, height * 0.80);
+    const floorY = archFloorY(container, height);
     const innerR = width * 0.16, outerR = width * 0.47;
     const aisleHalfW = 21;
     const seats = [];
