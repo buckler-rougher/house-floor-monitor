@@ -82,10 +82,11 @@ function linkNotes(roman, body, notes) {
   if (!notes) return { body, notes };
   const have = new Set([...notes.matchAll(/<sup>\s*(\d+)\s*<\/sup>/g)].map((m) => m[1]));   // a rule's notes run together in one paragraph, a <br> between them: each starts with its number
   const seen = new Set();
-  const b = body.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => {
-    if (!have.has(n)) return m;
-    const first = !seen.has(n); seen.add(n);
-    return `<sup${first ? ` id="fnref-${roman}-${n}"` : ''}><a href="#fn-${roman}-${n}">${n}</a></sup>`;
+  // a mark may name two notes at once ("<sup>90 91</sup>"): each number becomes its own link, a space between
+  const b = body.replace(/<sup>\s*(\d+(?:[\s,]+\d+)*)\s*<\/sup>/g, (m, run) => {
+    const nums = run.split(/[\s,]+/);
+    if (!nums.every((n) => have.has(n))) return m;
+    return nums.map((n) => { const first = !seen.has(n); seen.add(n); return `<sup${first ? ` id="fnref-${roman}-${n}"` : ''}><a href="#fn-${roman}-${n}">${n}</a></sup>`; }).join(' ');
   });
   const nn = notes.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => (seen.has(n) ? `<sup id="fn-${roman}-${n}"><a href="#fnref-${roman}-${n}">${n}</a></sup>` : m));
   return { body: b, notes: nn };
