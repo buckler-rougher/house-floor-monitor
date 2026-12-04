@@ -49,7 +49,7 @@ const list = (pkg, nodes, set) => `<ul>${nodes.map((n) => {
   const kids = n.kids.length ? list(pkg, n.kids, set) : '';
   if (!c) return `<li>${link(pkg, n.g)}${kids}</li>`;
   return `<li class="prec-chapter-item"><button type="button" class="prec-open" data-set="${set}" data-ch="${c[0]}" aria-expanded="false">${CHEVRON}<span class="prec-open-title">${esc(n.g.title)}</span><span class="prec-open-n">${c[1].toLocaleString('en-US')}</span></button>`
-    + `<div class="prec-chapter-rulings" inert><div class="prec-panel-inner">${n.g.html ? `<p class="prec-gpo"><a class="ext" href="https://www.govinfo.gov/content/pkg/${pkg}/html/${n.g.id}.htm" target="_blank" rel="noopener">Whole chapter at the Government Publishing Office</a></p>` : ''}<div class="prec-slot"></div>${kids}</div></div></li>`;
+    + `<div class="prec-chapter-rulings" inert><div class="prec-panel-inner">${n.g.html ? `<p class="prec-gpo"><a class="ext" href="https://www.govinfo.gov/content/pkg/${pkg}/html/${n.g.id}.htm" target="_blank" rel="noopener">Whole chapter at the Government Publishing Office</a></p>` : ''}<div class="prec-slot"></div>${kids ? `<details class="prec-outline"><summary>Outline at the Government Publishing Office</summary>${kids}</details>` : ''}</div></div></li>`;
 }).join('')}</ul>`;
 
 const nGran = DOC.sets.reduce((n, s) => n + s.volumes.reduce((m, v) => m + v.granules.length, 0), 0);
@@ -107,7 +107,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205z">
+    <link rel="stylesheet" href="styles.house.css?v=20261206a">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">

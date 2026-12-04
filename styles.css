@@ -14103,6 +14103,9 @@ button.prec-open:hover .prec-open-title { text-decoration: underline; }
 .prec-chapter-rulings { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.25s ease; }
 .prec-chapter-rulings.is-open { grid-template-rows: 1fr; opacity: 1; }
 .prec-chapter-rulings > .prec-panel-inner { min-height: 0; overflow: hidden; }
+.prec-outline { margin: var(--sp-8) 0 var(--sp-12); }
+.prec-outline > summary { cursor: pointer; font-size: 13px; color: var(--text-muted); }
+.prec-outline > summary:hover { color: var(--text-primary); }
 .prec-gpo { margin: var(--sp-4) 0 var(--sp-8); font-size: 13px; }
 .prec-chapter-rulings .prec-slot { margin-bottom: var(--sp-8); }
 @media (prefers-reduced-motion: reduce) { .prec-chapter-rulings, .prec-open .prec-chev { transition: none; } }
