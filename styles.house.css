@@ -13003,3 +13003,4 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .rules-page-text.glossary-text { font-family: var(--font-sans); font-size: 14.5px; }
 .glossary-term > h2 + .rules-page-clause { margin-top: 0; padding: var(--sp-12) var(--sp-16); }
 .rules-page-rule.glossary-term.is-ai .rules-page-clause { background: var(--ai-glow); border-radius: 0 0 var(--radius-8) var(--radius-8); }
+[class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }

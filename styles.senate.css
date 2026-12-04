@@ -7724,3 +7724,4 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
 }
 body:has(.rules-page-rule) { overflow-x: clip; }
 ::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: inherit; }
+[class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
