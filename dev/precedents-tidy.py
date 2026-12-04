@@ -19,6 +19,7 @@ def tidy_text(x, deschler):
     x = re.sub(r'\s*-{10,}\s*', ' ', x)
     x = re.sub(r'\s*\.{5,}\s*', ' ', x)
     x = HEAD.sub('', x)
+    x = x.replace('\u2018\u2018', '\u201c').replace('\u2019\u2019', '\u201d')   # a PDF's double quotes come out as two singles
     if deschler:
         x = x.replace('``', '“').replace("''", '”')
         x = re.sub(r"`([^`']+)'", '‘\\1’', x)
@@ -27,7 +28,7 @@ def tidy_text(x, deschler):
     return re.sub(r'\s{2,}', ' ', x).strip()
 
 def main():
-    for f in ('hinds', 'cannon', 'deschler', 'p2017'):
+    for f in ('hinds', 'cannon', 'deschler', 'p2017', 'd18'):
         p = f'precedents-data/{f}.json'
         d = json.load(open(p, encoding='utf-8'))
         rows = d['rows']; changed = 0

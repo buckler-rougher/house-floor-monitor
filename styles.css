@@ -14096,7 +14096,9 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 #prec-results .prec-chapter-inline { margin-left: var(--sp-8); color: var(--text-muted); }
 #prec-results mark { background: none; color: var(--text-primary); font-weight: 700; }   /* a matched word in a result: bold, the primary text colour, no highlighter */
 /* a volume's heading stays under the page's bars for its whole volume; an open chapter's row stays under that heading while the chapter is on screen (its box is the chapter's own item, so it lets go when the chapter ends) */
-.prec-volume > h2 { position: sticky; top: var(--rules-sticky-h, 0px); z-index: 30; margin: 0; padding-top: var(--sp-12); background: var(--bg-dark); }
+.prec-volume > h2 { position: sticky; top: var(--rules-sticky-h, 0px); z-index: 30; margin: 0; padding-top: var(--sp-12); }
+.prec-volume > h2::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -64px; right: -24px; background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }   /* the heading's backing is as wide as the pinned chapter row's, so the chapter's rounded corner never pokes out past it */
+.prec-volume > h2 { border-bottom: 0; }
 .prec-volume > h2 + .rules-page-clause { margin-top: var(--sp-16); }
 .prec-chapter-item { list-style: none; }
 .prec-gpo-link { flex: none; line-height: 1; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-wide); }

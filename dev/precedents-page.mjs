@@ -34,13 +34,15 @@ function tree(v) {
 }
 // the parsed rulings (dev/precedents-index*.py) by set and chapter: a chapter in the outline that has some carries a button that opens them in place (lib/precedents-search.js)
 const SETKEY = { hinds: 'h', cannon: 'c', deschler: 'd', precedents: 'p' };
-const DATA = { h: 'hinds', c: 'cannon', d: 'deschler', p: 'p2017' };
+const DATA = { h: ['hinds'], c: ['cannon'], d: ['deschler', 'd18'], p: ['p2017'] };   // Deschler-Brown volume 18 is PDF only, so its rulings are a file of their own
 const COUNT = {};
-for (const [k, f] of Object.entries(DATA)) {
-  const file = path.join(root, `precedents-data/${f}.json`);
-  if (!fs.existsSync(file)) continue;
+for (const [k, files] of Object.entries(DATA)) {
   COUNT[k] = {};
-  for (const r of JSON.parse(fs.readFileSync(file, 'utf8')).rows) COUNT[k][r[1]] = (COUNT[k][r[1]] || 0) + 1;
+  for (const f of files) {
+    const file = path.join(root, `precedents-data/${f}.json`);
+    if (!fs.existsSync(file)) continue;
+    for (const r of JSON.parse(fs.readFileSync(file, 'utf8')).rows) COUNT[k][r[1]] = (COUNT[k][r[1]] || 0) + 1;
+  }
 }
 const countOf = (set, g) => { const m = /^(?:Chapter|Ch\.) (\d+)/.exec(g.title); return m && COUNT[set] && COUNT[set][m[1]] ? [m[1], COUNT[set][m[1]]] : null; };
 // a chapter with parsed rulings is a dropdown: the row opens its rulings (the cards are filled in by lib/precedents-search.js), the Government Publishing Office's own chapter link and its sub-outline sit inside
@@ -109,7 +111,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261206l">
+    <link rel="stylesheet" href="styles.house.css?v=20261206m">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -150,8 +152,8 @@ ${searchSection}${body}
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="lib/precedents-search.js?v=20261206l"></script>
-    <script defer src="lib/precedents-page.js?v=20261206c"></script>
+    <script defer src="lib/precedents-search.js?v=20261206m"></script>
+    <script defer src="lib/precedents-page.js?v=20261206d"></script>
 </body>
 </html>
 `;
