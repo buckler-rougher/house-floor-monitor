@@ -14099,18 +14099,18 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .prec-volume > h2 { position: sticky; top: var(--rules-sticky-h, 0px); z-index: 30; margin: 0; padding-top: var(--sp-12); background: var(--bg-dark); }
 .prec-volume > h2 + .rules-page-clause { margin-top: var(--sp-16); }
 .prec-chapter-item { list-style: none; }
-.prec-chapter-head { display: flex; align-items: center; gap: var(--sp-12); }
-.prec-chapter-head > button.prec-open { flex: 1 1 auto; min-width: 0; }
 .prec-gpo-link { flex: none; line-height: 1; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-wide); }
-.prec-chapter-head:has(> button[aria-expanded="true"]) { position: sticky; top: calc(var(--rules-sticky-h, 0px) + var(--prec-vol-h, 48px)); z-index: 20; padding: var(--sp-8) 0; }
+.prec-chapter-head { position: relative; display: flex; align-items: center; gap: var(--sp-12); margin: 0 calc(-1 * var(--sp-8)); padding: 0 var(--sp-8); }
+.prec-chapter-head > button.prec-open { flex: 1 1 auto; min-width: 0; }
+.prec-chapter-head::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-8); background: rgba(255, 255, 255, 0); pointer-events: none; transition: background-color 0.15s ease; }
+.prec-chapter-head:is(:hover, :focus-within)::after { background: rgba(255, 255, 255, 0.06); }   /* the whole row (arrow, title, count, PDF) goes a little lighter when pointed at: a grey wash over it, not a colour change */
+.prec-chapter-head:has(> button[aria-expanded="true"]) { position: sticky; top: calc(var(--rules-sticky-h, 0px) + var(--prec-vol-h, 48px)); z-index: 20; }
 .prec-chapter-head:has(> button[aria-expanded="true"])::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -64px; right: -24px; background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }   /* the backing runs past the row on both sides, so the ruling cards (which hang into the margins) never show beside it as they scroll under */
-button.prec-open { display: flex; align-items: center; gap: var(--sp-8); width: calc(100% + var(--sp-16)); margin: 0 calc(-1 * var(--sp-8)); padding: var(--sp-4) var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); font: inherit; color: var(--text-primary); text-align: left; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }   /* not a link, so no underline: the row takes a tint and its title the accent when pointed at */
-button.prec-open:is(:hover, :focus-visible), button.prec-open[aria-expanded="true"]:hover { background: var(--bg-card); }
-button.prec-open:is(:hover, :focus-visible) .prec-open-title { color: var(--accent-blue); }
-button.prec-open:is(:hover, :focus-visible) .prec-chev, button.prec-open:is(:hover, :focus-visible) .prec-open-n { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-6); margin-left: auto; border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); }   /* the count, as the Calendar's: the number, in mono, in a small rounded square */
+button.prec-open { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-8) 0; background: none; border: 0; font: inherit; color: var(--text-primary); text-align: left; cursor: pointer; }   /* not a link: no underline, no blue */
+button.prec-open:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 2px; border-radius: var(--radius-8); }
 .prec-open .prec-chev { flex: none; align-self: center; color: var(--text-muted); transition: transform 0.25s ease; transform: rotate(-90deg); }
 .prec-open[aria-expanded="true"] .prec-chev { transform: rotate(0); }
-.prec-open-n { line-height: 1; margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.prec-open-n { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-6); margin-left: auto; border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); }   /* the count, as the Calendar's: the number, in mono, in a small rounded square */
 .prec-chapter-rulings { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.25s ease; }
 .prec-chapter-rulings.is-open { grid-template-rows: 1fr; opacity: 1; }
 .prec-chapter-rulings > .prec-panel-inner { min-height: 0; overflow: hidden; padding: 0 var(--sp-24); margin: 0 calc(-1 * var(--sp-24)); }   /* the clip reaches 24px past the column each side, so the ruling cards' hang into the margins is not cut off */
