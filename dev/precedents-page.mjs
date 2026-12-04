@@ -39,6 +39,20 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.fetched || '');
 const fetchedHtml = f ? `                <span class="rules-page-date">Listed <b>${f[3]} ${MONTHS[Number(f[2]) - 1]} ${f[1]}</b></span>\n` : '';
 
+// the search, first on the page: the box and the results are filled by lib/precedents-search.js from precedents-data/deschler.json (dev/precedents-index.py)
+const searchSection = `        <section class="rules-page-rule" id="search" data-toc="Search">
+            <h2>Search the precedents</h2>
+            <div class="rules-page-clause">
+                <div class="rules-page-text rules-page-flow">
+                    <p>Type what is happening on the floor, in the Clerk&rsquo;s words or your own. This searches Deschler&rsquo;s and Deschler-Brown Precedents (1977 to 2013), the sentence stating what the Chair held; each result opens the full section. The 2017 series and the older sets are listed below but not yet searchable.</p>
+                    <input type="search" id="prec-search" autocomplete="off" aria-label="Search the precedents" aria-controls="prec-results">
+                    <div id="prec-results" aria-live="polite"></div>
+                </div>
+            </div>
+        </section>
+
+`;
+
 const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
   const label = `${SHORT[s.id]} Vol. ${volNo(v)}`;
   return `        <section class="rules-page-rule" id="${v.id.toLowerCase()}" data-toc="${esc(label)}">
@@ -97,7 +111,7 @@ const html = `<!DOCTYPE html>
 ${fetchedHtml}            </div>
         </div>
 
-${body}
+${searchSection}${body}
     </main>
 
     <footer class="site-footer">
@@ -112,6 +126,9 @@ ${body}
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
     <script defer src="lib/rules-page.js?v=20261205c"></script>
+    <script defer src="lib/search-field.js?v=20261016b"></script>
+    <script defer src="lib/precedents-search.js?v=20261205a"></script>
+    <script defer src="lib/precedents-page.js?v=20261205a"></script>
 </body>
 </html>
 `;
