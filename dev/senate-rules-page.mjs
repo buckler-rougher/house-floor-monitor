@@ -62,12 +62,33 @@ function clean(src) {
 
 // the footnotes follow the rule's last rule line; a rule with none has no such block
 function split(html) {
-  const at = html.lastIndexOf('<hr');
-  if (at < 0) return { body: clean(html), notes: '' };
-  const tail = html.slice(at).replace(/^<hr[^>]*>/, '');
-  const paras = tail.match(/<p[^>]*>[\s\S]*?<\/p>/g) || [];
-  if (!paras.length || !paras.every((p) => /^<p[^>]*>\s*<sup/.test(p))) return { body: clean(html.replace(/<hr[^>]*>/g, '')), notes: '' };
-  return { body: clean(html.slice(0, at)), notes: clean(tail) };
+  const lines = [...html.matchAll(/<hr[^>]*>/g)];
+  if (!lines.length) return { body: clean(html), notes: '' };
+  // the notes are what follows the LAST rule line that has numbered notes after it (a rule with a later amendment has another rule line after them, so they are the stretch between two). The line may sit
+  // inside a list item, so the closing tags that follow it belong to the text, and a remark ahead of the numbers ("NOTE.—...") stays with the notes. A stretch that opens a list is the text, not notes.
+  for (let k = lines.length - 1; k >= 0; k--) {
+    const from = lines[k].index + lines[k][0].length;
+    const to = k + 1 < lines.length ? lines[k + 1].index : html.length;
+    const m = /^((?:\s*<\/(?:li|ol|ul)>)*)([\s\S]*)$/.exec(html.slice(from, to).replace(/<\/div>\s*$/, ''));
+    if (!/<p[^>]*>\s*<sup/.test(m[2]) || /<(?:ol|ul)\b/.test(m[2])) continue;
+    return { body: clean(html.slice(0, lines[k].index) + m[1] + html.slice(to).replace(/<hr[^>]*>/g, '')), notes: clean(m[2]) };
+  }
+  return { body: clean(html.replace(/<hr[^>]*>/g, '')), notes: '' };
+}
+
+// FOOTNOTES: a mark in the rule's text ("<sup>12</sup>") links down to its note, and the note's number links back up to the first place the rule makes that mark. Numbers restart in the
+// committee's text, so the ids carry the rule: "fn-XXV-12" (the note) and "fnref-XXV-12" (the mark). A number with no note under the rule, or a note nothing points to, is left plain.
+function linkNotes(roman, body, notes) {
+  if (!notes) return { body, notes };
+  const have = new Set([...notes.matchAll(/<sup>\s*(\d+)\s*<\/sup>/g)].map((m) => m[1]));   // a rule's notes run together in one paragraph, a <br> between them: each starts with its number
+  const seen = new Set();
+  const b = body.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => {
+    if (!have.has(n)) return m;
+    const first = !seen.has(n); seen.add(n);
+    return `<sup${first ? ` id="fnref-${roman}-${n}"` : ''}><a href="#fn-${roman}-${n}">${n}</a></sup>`;
+  });
+  const nn = notes.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => (seen.has(n) ? `<sup id="fn-${roman}-${n}"><a href="#fnref-${roman}-${n}">${n}</a></sup>` : m));
+  return { body: b, notes: nn };
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -75,7 +96,8 @@ const upd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.updated || '');
 const updatedHtml = upd ? `                <span class="rules-page-date">Updated <b>${upd[3]} ${MONTHS[Number(upd[2]) - 1]} ${upd[1]}</b></span>\n` : '';
 
 const body = rules.map((r) => {
-  const { body: b, notes } = split(r.html);
+  const parts = split(r.html);
+  const { body: b, notes } = linkNotes(r.roman, parts.body, parts.notes);
   const title = titleCase(r.title);
   return `        <section class="rules-page-rule" id="${ruleId(r.roman)}" data-toc="${esc(`${r.roman} · ${title}`)}">
             <h2><span class="rules-page-num">Rule ${r.roman}</span> ${esc(title)}</h2>
@@ -146,7 +168,7 @@ ${body}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261109a"></script>
-    <script defer src="lib/rules-page.js?v=20261205b"></script>
+    <script defer src="lib/rules-page.js?v=20261205c"></script>
 </body>
 </html>
 `;
