@@ -47,6 +47,15 @@ ok('the page carries no script, inline handler, or style, and only <em> inside t
   assert.ok(!/@@TABLE/.test(body));
 });
 
+ok('every paragraph closes the italics it opens (a hyphenated word across two italic lines once left a broken tag, and the rest of the Manual read in italics)', () => {
+  const body = read('jefferson.html').split('<main')[1];
+  for (const m of body.matchAll(/<p>([\s\S]*?)<\/p>/g)) {
+    assert.strictEqual((m[1].match(/<em>/g) || []).length, (m[1].match(/<\/em>/g) || []).length, m[1].slice(0, 80));
+    assert.ok(!/<\/em</.test(m[1]), m[1].slice(0, 80));
+  }
+  assert.ok(!/<p>\s*<\/em>/.test(body));
+});
+
 ok('the House site\'s footer, Data Sources list, and sitemap point to it', () => {
   const index = read('index.html');
   assert.ok(/href="\/jefferson"/.test(index));
