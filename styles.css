@@ -39,6 +39,9 @@
     box-sizing: border-box;
 }
 
+/* A link with no colour of its own takes the browser's, and a visited one is purple, which on this site means AI. This zero-specificity baseline makes every link blue, visited or not; any rule with a class still wins (test/no-purple-links.test.js). */
+a:where(:link, :visited) { color: var(--accent-blue); }
+
 :root {
     /* Surfaces */
     --bg-dark:     #0d1117;

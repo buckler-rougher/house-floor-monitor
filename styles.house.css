@@ -26,6 +26,8 @@
     box-sizing: border-box;
 }
 
+a:where(:link, :visited) { color: var(--accent-blue); }
+
 :root {
 
     --bg-dark:     #0d1117;
