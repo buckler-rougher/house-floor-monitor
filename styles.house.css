@@ -12875,8 +12875,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-top .panel-source { margin-left: auto; font-size: var(--fs-xs); }
 .rules-page-date b { margin-left: 0.3em; }
 .rules-page-meta b { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.rules-page-text a { color: var(--accent-blue); text-decoration: none; }
-.rules-page-text a:hover { text-decoration: underline; }
+.rules-page-text a, .rules-page-notes a { color: var(--accent-blue); text-decoration: none; }
+.rules-page-text a:hover, .rules-page-notes a:hover { text-decoration: underline; }
 .rules-page-rule { margin-bottom: 48px; scroll-margin-top: calc(var(--rules-sticky-h, 0px) + 32px); }
 .rules-page-rule h2 { font-size: var(--fs-xl); font-weight: 600; color: var(--text-primary); margin: 0 0 var(--sp-16); padding-bottom: var(--sp-8); border-bottom: 1px solid var(--border-color); }
 .rules-page-num { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); margin-right: var(--sp-8); }
