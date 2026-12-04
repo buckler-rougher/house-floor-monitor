@@ -12926,9 +12926,17 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 #prec-results .prec-also-item { display: block; }
 #prec-results .prec-chapter-inline { margin-left: var(--sp-8); color: var(--text-muted); }
 #prec-results mark { background: none; color: var(--text-primary); font-weight: 700; }
-button.prec-open { margin-left: var(--sp-8); padding: 1px var(--sp-8); background: none; border: 1px solid var(--border-color); border-radius: 999px; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); cursor: pointer; vertical-align: 1px; }
-button.prec-open:hover, button.prec-open[aria-expanded="true"] { color: var(--text-primary); border-color: var(--text-muted); }
-.prec-chapter-rulings { margin: var(--sp-8) 0 var(--sp-16); }
+button.prec-open { display: flex; align-items: baseline; gap: var(--sp-8); width: 100%; padding: var(--sp-4) 0; background: none; border: 0; font: inherit; color: var(--accent-blue); text-align: left; cursor: pointer; }
+button.prec-open:hover .prec-open-title { text-decoration: underline; }
+.prec-open .prec-chev { flex: none; align-self: center; color: var(--text-muted); transition: transform 0.25s ease; transform: rotate(-90deg); }
+.prec-open[aria-expanded="true"] .prec-chev { transform: rotate(0); }
+.prec-open-n { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.prec-chapter-rulings { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.25s ease; }
+.prec-chapter-rulings.is-open { grid-template-rows: 1fr; opacity: 1; }
+.prec-chapter-rulings > .prec-panel-inner { min-height: 0; overflow: hidden; }
+.prec-gpo { margin: var(--sp-4) 0 var(--sp-8); font-size: 13px; }
+.prec-chapter-rulings .prec-slot { margin-bottom: var(--sp-8); }
+@media (prefers-reduced-motion: reduce) { .prec-chapter-rulings, .prec-open .prec-chev { transition: none; } }
 .prec-chapter-rulings .prec-more { margin: var(--sp-8) 0 0; }
 .prec-chapter-rulings .prec-hits { list-style: none; margin: 0; padding: 0; }
 .prec-chapter-rulings .prec-hits li { margin: 0; padding: var(--sp-16) 0; border-top: 1px solid var(--border-color); }
