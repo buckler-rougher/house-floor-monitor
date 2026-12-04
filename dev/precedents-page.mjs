@@ -127,7 +127,8 @@ ${searchSection}${body}
     <script defer src="lib/toc.js?v=20261205c"></script>
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
-    <script defer src="lib/precedents-search.js?v=20261205c"></script>
+    <script defer src="lib/empty-state.js?v=20261123h"></script>
+    <script defer src="lib/precedents-search.js?v=20261205d"></script>
     <script defer src="lib/precedents-page.js?v=20261205b"></script>
 </body>
 </html>

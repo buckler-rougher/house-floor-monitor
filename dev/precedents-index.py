@@ -29,7 +29,7 @@ for f in sorted(glob.glob(os.path.join(folder, '*.htm'))):
         mm = re.match(r'Sec\.\s+(\d+\.\d+)\s+(.*?)\n\s*\n(.*)', p, re.S)
         if not mm: continue
         rest = re.sub(r'-{20,}.*?-{20,}', '', mm.group(3), flags=re.S)
-        if clean(mm.group(2)): rows.append([vol, ch, mm.group(1), gid, clean(mm.group(2)), cut(clean(rest))])
+        if re.match(r'[A-Z0-9"\u201c\u2018\']', clean(mm.group(2))): rows.append([vol, ch, mm.group(1), gid, clean(mm.group(2)), cut(clean(rest))])
 os.makedirs('precedents-data', exist_ok=True)
 json.dump({'chapters': chapters, 'rows': rows}, open('precedents-data/deschler.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'precedents,', len(chapters), 'chapters ->', 'precedents-data/deschler.json', os.path.getsize('precedents-data/deschler.json') // 1024, 'KB')
