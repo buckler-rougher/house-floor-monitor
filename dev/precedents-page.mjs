@@ -15,7 +15,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c])
 
 const SHORT = { hinds: "Hinds'", cannon: "Cannon's", deschler: 'Deschler', precedents: '2017 series' };
 const volNo = (v) => (/-V(\d+(?:-\d+)?)$/.exec(v.id) || [, ''])[1].replace('-', '–');
-const link = (pkg, g) => (g.html ? `<a href="https://www.govinfo.gov/content/pkg/${pkg}/html/${g.id}.htm" target="_blank" rel="noopener">${esc(g.title)}</a>` : esc(g.title));
+const link = (pkg, g) => (g.html ? `<a class="ext" href="https://www.govinfo.gov/content/pkg/${pkg}/html/${g.id}.htm" target="_blank" rel="noopener">${esc(g.title)}</a>` : esc(g.title));
 
 // a volume's granules come in reading order and the id carries the place ("...-1-2-3" is the third child of "...-1-2"): a nested list, each entry under the one its id extends
 function tree(v) {
@@ -127,7 +127,7 @@ ${searchSection}${body}
     <script defer src="lib/toc.js?v=20261205c"></script>
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
-    <script defer src="lib/precedents-search.js?v=20261205b"></script>
+    <script defer src="lib/precedents-search.js?v=20261205c"></script>
     <script defer src="lib/precedents-page.js?v=20261205b"></script>
 </body>
 </html>
