@@ -12913,6 +12913,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 #prec-results .prec-cite { display: inline-block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 #prec-results .prec-chapter { display: block; font-size: 13px; color: var(--text-muted); margin: 2px 0 var(--sp-8); }
 #prec-results .prec-holding { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 var(--sp-6); }
+#prec-results .prec-label { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 2px; }
 #prec-results .prec-account { font-size: 14px; line-height: 1.55; color: var(--text-muted); margin: 0; }
 #prec-results mark { background: none; color: var(--text-primary); font-weight: 700; }
 @media (max-width: 640px) {

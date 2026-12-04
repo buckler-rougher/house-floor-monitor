@@ -14,6 +14,7 @@ def clean(x):
     # govinfo's page breaks ("[[Page 8275]]") and footnote marks run into the text ("1976,(9) during"): neither is the precedent's own words
     x = re.sub(r'\[\[Page\s+\d+\]\]', ' ', x)
     x = re.sub(r'(?<=[A-Za-z.,;:])\(\d{1,3}\)(?=\s|$)', '', x)
+    x = re.sub(r'(?<=[.,;:])\s+\(\d{1,3}\)(?=\s)', '', x)   # a mark set off by a space after a comma ("1975, (15) during"); a number in brackets after a word is left, it may be the text's own ("paragraph (1)")
     return re.sub(r'\s+', ' ', x).strip()
 def cut(x, n=300):
     # the account's opening, ended at a word, not in the middle of one
