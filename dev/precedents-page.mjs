@@ -56,8 +56,11 @@ const list = (pkg, nodes, set) => `<ul>${nodes.map((n) => {
     + `<div class="prec-chapter-rulings" inert><div class="prec-panel-inner"><div class="prec-slot"></div><details class="prec-outline"><summary>Outline at the Government Publishing Office</summary>${n.g.html ? `<p class="prec-outline-chapter">${link(pkg, n.g)}</p>` : ''}${kids}</details></div></div></li>`;
 }).join('')}</ul>`;
 
-const nGran = DOC.sets.reduce((n, s) => n + s.volumes.reduce((m, v) => m + v.granules.length, 0), 0);
-const nVol = DOC.sets.reduce((n, s) => n + s.volumes.length, 0);
+// a volume that is only an index (Cannon's 9 to 11, an index and digest of the volumes before them) has no text to read or search: it is one line at the foot of the page, not a section of entries
+const isIndex = (v) => v.granules.every((g) => /^(?:Index|Front Matter)/.test(g.title));
+const INDEXES = DOC.sets.flatMap((s) => s.volumes.filter(isIndex).map((v) => ({ set: s.id, v })));
+const nGran = DOC.sets.reduce((n, s) => n + s.volumes.filter((v) => !isIndex(v)).reduce((m, v) => m + v.granules.length, 0), 0);
+const nVol = DOC.sets.reduce((n, s) => n + s.volumes.filter((v) => !isIndex(v)).length, 0);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const f = /^(\d{4})-(\d{2})-(\d{2})$/.exec(DOC.source.fetched || '');
 const fetchedHtml = f ? `                <span class="rules-page-date">Listed <b>${f[3]} ${MONTHS[Number(f[2]) - 1]} ${f[1]}</b></span>\n` : '';
@@ -77,7 +80,7 @@ const searchSection = `        <section class="rules-page-rule" id="search" data
 
 `;
 
-const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
+const body = DOC.sets.flatMap((s) => s.volumes.filter((v) => !isIndex(v)).map((v) => {
   const label = `${SHORT[s.id]} Vol. ${volNo(v)}`;
   return `        <section class="rules-page-rule prec-volume" id="${v.id.toLowerCase()}" data-toc="${esc(label)}">
             <h2>${esc(v.title)}</h2>
@@ -87,6 +90,9 @@ const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
             </div>
         </section>`;
 })).join('\n\n');
+
+const volLabel = ({ v }) => `<a class="ext" href="${esc(v.pdf)}" target="_blank" rel="noopener">${esc(String(volNo(v)))}</a>`;
+const indexLine = INDEXES.length ? `\n        <p class="prec-indexes">${SHORT[INDEXES[0].set]} index and digest: Volumes ${INDEXES.map(volLabel).reduce((a, b, i, all) => (i === 0 ? b : a + (all.length > 2 ? ', ' : ' ') + (i === all.length - 1 ? 'and ' : '') + b), '')} (PDFs)</p>\n` : '';
 
 const title = 'Precedents of the House | Monitoring the House Floor';
 const desc = `The House's published precedents (Hinds', Cannon's, Deschler's, and the 2017 series): ${nVol} volumes, each chapter and section linked to the Government Publishing Office's text.`;
@@ -111,7 +117,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261206m">
+    <link rel="stylesheet" href="styles.house.css?v=20261206n">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -135,7 +141,7 @@ const html = `<!DOCTYPE html>
 ${fetchedHtml}            </div>
         </div>
 
-${searchSection}${body}
+${searchSection}${body}${indexLine}
     </main>
 
     <footer class="site-footer">
@@ -152,7 +158,7 @@ ${searchSection}${body}
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="lib/precedents-search.js?v=20261206m"></script>
+    <script defer src="lib/precedents-search.js?v=20261206n"></script>
     <script defer src="lib/precedents-page.js?v=20261206d"></script>
 </body>
 </html>

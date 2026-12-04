@@ -29,17 +29,18 @@ ok('every entry has an id under its volume, a title, a depth that matches its id
 
 ok('precedents.html is current, has every volume and entry, and links only to govinfo\'s text of them', () => {
   const page = read('precedents.html');
-  for (const v of vols) assert.ok(page.includes(`id="${v.id.toLowerCase()}"`), v.id);
+  const indexOnly = (v) => v.granules.every((g) => /^(?:Index|Front Matter)/.test(g.title));   // an index-only volume is one line of PDF links at the foot, not a section
+  for (const v of vols) assert.ok(indexOnly(v) ? page.includes(`href="${v.pdf}"`) && !page.includes(`id="${v.id.toLowerCase()}"`) : page.includes(`id="${v.id.toLowerCase()}"`), v.id);
   const before = page;
   execFileSync(process.execPath, [path.join(root, 'dev/precedents-page.mjs')]);
   assert.strictEqual(read('precedents.html'), before, 'run node dev/precedents-page.mjs');
-  const wants = vols.reduce((m, v) => m + v.granules.filter((g) => g.html).length, 0);
+  const wants = vols.filter((v) => !indexOnly(v)).reduce((m, v) => m + v.granules.filter((g) => g.html).length, 0);
   assert.strictEqual((page.match(/href="https:\/\/www\.govinfo\.gov\/content\/pkg\/[^"]+\/html\/[^"]+\.htm"/g) || []).length, wants);
   for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) { assert.ok(/^https:\/\/www\.govinfo\.gov\//.test(m[1]), m[1]); assert.ok(/target="_blank" rel="noopener"/.test(m[0]), m[1]); }
 });
 
 ok('an entry with no text of its own is not a link, and the data carry no key', () => {
-  const none = vols.flatMap((v) => v.granules.filter((g) => !g.html));
+  const none = vols.filter((v) => !v.granules.every((g) => /^(?:Index|Front Matter)/.test(g.title))).flatMap((v) => v.granules.filter((g) => !g.html));
   assert.ok(none.length > 100);
   const page = read('precedents.html');
   for (const g of none.slice(0, 20)) assert.ok(!page.includes(`/html/${g.id}.htm`), g.id);
