@@ -15,7 +15,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c])
 
 const SHORT = { hinds: "Hinds'", cannon: "Cannon's", deschler: 'Deschler', precedents: '2017 series' };
 const volNo = (v) => (/-V(\d+(?:-\d+)?)$/.exec(v.id) || [, ''])[1].replace('-', '–');
-const link = (pkg, g) => (g.html ? `<a class="ext" href="https://www.govinfo.gov/content/pkg/${pkg}/html/${g.id}.htm" target="_blank" rel="noopener">${esc(g.title)}</a>` : esc(g.title));
+const nice = (t) => String(t).replace(/^(Chapter \d+)-\s*/, '$1 - ');   // govinfo files Hinds' first chapter as "Chapter 1- The Meeting"
+const link = (pkg, g) => (g.html ? `<a class="ext" href="https://www.govinfo.gov/content/pkg/${pkg}/html/${g.id}.htm" target="_blank" rel="noopener">${esc(nice(g.title))}</a>` : esc(nice(g.title)));
 
 // a volume's granules come in reading order and the id carries the place ("...-1-2-3" is the third child of "...-1-2"): a nested list, each entry under the one its id extends
 function tree(v) {
@@ -41,7 +42,7 @@ for (const [k, f] of Object.entries(DATA)) {
   COUNT[k] = {};
   for (const r of JSON.parse(fs.readFileSync(file, 'utf8')).rows) COUNT[k][r[1]] = (COUNT[k][r[1]] || 0) + 1;
 }
-const countOf = (set, g) => { const m = /^Chapter (\d+)/.exec(g.title); return m && COUNT[set] && COUNT[set][m[1]] ? [m[1], COUNT[set][m[1]]] : null; };
+const countOf = (set, g) => { const m = /^(?:Chapter|Ch\.) (\d+)/.exec(g.title); return m && COUNT[set] && COUNT[set][m[1]] ? [m[1], COUNT[set][m[1]]] : null; };
 // a chapter with parsed rulings is a dropdown: the row opens its rulings (the cards are filled in by lib/precedents-search.js), the Government Publishing Office's own chapter link and its sub-outline sit inside
 const CHEVRON = '<svg class="prec-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>';
 const list = (pkg, nodes, set) => `<ul>${nodes.map((n) => {
@@ -49,7 +50,7 @@ const list = (pkg, nodes, set) => `<ul>${nodes.map((n) => {
   const kids = n.kids.length ? list(pkg, n.kids, set) : '';
   if (!c) return `<li>${link(pkg, n.g)}${kids}</li>`;
   const gpo = `<a class="ext prec-gpo-link" href="https://www.govinfo.gov/content/pkg/${pkg}/pdf/${n.g.id}.pdf" target="_blank" rel="noopener" aria-label="The whole chapter as a PDF at the Government Publishing Office">PDF</a>`;   // govinfo serves every chapter as a PDF, the 2017 series' too (no HTML)
-  return `<li class="prec-chapter-item"><div class="prec-chapter-head"><button type="button" class="prec-open" data-set="${set}" data-ch="${c[0]}" aria-expanded="false">${CHEVRON}<span class="prec-open-title">${esc(n.g.title)}</span><span class="prec-open-n">${c[1].toLocaleString('en-US')}</span></button>${gpo}</div>`
+  return `<li class="prec-chapter-item"><div class="prec-chapter-head"><button type="button" class="prec-open" data-set="${set}" data-ch="${c[0]}" aria-expanded="false">${CHEVRON}<span class="prec-open-title">${esc(nice(n.g.title))}</span><span class="prec-open-n">${c[1].toLocaleString('en-US')}</span></button>${gpo}</div>`
     + `<div class="prec-chapter-rulings" inert><div class="prec-panel-inner"><div class="prec-slot"></div><details class="prec-outline"><summary>Outline at the Government Publishing Office</summary>${n.g.html ? `<p class="prec-outline-chapter">${link(pkg, n.g)}</p>` : ''}${kids}</details></div></div></li>`;
 }).join('')}</ul>`;
 
@@ -150,7 +151,7 @@ ${searchSection}${body}
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
     <script defer src="lib/precedents-search.js?v=20261206l"></script>
-    <script defer src="lib/precedents-page.js?v=20261206b"></script>
+    <script defer src="lib/precedents-page.js?v=20261206c"></script>
 </body>
 </html>
 `;
