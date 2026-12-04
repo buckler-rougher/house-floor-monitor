@@ -54,6 +54,18 @@ const searchSection = `        <section class="rules-page-rule" id="search" data
 
 `;
 
+const browseSection = `        <section class="rules-page-rule" id="browse" data-toc="Browse">
+            <h2>Browse the precedents</h2>
+            <div class="rules-page-clause">
+                <div class="rules-page-text rules-page-ui rules-page-flow">
+                    <p>Read a set a chapter at a time.</p>
+                    <div id="prec-browse"></div>
+                </div>
+            </div>
+        </section>
+
+`;
+
 const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
   const label = `${SHORT[s.id]} Vol. ${volNo(v)}`;
   return `        <section class="rules-page-rule" id="${v.id.toLowerCase()}" data-toc="${esc(label)}">
@@ -88,7 +100,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205r">
+    <link rel="stylesheet" href="styles.house.css?v=20261205t">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -112,7 +124,7 @@ const html = `<!DOCTYPE html>
 ${fetchedHtml}            </div>
         </div>
 
-${searchSection}${body}
+${searchSection}${browseSection}${body}
     </main>
 
     <footer class="site-footer">
@@ -129,8 +141,8 @@ ${searchSection}${body}
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="lib/precedents-search.js?v=20261205o"></script>
-    <script defer src="lib/precedents-page.js?v=20261205f"></script>
+    <script defer src="lib/precedents-search.js?v=20261205p"></script>
+    <script defer src="lib/precedents-page.js?v=20261205g"></script>
 </body>
 </html>
 `;
