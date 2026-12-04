@@ -82,10 +82,11 @@ function linkNotes(roman, body, notes) {
   if (!notes) return { body, notes };
   const have = new Set([...notes.matchAll(/<sup>\s*(\d+)\s*<\/sup>/g)].map((m) => m[1]));   // a rule's notes run together in one paragraph, a <br> between them: each starts with its number
   const seen = new Set();
-  const b = body.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => {
-    if (!have.has(n)) return m;
-    const first = !seen.has(n); seen.add(n);
-    return `<sup${first ? ` id="fnref-${roman}-${n}"` : ''}><a href="#fn-${roman}-${n}">${n}</a></sup>`;
+  // a mark may name two notes at once ("<sup>90 91</sup>"): each number becomes its own link, a space between
+  const b = body.replace(/<sup>\s*(\d+(?:[\s,]+\d+)*)\s*<\/sup>/g, (m, run) => {
+    const nums = run.split(/[\s,]+/);
+    if (!nums.every((n) => have.has(n))) return m;
+    return nums.map((n) => { const first = !seen.has(n); seen.add(n); return `<sup${first ? ` id="fnref-${roman}-${n}"` : ''}><a href="#fn-${roman}-${n}">${n}</a></sup>`; }).join(' ');
   });
   const nn = notes.replace(/<sup>\s*(\d+)\s*<\/sup>/g, (m, n) => (seen.has(n) ? `<sup id="fn-${roman}-${n}"><a href="#fnref-${roman}-${n}">${n}</a></sup>` : m));
   return { body: b, notes: nn };
@@ -131,7 +132,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://senate-floor.evanhollander.org/senate-social.webp">
     <!-- The House's generated stylesheet, as legal.html uses (the Senate's drops rules this page needs). Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205f">
+    <link rel="stylesheet" href="styles.house.css?v=20261205h">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -167,7 +168,7 @@ ${body}
     <script defer src="lib/util.js?v=20261118a"></script>
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
-    <script defer src="lib/toc.js?v=20261109a"></script>
+    <script defer src="lib/toc.js?v=20261205c"></script>
     <script defer src="lib/rules-page.js?v=20261205c"></script>
 </body>
 </html>
