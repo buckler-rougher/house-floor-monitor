@@ -14106,7 +14106,7 @@ button.prec-open:hover .prec-open-title { text-decoration: underline; }
 .prec-open-n { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .prec-chapter-rulings { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.3s ease, opacity 0.25s ease; }
 .prec-chapter-rulings.is-open { grid-template-rows: 1fr; opacity: 1; }
-.prec-chapter-rulings > .prec-panel-inner { min-height: 0; overflow: hidden; }
+.prec-chapter-rulings > .prec-panel-inner { min-height: 0; overflow: hidden; padding: 0 var(--sp-24); margin: 0 calc(-1 * var(--sp-24)); }   /* the clip reaches 24px past the column each side, so the ruling cards' hang into the margins is not cut off */
 .prec-outline { margin: var(--sp-8) 0 var(--sp-12); }
 .prec-outline > summary { cursor: pointer; font-size: 13px; color: var(--text-muted); }
 .prec-outline > summary:hover { color: var(--text-primary); }
@@ -14118,7 +14118,8 @@ button.prec-open:hover .prec-open-title { text-decoration: underline; }
 .prec-chapter-rulings .prec-hits li { margin: 0; padding: var(--sp-16) 0; border-top: 1px solid var(--border-color); }
 .prec-chapter-rulings .prec-cite { display: inline-block; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .prec-chapter-rulings .prec-chapter { display: block; font-size: 13px; color: var(--text-muted); margin: 2px 0 var(--sp-8); }
-.prec-chapter-rulings .prec-holding { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 3px solid var(--accent-blue); border-radius: var(--radius-8); padding: var(--sp-12) var(--sp-12); margin: 0 0 var(--sp-12); font-size: 16px; line-height: 1.5; color: var(--text-primary); }
+.prec-chapter-rulings .prec-holding { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 3px solid var(--accent-blue); border-radius: var(--radius-8); padding: var(--sp-12) 13px; margin: 0 -13px var(--sp-12) -16px; font-size: 17px; line-height: 1.5; color: var(--text-primary); }   /* as in the search: the ruling's card hangs into the margins, so its text lines up with the rest of the result */
+@media (min-width: 700px) { .prec-chapter-rulings .prec-holding { padding: var(--sp-12) var(--sp-16); margin: 0 -16px var(--sp-12) -19px; } }
 .prec-chapter-rulings .prec-label { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 2px; }
 .prec-chapter-rulings .prec-account { font-size: 13px; line-height: 1.55; color: var(--text-muted); margin: 0; }
 .prec-chapter-rulings .prec-tools { margin-top: var(--sp-12); }

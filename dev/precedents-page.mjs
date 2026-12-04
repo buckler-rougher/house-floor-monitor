@@ -107,7 +107,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261206b">
+    <link rel="stylesheet" href="styles.house.css?v=20261206c">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -148,7 +148,7 @@ ${searchSection}${body}
     <script defer src="lib/rules-page.js?v=20261205c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="lib/precedents-search.js?v=20261206b"></script>
+    <script defer src="lib/precedents-search.js?v=20261206c"></script>
     <script defer src="lib/precedents-page.js?v=20261205h"></script>
 </body>
 </html>
