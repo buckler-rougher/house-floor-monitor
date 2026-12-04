@@ -149,7 +149,7 @@ ${searchSection}${body}
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
     <script defer src="lib/precedents-search.js?v=20261206e"></script>
-    <script defer src="lib/precedents-page.js?v=20261206a"></script>
+    <script defer src="lib/precedents-page.js?v=20261206b"></script>
 </body>
 </html>
 `;
