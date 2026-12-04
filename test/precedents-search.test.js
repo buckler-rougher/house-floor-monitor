@@ -44,6 +44,23 @@ ok('the real index: 12,500 precedents, in 40 chapters, each with a holding and a
   assert.ok(fs.statSync(DATA).size < 12 * 1024 * 1024, 'stays well under the host\'s 25 MB file limit');
 });
 
+ok('Hinds\', Cannon\'s, and the 2017 series are indexed too: each row has a holding, a granule of its own set, and (2017) a PDF page', () => {
+  const sets = { hinds: [/^GPO-HPREC-HINDS-V[1-5]-/, 6000], cannon: [/^GPO-HPREC-CANNONS-V(?:6|7|8|9|10|11)-/, 3000], p2017: [/^GPO-HPREC-PRECEDENTS-V[1-3]-/, 900] };
+  for (const [name, [re, min]] of Object.entries(sets)) {
+    const f = path.join(root, `precedents-data/${name}.json`);
+    const d = JSON.parse(fs.readFileSync(f, 'utf8'));
+    assert.ok(d.rows.length > min, `${name}: ${d.rows.length} rows`);
+    for (const r of d.rows) {
+      assert.ok(r.length === (name === 'p2017' ? 7 : 6), `${name} row shape ${r[3]}`);
+      assert.ok(re.test(r[3]), r[3]);
+      assert.ok(r[4].length > 20 && !/\\\d+\\/.test(r[4] + r[5]), `${name} ${r[2]}: no footnote marks`);
+      assert.ok(d.chapters[r[1]], `${name} chapter ${r[1]} has a title`);
+      if (name === 'p2017') assert.ok(Number(r[6]) >= 1, 'page');
+    }
+    assert.ok(fs.statSync(f).size < 12 * 1024 * 1024);
+  }
+});
+
 ok('the real index answers what a person on the floor would type', () => {
   const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   const e = P.build(d.rows);
