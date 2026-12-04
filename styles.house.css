@@ -7816,6 +7816,7 @@ body.committee-chair-mode .committee-chair-section {
     flex-shrink: 0;
     line-height: 0;
 }
+.pledge-flag img { display: block; clip-path: inset(0 0 0 1px); }
 
 .pledge-text {
     font-size: var(--fs-3xl); font-weight: 500;
