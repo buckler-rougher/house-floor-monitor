@@ -43,7 +43,7 @@ const fetchedHtml = f ? `                <span class="rules-page-date">Listed <b
 const searchSection = `        <section class="rules-page-rule" id="search" data-toc="Search">
             <h2>Search the precedents</h2>
             <div class="rules-page-clause">
-                <div class="rules-page-text rules-page-flow">
+                <div class="rules-page-text rules-page-ui rules-page-flow">
                     <p>Type what is happening on the floor, in the Clerk&rsquo;s words or your own. This searches Deschler&rsquo;s and Deschler-Brown Precedents (1977 to 2013), the sentence stating what the Chair held; each result opens the full section. The 2017 series and the older sets are listed below but not yet searchable.</p>
                     <input type="search" id="prec-search" autocomplete="off" aria-label="Search the precedents" aria-controls="prec-results">
                     <div id="prec-results" aria-live="polite"></div>
@@ -58,7 +58,7 @@ const body = DOC.sets.flatMap((s) => s.volumes.map((v) => {
   return `        <section class="rules-page-rule" id="${v.id.toLowerCase()}" data-toc="${esc(label)}">
             <h2>${esc(v.title)}</h2>
             <div class="rules-page-clause">
-                <div class="rules-page-text rules-page-flow">${list(v.id, tree(v))}</div>
+                <div class="rules-page-text rules-page-ui rules-page-flow">${list(v.id, tree(v))}</div>
                 <div class="rules-page-notes"><p>The whole volume: <a class="ext" href="${esc(v.pdf)}" target="_blank" rel="noopener">PDF at the Government Publishing Office</a></p></div>
             </div>
         </section>`;
@@ -87,7 +87,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261205h">
+    <link rel="stylesheet" href="styles.house.css?v=20261205i">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
