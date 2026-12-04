@@ -7722,3 +7722,4 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
   .rules-page-intro { position: static; transform: none; width: auto; padding: 0 0 var(--sp-20); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0 0 var(--sp-28); }
 }
 body:has(.rules-page-rule) { overflow-x: clip; }
+::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: inherit; }

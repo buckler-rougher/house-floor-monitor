@@ -80,7 +80,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261207a">
+    <link rel="stylesheet" href="styles.house.css?v=20261207d">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -114,8 +114,8 @@ ${SITE_FOOTER}
     <script defer src="lib/toc.js?v=20261205c"></script>
     <script defer src="lib/site-footer.js?v=20261207b"></script>
     <script defer src="lib/ai-pref.js?v=20261207b"></script>
-    <script defer src="lib/rules-page.js?v=20261207a"></script>
-    <script defer src="lib/page-search.js?v=20261207a"></script>
+    <script defer src="lib/rules-page.js?v=20261207c"></script>
+    <script defer src="lib/page-search.js?v=20261207d"></script>
 </body>
 </html>
 `;
