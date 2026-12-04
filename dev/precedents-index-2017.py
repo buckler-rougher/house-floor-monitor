@@ -109,5 +109,8 @@ for r in rows:
     if k not in seen: seen.add(k); uniq.append(r)
 os.makedirs('precedents-data', exist_ok=True)
 p = 'precedents-data/p2017.json'
+# a printed rule line (a run of dashes) between the paragraphs is the page's, not text
+for r in uniq:
+    r[4], r[5] = [re.sub(r'\s*-{10,}\s*', ' ', x).strip() for x in (r[4], r[5])]
 json.dump({'chapters': chapters, 'rows': uniq}, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(uniq), 'sections,', len(chapters), 'chapters ->', p, os.path.getsize(p) // 1024, 'KB')

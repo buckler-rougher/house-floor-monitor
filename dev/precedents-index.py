@@ -46,5 +46,8 @@ for r in rows:
     if k not in seen: seen.add(k); uniq.append(r)
 rows = uniq
 os.makedirs('precedents-data', exist_ok=True)
+# a printed rule line (a run of dashes) between the paragraphs is the page's, not text
+for r in rows:
+    r[4], r[5] = [re.sub(r'\s*-{10,}\s*', ' ', x).strip() for x in (r[4], r[5])]
 json.dump({'chapters': chapters, 'rows': rows}, open('precedents-data/deschler.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'precedents,', len(chapters), 'chapters ->', 'precedents-data/deschler.json', os.path.getsize('precedents-data/deschler.json') // 1024, 'KB')

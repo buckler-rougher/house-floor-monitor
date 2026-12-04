@@ -96,5 +96,7 @@ for key, d in out.items():
         if k not in seen: seen.add(k); uniq.append(r)
     d['rows'] = uniq
     p = f'precedents-data/{key}.json'
+    for r in d['rows']:   # a printed rule line (a run of dashes) between the paragraphs is the page's, not text
+        r[4], r[5] = [re.sub(r'\s*-{10,}\s*', ' ', x).strip() for x in (r[4], r[5])]
     json.dump(d, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(key, len(uniq), 'precedents,', len(d['chapters']), 'chapters ->', p, os.path.getsize(p) // 1024, 'KB')
