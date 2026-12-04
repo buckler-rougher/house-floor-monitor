@@ -14169,3 +14169,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 ::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: inherit; }
 .glossary-tags { margin: 0 0 var(--sp-8); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
 .rules-page-text.glossary-text { font-family: var(--font-sans); font-size: 14.5px; }   /* the explanations are the site's words, not rule text: sans */
+.rules-page-rule.glossary-term.is-ai .rules-page-clause { background: var(--ai-glow); border-radius: var(--radius-8); padding: var(--sp-12) var(--sp-16); }   /* what AI wrote sits on the tint, as everywhere else on the site */
+.glossary-term h2 .ai-robot { width: 1em; height: 1em; margin-left: 0.35em; color: var(--text-muted); }
+.glossary-ai-note { color: var(--text-muted); }
+.glossary-ai-note .ai-robot { margin: 0 0.25em 0 0; }
