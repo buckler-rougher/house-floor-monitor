@@ -29,7 +29,7 @@
           href="https://cdn.evanhollander.org/fonts/EMHMono.woff2">
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="https://cdn.evanhollander.org/fonts/EMHGrotesk.woff2">
-    <link rel="stylesheet" href="styles.house.css?v=20261205h">
+    <link rel="stylesheet" href="styles.house.css?v=20261207m">
     <link rel="manifest" href="house.webmanifest">
     <link rel="icon" type="image/svg+xml" href="house-favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="house-favicon.png">
@@ -1016,7 +1016,7 @@
                         </div>
                     </div>
                     <div class="cert-election-constitution-source">
-                        Source: <a href="https://constitution.congress.gov/constitution/article-1/#article-1-section-5-clause-1" target="_blank" rel="noopener">US Constitution, Article I, Section 5, Clause 1</a>
+                        Source: <a href="/constitution#article-i-section-5" target="_blank" rel="noopener">US Constitution, Article I, Section 5, Clause 1</a>
                     </div>
                 </div>
             </div>
@@ -1065,7 +1065,7 @@
                         </div>
                     </div>
                     <div class="cert-electoral-constitution-source">
-                        Source: <a href="https://constitution.congress.gov/constitution/amendment-12/" target="_blank" rel="noopener">US Constitution, Amendment XII</a>
+                        Source: <a href="/constitution#amendment-xii" target="_blank" rel="noopener">US Constitution, Amendment XII</a>
                     </div>
                 </div>
             </div>
@@ -1108,7 +1108,7 @@
                         </div>
                     </div>
                     <div class="sine-die-constitution-source">
-                        Source: <a href="https://constitution.congress.gov/constitution/amendment-20/#amendment-20-section-2" target="_blank" rel="noopener">US Constitution, Amendment XX, Section 2</a>
+                        Source: <a href="/constitution#amendment-xx-section-2" target="_blank" rel="noopener">US Constitution, Amendment XX, Section 2</a>
                     </div>
                 </div>
             </div>
@@ -1151,7 +1151,7 @@
                         </div>
                     </div>
                     <div class="new-session-constitution-source">
-                        Source: <a href="https://constitution.congress.gov/constitution/amendment-20/#amendment-20-section-2" target="_blank" rel="noopener">US Constitution, Amendment XX, Section 2</a>
+                        Source: <a href="/constitution#amendment-xx-section-2" target="_blank" rel="noopener">US Constitution, Amendment XX, Section 2</a>
                     </div>
                 </div>
             </div>
@@ -1251,7 +1251,7 @@
                         </div>
                     </div>
                     <div class="journal-constitution-source">
-                        Source: <a href="https://constitution.congress.gov/constitution/article-1/#article-1-section-5-clause-3" target="_blank" rel="noopener">US Constitution, Article I, Section 5, Clause 3</a>
+                        Source: <a href="/constitution#article-i-section-5" target="_blank" rel="noopener">US Constitution, Article I, Section 5, Clause 3</a>
                     </div>
                 </div>
             </div>
@@ -1948,6 +1948,7 @@
                         <a href="https://www.govinfo.gov" target="_blank" rel="noopener">Bill Text and Congressional Record (GPO govinfo)</a>
                         <a href="https://www.cbo.gov/" target="_blank" rel="noopener">Cost Estimates (Congressional Budget Office)</a>
                         <a href="https://www.govinfo.gov/content/pkg/HMAN-119/pdf/HMAN-119.pdf" target="_blank" rel="noopener">Jefferson&rsquo;s Manual (Government Publishing Office)</a>
+                        <a href="https://www.govinfo.gov/" target="_blank" rel="noopener">Precedents of the House (Government Publishing Office)</a>
                         <a href="https://www.archives.gov/founding-docs/constitution-transcript" target="_blank" rel="noopener">The Constitution (National Archives)</a>
                         <a href="https://twitter.com/i/lists/1593329859010301953" target="_blank" rel="noopener">Reporters (Twitter via Nitter)</a>
                         <a href="https://www.whitehouse.gov/omb/statements-of-administration-policy/" target="_blank" rel="noopener">Statements of Administration Policy (White House)</a>
@@ -1970,15 +1971,21 @@
                 <a class="site-footer-license" href="/legal">Legal</a>
                 <a class="site-footer-license" href="/accessibility">Accessibility</a>
                 <a class="site-footer-license" href="/demo">Demo</a>
+                <button class="site-footer-license ai-toggle" type="button" data-ai-toggle>Turn off AI summaries</button>
+            </nav>
+            <nav class="site-footer-col" aria-label="Resources">
+                <span class="site-footer-head">Resources</span>
                 <a class="site-footer-license" href="/house-rules">Rules of the House</a>
                 <a class="site-footer-license" href="/constitution">The Constitution</a>
                 <a class="site-footer-license" href="/jefferson">Jefferson&rsquo;s Manual</a>
-                <a class="site-footer-license ext" href="https://senate-floor.evanhollander.org">Senate site (beta)</a>
-                <button class="site-footer-license ai-toggle" type="button" data-ai-toggle>Turn off AI summaries</button>
+                <a class="site-footer-license" href="/precedents">Precedents</a>
+                <a class="site-footer-license" href="/glossary">Glossary</a>
+                <a class="site-footer-license" href="/#members" data-open-members>Members</a>
             </nav>
             <nav class="site-footer-col" aria-label="The project">
                 <span class="site-footer-head">The project</span>
                 <a class="site-footer-license ext" href="https://evanhollander.org/contact/?subject=Monitoring%20the%20House%20Floor" target="_blank" rel="noopener">Contact</a>
+                <a class="site-footer-license ext" href="https://senate-floor.evanhollander.org">Senate site (beta)</a>
                 <a class="site-footer-license ext" href="https://github.com/buckler-rougher/house-floor-monitor" target="_blank" rel="noopener">Source code</a>
                 <a class="site-footer-license ext" href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener license">MIT License</a>
                 <button class="site-footer-license report-toggle" type="button" data-report-error>Report an error</button>
@@ -2030,8 +2037,8 @@
     <script defer src="lib/placeholders.js?v=20261107a"></script>
     <script defer src="lib/live-title.js?v=20261107b"></script>
     <script defer src="lib/welcome.js?v=20261109a"></script>
-    <script defer src="lib/whats-new.js?v=20261125d1"></script>
-    <script defer src="lib/actions.js?v=20261017b"></script>
+    <script defer src="lib/whats-new.js?v=20261207b"></script>
+    <script defer src="lib/actions.js?v=20261207a"></script>
     <script defer src="lib/segmented.js?v=20261010a"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/convening.js?v=20261006b"></script>
@@ -2052,8 +2059,8 @@
     <script defer src="lib/pipeline-panel.js?v=20261123h"></script>
     <script defer src="lib/approps-panel.js?v=20261123h"></script>
     <script defer src="lib/speaker-election.js?v=20261118n"></script>
-    <script defer src="lib/speaker-panel.js?v=20261119h"></script>
-    <script defer src="lib/opening-day.js?v=20261119f"></script>
+    <script defer src="lib/speaker-panel.js?v=20261207a"></script>
+    <script defer src="lib/opening-day.js?v=20261207a"></script>
     <script defer src="lib/debate-panel.js?v=20261111a"></script>
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/display-style.js?v=20261024c"></script>
@@ -2069,7 +2076,7 @@
     <script defer src="lib/suggest-box.js?v=20261108a"></script>
     <script defer src="lib/header-buttons.js?v=20261124a"></script>
     <script defer src="lib/member-stats-core.js?v=20261126a1"></script>
-    <script defer src="lib/members.js?v=20261130b1"></script>
+    <script defer src="lib/members.js?v=20261207a"></script>
     <script defer src="lib/floor-feed.js?v=20261123s"></script>
     <script src="lib/replay-lazy.js?v=20261121d"></script>
     <script defer src="lib/speaker-meter.js?v=20261002a"></script>
@@ -2081,7 +2088,7 @@
     <script defer src="lib/floor-speaker.js?v=20261118a"></script>
     <script defer src="lib/caption-panels.js?v=20261017a"></script>
     <script src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="app.js?v=20261203k"></script>
+    <script defer src="app.js?v=20261207a"></script>
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d4681f2dc9f7443eaa9eecbab8360f7a"}'></script>
 </body>
 </html>

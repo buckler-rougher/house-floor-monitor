@@ -38,7 +38,7 @@ ok('every link in the page lands: a mention of a rule goes to that rule, an outs
   let links = 0;
   for (const m of page.matchAll(/href="#([^"]+)"/g)) { assert.ok(page.includes(`id="${m[1]}"`), 'dead link #' + m[1]); links++; }
   assert.ok(links > 20, 'rules mention each other');
-  for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) assert.ok(/target="_blank" rel="noopener"/.test(m[0]), m[1]);
+  for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) assert.ok(/target="_blank" rel="noopener[ "]/.test(m[0]), m[1]);
 });
 
 ok('every footnote mark in a rule\'s text links to its note, and every note links back', () => {

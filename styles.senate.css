@@ -23,6 +23,7 @@
     padding: 0;
     box-sizing: border-box;
 }
+  a:where(:link, :visited) { color: var(--accent-blue); }
   :root {
 
     --bg-dark:     #0d1117;
@@ -260,7 +261,7 @@
   .site-footer-brand .brand-nl { display: inline; }
   .site-footer-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
     gap: var(--sp-24) var(--sp-32);
     align-items: start;
     max-width: 1000px;
@@ -5277,6 +5278,7 @@ font-family: var(--font-mono);
     flex-shrink: 0;
     line-height: 0;
 }
+  .pledge-flag img { display: block; clip-path: inset(0 0 0 1px); }
   .pledge-text {
     font-size: var(--fs-3xl); font-weight: 500;
     color: var(--text-primary);
@@ -7714,7 +7716,12 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
     font-style: normal;
     font-display: swap;
 }
+:root { --rules-band-r: 24px; }
 .rules-page-intro { position: fixed; top: calc(var(--rules-bar-h, 50px) - 1px); left: 50%; transform: translateX(-50%); width: min(720px, 100vw); box-sizing: border-box; z-index: 40; margin: 0; padding: var(--sp-16) var(--sp-24) var(--sp-20); border-bottom: 1px solid var(--border-color); background: var(--bg-header); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 @media (max-width: 640px) {
+  :root { --rules-band-r: 16px; }
   .rules-page-intro { position: static; transform: none; width: auto; padding: 0 0 var(--sp-20); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0 0 var(--sp-28); }
 }
+body:has(.rules-page-rule) { overflow-x: clip; }
+::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: inherit; }
+[class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
