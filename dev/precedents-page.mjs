@@ -150,7 +150,7 @@ ${SITE_FOOTER}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
-    <script defer src="lib/site-footer.js?v=20261207b"></script>
+    <script defer src="lib/site-footer.js?v=20261207c"></script>
     <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script defer src="lib/rules-page.js?v=20261207c"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>

@@ -13,7 +13,6 @@ export const SITE_FOOTER = `    <footer class="site-footer">
                 <a class="site-footer-license" href="/legal">Legal</a>
                 <a class="site-footer-license" href="/accessibility">Accessibility</a>
                 <a class="site-footer-license" href="/demo">Demo</a>
-                <a class="site-footer-license ext" href="https://senate-floor.evanhollander.org" target="_blank" rel="noopener">Senate site (beta)</a>
                 <button class="site-footer-license ai-toggle" type="button" data-ai-toggle>Turn off AI summaries</button>
             </nav>
             <nav class="site-footer-col" aria-label="Resources">
@@ -28,6 +27,7 @@ export const SITE_FOOTER = `    <footer class="site-footer">
             <nav class="site-footer-col" aria-label="The project">
                 <span class="site-footer-head">The project</span>
                 <a class="site-footer-license ext" href="https://evanhollander.org/contact/?subject=Monitoring%20the%20House%20Floor" target="_blank" rel="noopener">Contact</a>
+                <a class="site-footer-license ext" href="https://senate-floor.evanhollander.org" target="_blank" rel="noopener">Senate site (beta)</a>
                 <a class="site-footer-license ext" href="https://github.com/buckler-rougher/house-floor-monitor" target="_blank" rel="noopener">Source code</a>
                 <a class="site-footer-license ext" href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener license">MIT License</a>
                 <a class="site-footer-license ext" href="https://evanhollander.org/contact/?subject=Error%20on%20Monitoring%20the%20House%20Floor" target="_blank" rel="noopener">Report an error</a>
