@@ -70,7 +70,9 @@ def add_line(c, html, plain, x1, first_indent):
     if buf:
         # end of a line: rejoin a hyphenated word, else a space
         if re.search(r'[A-Za-z]-$', re.sub(r'<[^>]+>', '', buf)) and re.match(r'[a-z]', plain):
-            c['_buf'] = buf[:-1] + html
+            m = re.search(r'-(</em>)?$', buf)       # the hyphen may sit just inside a closing </em>: dropping the last character would cut the tag
+            if m and m.group(1) and html.startswith('<em>'): c['_buf'] = buf[:m.start()] + html[4:]
+            else: c['_buf'] = buf[:m.start()] + (m.group(1) or '') + html
             return
         c['_buf'] = buf + ' ' + html
     else:
@@ -124,6 +126,25 @@ def split_stars(ps):
             if piece: out.append(piece)
     return out
 for sec in sections: sec['paras'] = split_stars(sec['paras'])
+
+# ---- italics: a hyphenated word joined across two italic runs must not leave a broken tag, and an italic citation that ends at a row of asterisks must close before it ----
+def fix_em(paras):
+    out, open_i = [], None
+    def close():
+        nonlocal open_i
+        if open_i is not None: out[open_i] += '</em>'; open_i = None
+    for p in paras:
+        p = re.sub(r'-?</em<em>', '', p)
+        if re.fullmatch(r'[^\w<]*</em>', p):                       # a closing tag and its punctuation, left alone by the paragraph break: it belongs to the paragraph still open
+            if open_i is not None: out[open_i] += p; open_i = None
+            continue
+        if re.fullmatch(r'(?:\* ){2,}\*', p): out.append(p); continue
+        close()
+        out.append(p)
+        if p.count('<em>') > p.count('</em>'): open_i = len(out) - 1
+    close()
+    return out
+for sec in sections: sec['paras'] = fix_em(sec['paras'])
 # ---- the two tables of Section XXXIII (the Senate's practice, and the competitions among the motions) are set in columns that a line-by-line read cannot follow; ----
 # ---- what they would come out as is scrambled, so each is left out and the page says so (the printed Manual has them) ----
 for sec in sections:
