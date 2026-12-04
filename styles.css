@@ -5184,6 +5184,12 @@ font-family: var(--font-mono);
     color: var(--text-muted);
     opacity: 0.7;
 }
+.prec-line, .info-popup-precedents { font-family: var(--font-mono); font-size: var(--fs-2xs); letter-spacing: var(--track-wide); text-transform: uppercase; }
+.ai-block > .prec-line { margin-top: calc(var(--sp-4) * -1); padding-top: var(--sp-12); border-top: 1px solid var(--border-color); }   /* the purple carries on: the link is the block's own last line, set off by a hairline */
+.info-popup-precedents { margin-top: var(--sp-14); }
+.prec-line a, .prec-line a:visited, .info-popup-precedents a, .info-popup-precedents a:visited { color: var(--accent-blue); text-decoration: none; }
+.prec-line a:hover, .info-popup-precedents a:hover { text-decoration: underline; }
+.info-popup-precedents + .info-popup-source { margin-top: var(--sp-14); }
 .info-popup-source a {
     color: inherit;
 }
