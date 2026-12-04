@@ -39,14 +39,14 @@ def drop_notes(lines):
     for i, ln in enumerate(lines):
         if notes:
             # a footnote block runs until a running head ("Sec. 1966"), a blank line, or an indented line that is not a note ("\1\")
-            if re.match(r'Sec\. [\d\w]+\s*$', ln): notes = False; continue
+            if re.match(r'\s*Sec\. [\d\w]+\s*$', ln): notes = False; continue
             if not ln.strip() or (ln.startswith('  ') and not re.match(r'\s+\\\d+\\', ln)): notes = False
             else: continue
         if re.match(r'-{20,}\s*$', ln):
             j = i + 1
             while j < len(lines) and not lines[j].strip(): j += 1
             if j < len(lines) and re.match(r'\s*\\\d+\\', lines[j]): notes = True; continue
-        if re.match(r'Sec\. [\d\w]+\s*$', ln): continue      # a running head
+        if re.match(r'\s*Sec\. [\d\w]+\s*$', ln): continue      # a running head
         keep.append(ln)
     return keep
 

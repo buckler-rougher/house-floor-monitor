@@ -12286,11 +12286,6 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .tone-switcher .bills-sort-btn[data-tone="speech"] { --tone: var(--accent-yellow); }
 .tone-switcher .bills-sort-btn[data-tone="other"] { --tone: var(--tm-other); }
 
-.tone-switcher .bills-sort-btn[data-tone="hinds"] { --tone: var(--accent-amber); }
-.tone-switcher .bills-sort-btn[data-tone="cannon"] { --tone: var(--accent-purple); }
-.tone-switcher .bills-sort-btn[data-tone="deschler"] { --tone: var(--accent-green); }
-.tone-switcher .bills-sort-btn[data-tone="series"] { --tone: var(--accent-blue); }
-
 .tm-ag-modal { position: fixed; z-index: 1008; left: 24px; bottom: calc(var(--tm-bar-h, 180px) + 12px); width: min(640px, calc(100vw - 24px - 24px - max(220px, calc((100vw - 1000px) / 2 - var(--sp-32))) - 16px)); height: min(640px, calc(100vh - var(--tm-bar-h, 180px) - 100px)); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6); }
 .tm-ag-modal[hidden] { display: none; }
 @media (max-width: 900px) { .tm-ag-modal { left: 12px; width: calc(100vw - 24px); z-index: 1100; } }

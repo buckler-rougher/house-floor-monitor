@@ -63,6 +63,7 @@ ok('Hinds\', Cannon\'s, and the 2017 series are indexed too: each row has a hold
       assert.ok(r.length === (name === 'p2017' ? 7 : 6), `${name} row shape ${r[3]}`);
       assert.ok(re.test(r[3]), r[3]);
       assert.ok(r[4].length > 20 && !/\\\d+\\/.test(r[4] + r[5]), `${name} ${r[2]}: no footnote marks`);
+      assert.ok(!/ Sec\. \d{1,4} [a-z]/.test(r[4] + ' ' + r[5]), `${name} ${r[2]}: no page running head ("Sec. 5492") in the text`);
       assert.ok(d.chapters[r[1]], `${name} chapter ${r[1]} has a title`);
       if (name === 'p2017') assert.ok(Number(r[6]) >= 1, 'page');
     }

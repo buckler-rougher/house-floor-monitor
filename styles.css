@@ -13397,11 +13397,6 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .tone-switcher .bills-sort-btn[data-tone="weekly"] { --tone: var(--accent-amber); }
 .tone-switcher .bills-sort-btn[data-tone="speech"] { --tone: var(--accent-yellow); }
 .tone-switcher .bills-sort-btn[data-tone="other"] { --tone: var(--tm-other); }
-/* the Precedents search's sets, oldest to newest */
-.tone-switcher .bills-sort-btn[data-tone="hinds"] { --tone: var(--accent-amber); }
-.tone-switcher .bills-sort-btn[data-tone="cannon"] { --tone: var(--accent-purple); }
-.tone-switcher .bills-sort-btn[data-tone="deschler"] { --tone: var(--accent-green); }
-.tone-switcher .bills-sort-btn[data-tone="series"] { --tone: var(--accent-blue); }
 
 /* The agenda: a window above the bar and beside the floor feed (not an overlay: the video and the scrubber stay in use). Unlayered, so that [hidden] and the fixed size win over the shared modal's. */
 .tm-ag-modal { position: fixed; z-index: 1008; left: 24px; bottom: calc(var(--tm-bar-h, 180px) + 12px); width: min(640px, calc(100vw - 24px - 24px - max(220px, calc((100vw - 1000px) / 2 - var(--sp-32))) - 16px)); height: min(640px, calc(100vh - var(--tm-bar-h, 180px) - 100px)); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6); }
