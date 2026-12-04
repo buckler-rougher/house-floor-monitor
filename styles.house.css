@@ -12882,8 +12882,10 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-rule { margin-bottom: 48px; scroll-margin-top: calc(var(--rules-sticky-h, 0px) + 32px); }
 .rules-page-rule h2 { font-size: var(--fs-xl); font-weight: 600; color: var(--text-primary); margin: 0 0 var(--sp-16); padding-bottom: var(--sp-8); border-bottom: 1px solid var(--border-color); }
 .rules-page-num { font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); margin-right: var(--sp-8); }
-.rules-page-clause { margin-bottom: var(--sp-24); scroll-margin-top: calc(var(--rules-sticky-h, 0px) + 32px); padding: var(--sp-4) 0; }
+.rules-page-clause { margin-bottom: var(--sp-24); scroll-margin-top: calc(var(--rules-sticky-h, 0px) + var(--rules-h2-h, 0px) + 32px); padding: var(--sp-4) 0; }
 .rules-page-clause h3 { font-size: var(--fs-sm); font-weight: 700; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 var(--sp-8); }
+.rules-page-clause > h3 { position: sticky; top: calc(var(--rules-sticky-h, 0px) + var(--rules-h2-h, 48px)); z-index: 25; padding: var(--sp-6) 0; }
+.rules-page-clause > h3::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -64px; right: -24px; background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }
 .rules-page-clause h3 span { font-weight: 600; margin-left: var(--sp-6); }
 
 .rules-page-clause.is-target { background: rgba(255, 193, 7, 0.07); border-radius: var(--radius-6); margin-left: calc(var(--sp-12) * -1); margin-right: calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); animation: rules-page-land 1.4s ease-out; }
