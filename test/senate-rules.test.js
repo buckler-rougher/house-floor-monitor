@@ -41,6 +41,16 @@ ok('every link in the page lands: a mention of a rule goes to that rule, an outs
   for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) assert.ok(/target="_blank" rel="noopener"/.test(m[0]), m[1]);
 });
 
+ok('every footnote mark in a rule\'s text links to its note, and every note links back', () => {
+  const page = read('senate-rules.html');
+  const marks = [...page.matchAll(/<sup id="fnref-([A-Z]+-\d+)"><a href="#fn-\1">/g)].map((m) => m[1]);
+  assert.ok(marks.length > 90, 'the rules carry about ninety-five linked footnotes: ' + marks.length);
+  assert.strictEqual((page.match(/class="rules-page-notes"/g) || []).length, 23, 'every rule that has footnotes shows them');
+  for (const k of marks) assert.ok(page.includes(`<sup id="fn-${k}"><a href="#fnref-${k}">`), 'note ' + k);
+  for (const m of page.matchAll(/<sup id="fn-([A-Z]+-\d+)">/g)) assert.ok(marks.includes(m[1]), 'a note nothing points to: ' + m[1]);
+  assert.ok(page.includes('id="fnref-II-1"') && page.includes('id="fn-II-1"'));
+});
+
 ok('the footnotes are kept, and the Senate board\'s footer links to the page and to the Constitution', () => {
   assert.ok(/class="rules-page-notes"/.test(read('senate-rules.html')));
   const senate = read('senate.html');
