@@ -117,6 +117,17 @@ async function callback(request, env, url, fetchImpl) {
   return new Response(null, { status: 303, headers });
 }
 
+// The page a visitor meets first: one button, so the trip to the issuer is a choice, not a redirect that fires on its own (a link preview or a crawler fetching this address never starts a sign-in).
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function signInPage(startPath) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Staging</title>
+<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1117;color:#e6edf3;font:16px/1.5 system-ui,sans-serif}
+main{width:min(320px,86vw);display:grid;gap:12px}h1{margin:0;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8b949e;font-weight:600}p{margin:0;font-size:14px;color:#8b949e}
+a{display:block;text-align:center;text-decoration:none;font:inherit;font-weight:600;padding:10px 12px;border-radius:8px;border:1px solid #1f6feb;background:#1f6feb;color:#fff}a:focus-visible{outline:2px solid #58a6ff;outline-offset:2px}</style></head><body><main><h1>Staging</h1>
+<p>This site holds unreleased work. Sign in to continue.</p><a href="${esc(startPath)}" autofocus>Sign in</a></main></body></html>`;
+  return new Response(html, { status: 401, headers: { ...gateHeaders, 'content-type': 'text/html; charset=utf-8' } });
+}
+
 // A Response until the visitor is signed in (a redirect to the issuer, or a refusal); null once they are.
 export async function stagingGate({ request, env }, url, fetchImpl = fetch) {
   const secret = env && env.STAGING_SESSION_SECRET;
@@ -132,6 +143,6 @@ export async function stagingGate({ request, env }, url, fetchImpl = fetch) {
     return new Response(null, { status: 303, headers: { ...gateHeaders, location: '/', 'set-cookie': setCookie(SESSION_COOKIE, await issueSession(secret), SESSION_TTL) } });
   }
   const wantsPage = request.method === 'GET' && /text\/html/.test(request.headers.get('accept') || '');
-  if (wantsPage) return new Response(null, { status: 302, headers: { ...gateHeaders, location: `/__auth/start?to=${encodeURIComponent(url.pathname + url.search)}` } });
+  if (wantsPage) return signInPage(`/__auth/start?to=${encodeURIComponent(url.pathname + url.search)}`);
   return text('Staging needs a sign-in.', 401);
 }

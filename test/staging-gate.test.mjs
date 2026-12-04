@@ -25,11 +25,17 @@ await ok('with no session secret it fails closed (503), never open', async () =>
   assert.strictEqual(res.status, 503);
 });
 
-await ok('a visitor with no session who wants a page is sent to /__auth/start, remembering where they were going', async () => {
+await ok('a visitor with no session who wants a page gets a sign-in page with one button to /__auth/start (remembering where they were going), not a redirect', async () => {
   const res = await gate('/senate?bill=1', { headers: html });
-  assert.strictEqual(res.status, 302);
-  assert.strictEqual(res.headers.get('location'), '/__auth/start?to=' + encodeURIComponent('/senate?bill=1'));
+  assert.strictEqual(res.status, 401);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.strictEqual(res.headers.get('location'), null);
+  const body = await res.text();
+  assert.ok(body.includes('href="/__auth/start?to=' + encodeURIComponent('/senate?bill=1').replace(/&/g, '&amp;') + '"'), body);
+  assert.match(res.headers.get('x-robots-tag'), /noindex/);
+  assert.strictEqual(res.headers.get('set-cookie'), null, 'nothing is set until the button is pressed');
 });
+
 
 await ok('anything that is not a page request gets 401 and no redirect', async () => {
   const res = await gate('/app.js', { headers: { accept: '*/*' } });
