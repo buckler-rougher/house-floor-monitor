@@ -12908,7 +12908,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); padding-top: 3px; }
 .rules-page-text { font-family: 'EMH Serif', Georgia, serif; font-size: 15px; line-height: 1.65; color: var(--text-secondary); }
 .rules-page-text.rules-page-ui { font-family: inherit; }
-#prec-results mark { background: none; color: #fff; font-weight: 700; }
+#prec-results mark { background: none; color: var(--text-primary); font-weight: 700; }
 @media (max-width: 640px) {
     .rules-page { padding: var(--sp-24) var(--sp-16) 0; }
     .rules-page-intro { position: static; transform: none; width: auto; padding: 0 0 var(--sp-20); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0 0 var(--sp-28); }
