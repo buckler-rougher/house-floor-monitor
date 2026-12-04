@@ -7719,3 +7719,4 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
 @media (max-width: 640px) {
   .rules-page-intro { position: static; transform: none; width: auto; padding: 0 0 var(--sp-20); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; margin: 0 0 var(--sp-28); }
 }
+body:has(.rules-page-rule) { overflow-x: clip; }
