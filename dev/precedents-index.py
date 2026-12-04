@@ -26,10 +26,18 @@ for f in sorted(glob.glob(os.path.join(folder, '*.htm'))):
     vol, ch, chtitle = m.group(1), m.group(2), re.sub(r'\s+', ' ', m.group(3)).strip()
     chapters[ch] = chtitle
     for p in re.split(r'\n(?=Sec\.\s+\d+\.\d+\s)', t)[1:]:
+        p = re.sub(r'\n[ \t]*\n[ \t]*\[\[Page\s+\d+\]\][ \t]*\n[ \t]*\n', ' ', p)   # a page break between blank lines does not end a paragraph: the sentence goes on after it
         mm = re.match(r'Sec\.\s+(\d+\.\d+)\s+(.*?)\n\s*\n(.*)', p, re.S)
         if not mm: continue
-        rest = re.sub(r'-{20,}.*?-{20,}', '', mm.group(3), flags=re.S)
-        if re.match(r'[A-Z0-9"\u201c\u2018\']', clean(mm.group(2))): rows.append([vol, ch, mm.group(1), gid, clean(mm.group(2)), cut(clean(rest))])
+        # footnotes sit between two dashed lines, and a page break can put them in the middle of a sentence: each such block is taken out whole; a dashed line left over (the footnotes at the end) ends the text
+        def body(x): return re.split(r'-{5,}', re.sub(r'-{5,}.*?-{5,}', ' ', x, flags=re.S))[0]
+        head, rest = body(mm.group(2)), body(mm.group(3))
+        holding, account = clean(head), clean(rest)
+        # no blank line between the holding and the account: the holding is the first sentence, and the rest is the account
+        if len(holding) > 400:
+            k = re.search(r'(?<=[a-z\)])\.\s+(?=[A-Z])', holding[40:])
+            if k: holding, account = holding[:40 + k.start() + 1], clean(holding[40 + k.end():] + ' ' + account)
+        if re.match(r'[A-Z0-9"\u201c\u2018\']', holding): rows.append([vol, ch, mm.group(1), gid, holding, cut(account)])
 os.makedirs('precedents-data', exist_ok=True)
 json.dump({'chapters': chapters, 'rows': rows}, open('precedents-data/deschler.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(rows), 'precedents,', len(chapters), 'chapters ->', 'precedents-data/deschler.json', os.path.getsize('precedents-data/deschler.json') // 1024, 'KB')
