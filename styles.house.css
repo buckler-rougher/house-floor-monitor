@@ -12915,6 +12915,9 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 #prec-results .prec-holding { font-size: 16px; line-height: 1.5; color: var(--text-secondary); margin: 0 0 var(--sp-6); }
 #prec-results .prec-label { display: block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); margin: 0 0 2px; }
 #prec-results .prec-account { font-size: 14px; line-height: 1.55; color: var(--text-muted); margin: 0; }
+#prec-results .prec-also { margin: var(--sp-8) 0 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+#prec-results .prec-also-item { display: block; }
+#prec-results .prec-chapter-inline { margin-left: var(--sp-8); color: var(--text-muted); }
 #prec-results mark { background: none; color: var(--text-primary); font-weight: 700; }
 @media (max-width: 640px) {
     .rules-page { padding: var(--sp-24) var(--sp-16) 0; }

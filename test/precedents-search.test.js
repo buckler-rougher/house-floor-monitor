@@ -21,6 +21,14 @@ ok('search ranks the row that says it, and a word nowhere in the data finds noth
   assert.strictEqual(e.search('').length, 0);
 });
 
+ok('one ruling filed under two chapters is one result, with the other section as an also-in', () => {
+  const rows = [['5', '19', '2.6', 'GPO-HPREC-DESCHLERS-V5-1-2', 'The motion for the previous question is not in order in the Committee of the Whole.', 'One day.'], ['7', '23', '14.8', 'GPO-HPREC-DESCHLERS-V7-1-3', 'The motion for the previous question is not in order in the Committee of the Whole.', 'Another day.'], ['7', '23', '1.1', 'GPO-HPREC-DESCHLERS-V7-1-1', 'The previous question may be moved on a bill.', '']];
+  const g = P.group(P.build(rows).search('previous question committee of the whole', 10));
+  assert.strictEqual(g.length, 2);
+  assert.strictEqual(g[0].also.length, 1);
+  assert.notStrictEqual(g[0].row[2], g[0].also[0][2]);
+});
+
 ok('the real index: 12,500 precedents, in 40 chapters, each with a holding and a granule', () => {
   const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   assert.ok(d.rows.length > 12500);
