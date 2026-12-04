@@ -70,6 +70,6 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 8 }, worker));
-const out = { source: { title: 'Precedents of the U.S. House of Representatives (GPO govinfo)', url: 'https://www.govinfo.gov/', fetched: new Date().toISOString().slice(0, 10) }, sets };
+const out = { source: { title: 'Precedents of the U.S. House of Representatives (GPO govinfo)', url: 'https://www.govinfo.gov/collection/precedents-of-the-house', fetched: new Date().toISOString().slice(0, 10) }, sets };
 fs.writeFileSync(path.join(root, 'dev/precedents.json'), JSON.stringify(out, null, 1) + '\n');
 console.log(`${sets.reduce((n, s) => n + s.volumes.length, 0)} volumes, ${sets.reduce((n, s) => n + s.volumes.reduce((m, v) => m + v.granules.length, 0), 0)} granules -> dev/precedents.json`);
