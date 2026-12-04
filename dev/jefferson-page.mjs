@@ -72,7 +72,8 @@ const html = `<!DOCTYPE html>
             <h1>Jefferson&rsquo;s Manual</h1>
             <div class="rules-page-meta">
                 <span><b>${secs.length}</b> sections</span>
-                <span>Authored by Thomas Jefferson, <b>1801</b></span>
+                <span class="rules-page-date">Author <b>Thomas Jefferson</b></span>
+                <span class="rules-page-date">Published <b>1801</b></span>
             </div>
         </div>
 
