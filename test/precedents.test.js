@@ -36,7 +36,7 @@ ok('precedents.html is current, has every volume and entry, and links only to go
   assert.strictEqual(read('precedents.html'), before, 'run node dev/precedents-page.mjs');
   const wants = vols.filter((v) => !indexOnly(v)).reduce((m, v) => m + v.granules.filter((g) => g.html).length, 0);
   assert.strictEqual((page.match(/href="https:\/\/www\.govinfo\.gov\/content\/pkg\/[^"]+\/html\/[^"]+\.htm"/g) || []).length, wants);
-  for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) { assert.ok(/^https:\/\/www\.govinfo\.gov\//.test(m[1]), m[1]); assert.ok(/target="_blank" rel="noopener"/.test(m[0]), m[1]); }
+  for (const m of page.split("<footer")[0].matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) { assert.ok(/^https:\/\/www\.govinfo\.gov\//.test(m[1]), m[1]); assert.ok(/target="_blank" rel="noopener[ "]/.test(m[0]), m[1]); }
 });
 
 ok('an entry with no text of its own is not a link, and the data carry no key', () => {

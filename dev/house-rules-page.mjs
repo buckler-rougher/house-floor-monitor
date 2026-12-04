@@ -7,6 +7,7 @@
 // site's Contents list down its left side (lib/rules-page.js hands the rules to lib/toc.js). Ids are "rule-ix" and "rule-ix-clause-2", so a citation can link straight to its clause, and a reference
 // inside the text ("clause 2 of rule XI") links to the clause it names.
 import fs from 'node:fs';
+import { SITE_FOOTER } from './site-footer.mjs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -106,17 +107,13 @@ ${updatedHtml}            </div>
 ${body}
     </main>
 
-    <footer class="site-footer">
-        <div class="site-footer-primary">
-            <span class="site-footer-brand">Monitoring the House Floor</span>
-            <span class="site-footer-sep">&middot;</span>
-            <span class="site-footer-copy">&copy; <span id="footer-year"></span> Evan M. Hollander</span>
-        </div>
-    </footer>
+${SITE_FOOTER}
     <script defer src="lib/util.js?v=20261118a"></script>
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
+    <script defer src="lib/site-footer.js?v=20261207b"></script>
+    <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script defer src="lib/rules-page.js?v=20261207a"></script>
     <script defer src="lib/page-search.js?v=20261207a"></script>
 </body>

@@ -38,7 +38,7 @@ ok('each section links to its page of the PDF, and the one table the page leaves
   const page = read('jefferson.html');
   for (const s of DOC.sections) assert.ok(page.includes(`HMAN-119.pdf#page=${s.page}"`), 'pdf link ' + s.roman);
   assert.strictEqual((page.match(/A table is set here in the printed Manual/g) || []).length, 2);
-  for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) assert.ok(/target="_blank" rel="noopener"/.test(m[0]), m[1]);
+  for (const m of page.matchAll(/<a [^>]*href="(https?:[^"]+)"[^>]*>/g)) assert.ok(/target="_blank" rel="noopener[ "]/.test(m[0]), m[1]);
 });
 
 ok('the page carries no script, inline handler, or style, and only <em> inside the text', () => {

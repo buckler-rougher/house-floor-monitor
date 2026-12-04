@@ -6,6 +6,7 @@
 // The text is dev/jefferson.json, which dev/jefferson-extract.py read out of the GPO's PDF of the House Rules and Manual (the 12-point layer: Jefferson's words, not the House's annotations).
 // Nothing here is written by hand or by a model. Each section links to its page in that PDF, where the annotations are. Ids are "section-xvii". Rerun this after the extractor.
 import fs from 'node:fs';
+import { SITE_FOOTER } from './site-footer.mjs';
 import path from 'node:path';
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/jefferson.json'), 'utf8'));
@@ -80,17 +81,13 @@ const html = `<!DOCTYPE html>
 ${body}
     </main>
 
-    <footer class="site-footer">
-        <div class="site-footer-primary">
-            <span class="site-footer-brand">Monitoring the House Floor</span>
-            <span class="site-footer-sep">&middot;</span>
-            <span class="site-footer-copy">&copy; <span id="footer-year"></span> Evan M. Hollander</span>
-        </div>
-    </footer>
+${SITE_FOOTER}
     <script defer src="lib/util.js?v=20261118a"></script>
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
+    <script defer src="lib/site-footer.js?v=20261207b"></script>
+    <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script defer src="lib/rules-page.js?v=20261207a"></script>
     <script defer src="lib/page-search.js?v=20261207a"></script>
 </body>

@@ -7,6 +7,7 @@
 // after that one. The committee's markup is kept to what carries meaning (paragraphs, numbered and lettered lists, the footnotes), the rest is dropped, and a mention of another rule ("rule XXII")
 // becomes a link to it. The page uses the Rules page's markup, styles, and script (lib/rules-page.js hands the rules to the site's Contents list). Ids are "rule-xxii".
 import fs from 'node:fs';
+import { SITE_FOOTER } from './site-footer.mjs';
 import path from 'node:path';
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/senate-rules.json'), 'utf8'));
@@ -158,17 +159,13 @@ ${updatedHtml}            </div>
 ${body}
     </main>
 
-    <footer class="site-footer">
-        <div class="site-footer-primary">
-            <span class="site-footer-brand">Monitoring the Senate Floor</span>
-            <span class="site-footer-sep">&middot;</span>
-            <span class="site-footer-copy">&copy; <span id="footer-year"></span> Evan M. Hollander</span>
-        </div>
-    </footer>
+${SITE_FOOTER}
     <script defer src="lib/util.js?v=20261118a"></script>
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
+    <script defer src="lib/site-footer.js?v=20261207b"></script>
+    <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script defer src="lib/rules-page.js?v=20261207a"></script>
     <script defer src="lib/page-search.js?v=20261207a"></script>
 </body>
