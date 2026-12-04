@@ -14098,7 +14098,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 /* a volume's heading stays under the page's bars for its whole volume; an open chapter's row stays under that heading while the chapter is on screen (its box is the chapter's own item, so it lets go when the chapter ends) */
 .prec-volume > h2 { position: sticky; top: var(--rules-sticky-h, 0px); z-index: 30; margin: 0; padding-top: var(--sp-12); background: var(--bg-dark); }
 .prec-volume > h2 + .rules-page-clause { margin-top: var(--sp-16); }
-.prec-chapter-item > button.prec-open[aria-expanded="true"] { position: sticky; top: calc(var(--rules-sticky-h, 0px) + var(--prec-vol-h, 48px)); z-index: 20; padding: var(--sp-8) 0; background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }
+.prec-chapter-item > button.prec-open[aria-expanded="true"] { position: sticky; top: calc(var(--rules-sticky-h, 0px) + var(--prec-vol-h, 48px)); z-index: 20; padding: var(--sp-8) 0; }
+.prec-chapter-item > button.prec-open[aria-expanded="true"]::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -64px; right: -24px; background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }   /* the backing runs past the row on both sides, so the ruling cards (which hang into the margins) never show beside it as they scroll under */
 button.prec-open { display: flex; align-items: baseline; gap: var(--sp-8); width: 100%; padding: var(--sp-4) 0; background: none; border: 0; font: inherit; color: var(--accent-blue); text-align: left; cursor: pointer; }
 button.prec-open:hover .prec-open-title { text-decoration: underline; }
 .prec-open .prec-chev { flex: none; align-self: center; color: var(--text-muted); transition: transform 0.25s ease; transform: rotate(-90deg); }
