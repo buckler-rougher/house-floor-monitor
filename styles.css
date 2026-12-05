@@ -14229,7 +14229,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-clause > h3::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(-1 * var(--rules-band-r, 24px)); right: calc(-1 * var(--rules-band-r, 24px)); background: var(--bg-dark); border-bottom: 1px solid var(--border-color); }   /* the same band as the section heading's */
 .rules-page-clause h3 span { font-weight: 600; margin-left: var(--sp-6); }
 /* the clause a link arrived at (lib/rules-page.js sets it, after scrolling there): tinted, and fading in as it lands */
-.rules-page-clause.is-target { background: rgba(255, 193, 7, 0.07); border-radius: var(--radius-6); margin-left: calc(var(--sp-12) * -1); margin-right: calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); animation: rules-page-land 1.4s ease-out; }
+.rules-page-clause.is-target { background: rgba(255, 193, 7, 0.07); border-radius: 0 0 var(--radius-6) var(--radius-6); padding-top: 0; margin-left: calc(var(--sp-12) * -1); margin-right: calc(var(--sp-12) * -1); padding-left: var(--sp-12); padding-right: var(--sp-12); animation: rules-page-land 1.4s ease-out; }
 @keyframes rules-page-land { from { background: rgba(255, 193, 7, 0.22); } to { background: rgba(255, 193, 7, 0.07); } }
 /* the parts of a clause: the label hangs in the margin, the text beside it, a numbered part one step in under its paragraph; no rules between them */
 .rules-page-row { display: grid; grid-template-columns: 56px 1fr; gap: var(--sp-8); padding: 3px 0; }
@@ -14337,9 +14337,25 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .page-search-text mark { background: none; color: var(--text-primary); font-weight: 600; }
 .page-search-none { padding: var(--sp-12) var(--sp-16); font-size: var(--fs-sm); color: var(--text-muted); }
 @media (max-width: 640px) { .page-search-btn kbd { display: none; } .page-search { right: var(--sp-16); } }
-::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: inherit; }
+::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: var(--text-primary); }   /* the site's primary text on the yellow, 5.9:1 against the page behind it */
+.rules-page-clause.is-target .rules-page-text { color: var(--text-primary); }
 .glossary-tags { margin: 0 0 var(--sp-8); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
 .rules-page-text.glossary-text { font-family: var(--font-sans); font-size: 14.5px; }   /* the explanations are the site's words, not rule text: sans */
 .glossary-term > h2 + .rules-page-clause { margin-top: 0; padding: var(--sp-12) var(--sp-16); }   /* the term's text begins right under its heading, with no gap between them and the tint */
 .rules-page-rule.glossary-term.is-ai .rules-page-clause { background: var(--ai-glow); border-radius: 0 0 var(--radius-8) var(--radius-8); }   /* what AI wrote sits on the tint, as everywhere else on the site */
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }   /* the panels' Constitution sources are our own page now: underlined on hover like the outside source links, with no arrow */
+
+/* THE SHARED HEADER (dev/site-header.mjs) on every static page: a way back in the live site's wordmark type (16px, regular, one line; 12px on a phone, as the live header sets it) and the logo small in the middle, cropped as the live header crops it. */
+.rules-page-header .site-header-home { display: inline-flex; align-items: center; gap: var(--sp-12); text-decoration: none; }
+.rules-page-header .site-header-arrow { font-family: var(--font-mono); font-size: 16px; font-weight: 400; line-height: 24px; color: var(--text-secondary); }
+.rules-page-header .site-header-wordmark { font-family: var(--font-mono); font-size: 16px; font-weight: 400; letter-spacing: normal; line-height: 24px; color: var(--text-primary); white-space: nowrap; }
+.rules-page-header .site-header-home:hover .site-header-arrow { color: var(--accent-green); }
+.site-header-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 88px; height: 54px; overflow: hidden; display: flex; align-items: center; pointer-events: none; }
+.site-header-logo img { width: 88px; height: 88px; flex: none; display: block; mix-blend-mode: screen; }
+.rules-page-header ~ .legal-content { margin-top: calc(57px + 48px); }
+.rules-page-header ~ .nf { margin-top: 57px; }
+@media (max-width: 760px) {
+    .rules-page-header .site-header-wordmark, .rules-page-header .site-header-arrow { font-size: 12px; line-height: 1.22; }
+    .site-header-logo { position: static; transform: none; margin-left: auto; }
+    .page-search-btn { margin-left: var(--sp-12); }
+}

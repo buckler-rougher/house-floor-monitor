@@ -8,7 +8,7 @@
     <!-- The generated stylesheet with every rule and no comments (a third the download of styles.css), not a
          per-chamber subset: this page is served on both hostnames. Bump the tag with the other pages
          when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="/styles.house.css?v=20261207n">
+    <link rel="stylesheet" href="/styles.house.css?v=20261205m">
     <!-- Bare names on purpose. This page is served on both hostnames, and
          functions/_middleware.js resolves these to the asking chamber's icons,
          so it shows the Senate mark on the Senate host. Prefixing them would
@@ -66,6 +66,11 @@
     </style>
 </head>
 <body>
+    <header class="rules-page-header">
+        <a class="site-header-home" href="/" aria-label="Back to Monitoring the House Floor"><span class="site-header-arrow" aria-hidden="true">&larr;</span><span class="site-header-wordmark">MONITORING THE HOUSE FLOOR</span></a>
+        <span class="site-header-logo" aria-hidden="true"><img alt="" draggable="false" src="house-logo.svg"></span>
+    </header>
+
     <main class="nf">
         <div class="nf-card" id="nf-card">
             <div class="nf-top"><span class="nf-tag">Error</span><span>Roll Call 404</span></div>
@@ -120,7 +125,7 @@
         </div>
     </footer>
     <script defer src="/lib/not-found.js?v=20261106c"></script>
-    <script defer src="lib/site-footer.js?v=20261207c"></script>
+    <script defer src="lib/site-footer.js?v=20261205k"></script>
     <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script>document.getElementById('footer-year').textContent = new Date().getFullYear();</script>
 </body>

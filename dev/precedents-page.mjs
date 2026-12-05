@@ -8,6 +8,7 @@
 // each chapter and section as HTML. A heading with no text of its own (a part such as "A. General Principles") is not a link. Uses the Rules page's markup, styles, and script. Ids are the volume's govinfo id, lowercased.
 import fs from 'node:fs';
 import { SITE_FOOTER } from './site-footer.mjs';
+import { SITE_HEADER } from './site-header.mjs';
 import path from 'node:path';
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/precedents.json'), 'utf8'));
@@ -118,16 +119,14 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     <!-- The generated stylesheet with every rule and no comments, as the other pages use. Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261207n">
+    <link rel="stylesheet" href="styles.house.css?v=20261205m">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
-    <header class="rules-page-header">
-        <a href="/">&larr; Monitoring the House Floor</a>
-    </header>
+${SITE_HEADER}
 
     <main class="rules-page">
         <div class="rules-page-intro">
@@ -150,9 +149,9 @@ ${SITE_FOOTER}
     <script defer src="lib/source-pop.js?v=20261123f"></script>
     <script defer src="lib/scroll-fade.js?v=20261003a"></script>
     <script defer src="lib/toc.js?v=20261205c"></script>
-    <script defer src="lib/site-footer.js?v=20261207c"></script>
+    <script defer src="lib/site-footer.js?v=20261205k"></script>
     <script defer src="lib/ai-pref.js?v=20261207b"></script>
-    <script defer src="lib/rules-page.js?v=20261207c"></script>
+    <script defer src="lib/rules-page.js?v=20261205k"></script>
     <script defer src="lib/search-field.js?v=20261016b"></script>
     <script defer src="lib/empty-state.js?v=20261123h"></script>
     <script defer src="lib/precedents-search.js?v=20261206s"></script>
