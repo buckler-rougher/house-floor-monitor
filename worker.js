@@ -193,8 +193,7 @@ const NEWS_MAX_AGE_HOURS = 48;
 // independent retries, not duplicates. When the named hosts below die, this is
 // what keeps the panel working without a code change.
 const NITTER_INSTANCES = [
-  'nitter.jaydenha.uk',      // 5/5 on the list feed, 19 Sep 2026
-  'nitter.meowing.monster',  // 5/5 on the list feed, 19 Sep 2026
+  'nitter.kareem.one',       // the list feed, current to the minute, 5 Dec 2026 (jaydenha.uk 403s and meowing.monster is down since late Nov)
   'twiiit.com',
   'twiiit.com',
   'twiiit.com',
