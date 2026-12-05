@@ -20,7 +20,7 @@
     <!-- The generated stylesheet with every rule and no comments (a third the download of styles.css), not a
          per-chamber subset: this page is served on both hostnames. Bump the tag with the other pages
          when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=20261207n">
+    <link rel="stylesheet" href="styles.house.css?v=20261205q">
     <!-- Bare names on purpose. This page is served on both hostnames, and
          functions/_middleware.js resolves these to the asking chamber's icons,
          so it shows the Senate mark on the Senate host. Prefixing them would
@@ -29,21 +29,6 @@
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <style>
-        .legal-header {
-            border-bottom: 1px solid var(--border-color);
-            padding: 16px 24px;
-            display: flex;
-            align-items: center;
-        }
-        .legal-header a {
-            font-family: var(--font-mono);
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-secondary);
-            text-decoration: none;
-            letter-spacing: 0.3px;
-        }
-        .legal-header a:hover { color: var(--accent-green); }
         .legal-content {
             max-width: 740px;
             margin: 48px auto;
@@ -102,8 +87,9 @@
     </style>
 </head>
 <body>
-    <header class="legal-header">
-        <a href="/">&larr; Monitoring the House Floor</a>
+    <header class="rules-page-header">
+        <a class="site-header-home" href="/" aria-label="Back to Monitoring the House Floor"><svg class="site-header-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg><span class="site-header-wordmark">MONITORING THE HOUSE FLOOR</span></a>
+        <span class="site-header-logo" aria-hidden="true"><img alt="" draggable="false" src="house-logo.svg"></span>
     </header>
 
     <div class="legal-content">
@@ -174,7 +160,7 @@
     <script defer src="lib/util.js?v=20261024a"></script>
     <script defer src="lib/source-pop.js?v=20261024a"></script>
     <script defer src="lib/display-style.js?v=20261024c"></script>
-    <script defer src="lib/site-footer.js?v=20261207c"></script>
+    <script defer src="lib/site-footer.js?v=20261205k"></script>
     <script defer src="lib/ai-pref.js?v=20261207b"></script>
     <script>document.getElementById('footer-year').textContent = new Date().getFullYear();</script>
 </body>
