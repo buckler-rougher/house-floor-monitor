@@ -13185,6 +13185,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .rules-page-header ~ .nf { margin-top: 57px; }
 @media (max-width: 760px) {
     .rules-page-header .site-header-wordmark, .rules-page-header .site-header-arrow { font-size: 12px; line-height: 1.22; }
-    .site-header-logo { position: static; transform: none; margin-left: auto; }
-    .page-search-btn { margin-left: var(--sp-12); }
+    .site-header-logo { display: none; }
 }
