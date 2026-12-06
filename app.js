@@ -6786,7 +6786,7 @@ function dischargeStanding(p) {
         const ann = dischargeAnnounced(p);
         if (ann) {
             const day = new Date(ann.noticeAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
-            return { kind: 'eligible', badge: 'waiting', running: true, label: 'Notice given', detail: `motion noticed ${day} by Mr. ${ann.member} \u00b7 the Speaker sets the time` };
+            return { kind: 'eligible', badge: 'waiting', running: true, label: 'Notice given', detail: `motion noticed ${day} by Mr. ${ann.member}` };
         }
     }
     if (!_dischargeCal || p.signatures < _discharge.needed) return null;
@@ -6961,7 +6961,15 @@ async function privilegeNoticeMember(raw) {
         const hits = [];
         for (const m of doc.querySelectorAll('member')) {
             const last = m.querySelector('lastname'), first = m.querySelector('firstname'), id = m.querySelector('bioguideID');
-            if (!last || !first || !id || last.textContent.trim().toLowerCase() !== surname.toLowerCase()) continue;
+            if (!last || !first || !id) continue;
+            // the Clerk may give the whole name ("Al Green (TX)"): the Member's surname closes it, and what comes before has to open their first name
+            const sur = last.textContent.trim().toLowerCase(), fn = first.textContent.trim().toLowerCase();
+            const full = surname.toLowerCase();
+            if (full !== sur) {
+                if (!full.endsWith(' ' + sur)) continue;
+                const lead = full.slice(0, full.length - sur.length).trim();
+                if (!(fn.startsWith(lead) || lead.startsWith(fn))) continue;
+            }
             const st = (m.querySelector('state')?.getAttribute('postal-code') || '').toUpperCase();
             if (state && st !== state) continue;
             hits.push({ sponsor: `${first.textContent.trim()} ${last.textContent.trim()}`, sponsorId: id.textContent.trim(), sponsorSeat: { party: m.querySelector('party')?.textContent.trim() || '', state: st, district: m.querySelector('district')?.textContent.trim() || '' } });
@@ -6997,7 +7005,6 @@ function renderPrivileged() {
             <div class="dp-meta">
                 ${running ? '<span class="dp-clock gi gi-clock" aria-hidden="true"></span>' : ''}<span class="dp-standing is-${st.cls}">${escapeHtml(n.state === 'noticed' ? 'Notice given' : st.label(n))}</span>
                 <span>noticed ${escapeHtml(when(n.noticeAt))}</span>
-                ${running ? '<span>the Speaker sets the time</span>' : ''}
                 ${ruleChip}
                 <a class="ext" href="https://clerk.house.gov/FloorSummary/ViewFloorActions?date=${escapeHtml(encodeURIComponent(new Date(n.noticeAt).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', timeZone: 'America/New_York' })))}" target="_blank" rel="noopener">Floor record</a>
             </div>
