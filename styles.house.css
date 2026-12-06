@@ -10262,6 +10262,7 @@ body.all-mode .vote-header {
 .lead-photo { position: relative; flex: 0 0 auto; width: 56px; height: 56px; border-radius: var(--radius-8); overflow: hidden; border: 1px solid var(--border-color); background: rgba(136, 153, 170, 0.12); }
 .lead-card.is-big .lead-photo { width: 88px; height: 88px; }
 .lead-photo-placeholder { position: absolute; inset: 0; display: flex; }
+.lead-photo:has(img[style*="opacity: 1"]) .lead-photo-placeholder { visibility: hidden; }
 .lead-photo img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity 0.2s; display: block; }
 .lead-text { display: flex; flex-direction: column; min-width: 0; gap: 2px; line-height: 1.25; }
 .lead-title { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--track-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
