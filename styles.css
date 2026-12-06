@@ -2780,12 +2780,12 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
 .clamp.is-following .clamp-body { transition: none; }
 /* the fade is an overlay that changes opacity, not a mask: a gradient mask cannot be animated */
 .clamp-body::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3.5rem; background: linear-gradient(to bottom, transparent, var(--bg-card)); opacity: 1; transition: opacity 0.32s ease; pointer-events: none; }
-.clamp.is-open .clamp-body::after, .clamp.is-short .clamp-body::after { opacity: 0; }
+.clamp.is-open > .clamp-body::after, .clamp.is-short > .clamp-body::after { opacity: 0; }
 .clamp-toggle { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); box-sizing: border-box; width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 50%; background: var(--bg-elevated); color: var(--text-secondary); cursor: pointer; z-index: 2; }
 .clamp-toggle:hover, .clamp-toggle:focus-visible { color: var(--text-primary); border-color: var(--text-muted); outline: none; }
 .clamp-toggle svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; }
-.clamp.is-open .clamp-toggle .v { display: none; }
-.clamp.is-short .clamp-toggle { display: none; }
+.clamp.is-open > .clamp-toggle .v { display: none; }
+.clamp.is-short > .clamp-toggle { display: none; }   /* direct children only: a clamp inside a short clamp (a Member's remarks inside the list) keeps its own pill */
 /* The pill that says how many (a long list: Missing Members, Committee Meetings...): a strip of its own under the list, so it never rests on a row, with room above and below. The plain round + (count: false, a short inline list) keeps resting on the faded edge. */
 .clamp.has-count:not(.is-short) { padding-bottom: 44px; }
 .clamp-toggle.has-count { bottom: var(--sp-8); width: auto; height: 28px; padding: 0 12px 0 10px; gap: 6px; border-radius: 999px; white-space: nowrap; font-family: inherit; font-size: var(--fs-sm); font-weight: 600; line-height: 1; }
@@ -14372,3 +14372,34 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
     .rules-page-header .site-header-wordmark { font-size: 12px; line-height: 1.22; }
     .site-header-logo { display: none; }   /* no room beside the wordmark on a phone */
 }
+
+/* THE BILL WINDOW'S CONGRESSIONAL RECORD (lib/bill-record.js): the debate and the statements printed about the bill, the Record's text read in place */
+.bill-record-section .rec-gap { margin-top: var(--sp-16); }
+.rec-note { margin: 0 0 var(--sp-6); font-size: var(--fs-sm); color: var(--text-muted); }
+.rec-item { padding: var(--sp-10) 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
+.rec-item:first-of-type { border-top: 0; }
+.rec-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-10); flex-wrap: wrap; font-size: var(--fs-sm); }
+.rec-date { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.rec-who { display: flex; flex-wrap: wrap; gap: var(--sp-6); align-items: center; margin: var(--sp-8) 0 0; }
+.rec-who-n { font-size: var(--fs-sm); color: var(--text-secondary); margin-right: var(--sp-4); }
+.rec-chip { font-size: var(--fs-sm); color: var(--text-secondary); border: 1px solid var(--border-color); border-radius: 999px; padding: 2px 10px; }
+.rec-title { margin-top: var(--sp-6); font-size: var(--fs-md); color: var(--text-primary); }
+.rec-by { margin-left: var(--sp-6); font-size: var(--fs-sm); color: var(--text-muted); }
+.rec-read { margin-top: var(--sp-8); background: none; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-secondary); font: inherit; font-size: var(--fs-sm); padding: 4px 14px; cursor: pointer; }
+.rec-read:hover { color: var(--text-primary); border-color: var(--accent-blue); }
+.rec-text { margin: var(--sp-8) 0 0; padding: var(--sp-12) var(--sp-16); max-height: 26rem; overflow: auto; font-size: var(--fs-md); line-height: 1.6; color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-8); }
+.rec-text p { margin: 0 0 var(--sp-10); }
+.rec-text p:last-child { margin-bottom: 0; }
+.rec-text strong { font-weight: 600; color: var(--text-primary); }
+.rec-text pre { margin: 0 0 var(--sp-10); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.rec-text .rec-end { color: var(--text-muted); font-style: italic; }
+.rec-text[hidden] { display: none; }
+.mem-record .rec-item, .today-record-row .rec-item { display: block; }
+.mem-record .mem-roll-t small { display: inline; margin-left: var(--sp-8); }   /* the citation sits on the title's line */
+
+.rec-item.is-preview { display: block; }
+/* a preview: the text under its title, no box, in the site's ClampList (first paragraph, the top of the next, "Show N more") */
+.rec-item.is-preview .rec-text { border: 0; background: none; padding: 0; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.5; max-height: none; overflow: visible; color: var(--text-muted); }
+.mem-record .mem-roll-t > a.ext { font-weight: 600; }
+.rec-item.is-preview .rec-text p { margin: 0 0 var(--sp-6); }
+.rec-item.is-preview .clamp { margin-top: 2px; }
