@@ -73,3 +73,13 @@ ok('the granule url is the Record\'s own HTML', () => {
   assert.strictEqual(CI.granuleUrl('2026-12-02', 'CREC-2026-12-02-pt1-PgH6489-2'), 'https://www.govinfo.gov/content/pkg/CREC-2026-12-02/html/CREC-2026-12-02-pt1-PgH6489-2.htm');
 });
 console.log(`\n${n} passed`);
+
+// granuleText: the <pre> of GPO's page, cleaned; null when it is not the Record's page
+{
+  const CI2 = require('../lib/crec-index.js');
+  const page = '<html><body><pre>[Congressional Record Volume 172, Number 1]\n[House]\n[Page H6484]\nFrom the Congressional Record Online\n  Mr. SMITH. A &amp; B &lt;ok&gt;.</pre></body></html>';
+  const t = CI2.granuleText(page);
+  console.log(t === 'Mr. SMITH. A & B <ok>.' ? 'ok  granuleText strips the header lines and markup' : 'FAIL granuleText: ' + JSON.stringify(t));
+  if (t !== 'Mr. SMITH. A & B <ok>.') process.exitCode = 1;
+  if (CI2.granuleText('<html><pre>nothing</pre></html>') !== null || CI2.granuleText('<html>no pre</html>') !== null) { console.log('FAIL granuleText accepted a page that is not the Record'); process.exitCode = 1; } else console.log('ok  granuleText refuses pages that are not the Record');
+}

@@ -4,6 +4,7 @@
 // Shared with app.js — see lib/bill-id.js for why bill ids must never be
 // compared as raw strings. Side-effect import: the file assigns globalThis.BillId.
 import './lib/bill-id.js';
+import './lib/crec-index.js';
 // Who is speaking on the floor, derived from the Clerk's captions — see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -4577,6 +4578,19 @@ async function handleCrec(env) {
   });
 }
 
+// A day's printed text of the Record, read overnight by .github/workflows/crec.yml (dev/refresh-crec.mjs): { granuleId: text }. Passed through as it is (parsing it would cost CPU), so the page
+// reads a debate at once instead of waiting 15 to 30 seconds on GPO.
+async function handleCrecText(env, date) {
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return fail(400, 'a date is required');
+  return kvCache(edgeEnv(env), `crec-text-v1-${date}`, 6 * 3600, async () => {
+    const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/crec-data/crec-text-${date}.json`, { redirect: 'follow' });
+    if (r.status === 404) return fail(404, 'no text for that day yet');
+    if (!r.ok) return fail(502, `GitHub answered ${r.status}`);
+    return new Response(await r.text(), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+  });
+}
+
 // One granule of the Record as text: GPO's HTML for it is the printed page inside a <pre>. A published Record does not change, so it is kept a week. GPO answers a missing package with a 200 and an
 // HTML error page, so what comes back is accepted only if it has the <pre> and the Record's own heading. Long ones (a bill's whole text) are cut, and say so.
 const CREC_GRANULE_CAP = 120000;
@@ -4589,9 +4603,8 @@ async function handleCrecGranule(env, date, id) {
     if (r.status === 404) return fail(404, 'the Record has not printed that yet');
     if (!r.ok) return fail(502, `GPO answered ${r.status}`);
     const html = await r.text();
-    const pre = /<pre>([\s\S]*?)<\/pre>/.exec(html);
-    if (!/html/.test(r.headers.get('content-type') || '') || !pre || !/Congressional Record/.test(html)) return fail(502, 'GPO did not send the Record page');
-    let text = pre[1].replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/^\s*\[Congressional Record[^\n]*\n(?:\[[^\n]*\n)*/, '').replace(/^From the Congressional Record Online[^\n]*\n/m, '').trim();
+    let text = /html/.test(r.headers.get('content-type') || '') ? globalThis.CrecIndex.granuleText(html) : null;
+    if (text == null) return fail(502, 'GPO did not send the Record page');
     const cut = text.length > CREC_GRANULE_CAP;
     if (cut) text = text.slice(0, text.lastIndexOf('\n', CREC_GRANULE_CAP) > 0 ? text.lastIndexOf('\n', CREC_GRANULE_CAP) : CREC_GRANULE_CAP);
     return new Response(JSON.stringify({ id, date, url, text, truncated: cut }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } });
@@ -7665,6 +7678,8 @@ async function handleRequest(request, env) {
     return await handleMemberStats(env, url.searchParams.get('congress'));
   } else if (path === '/api/crec' && request.method === 'GET') {
     return await handleCrec(env);
+  } else if (path === '/api/crec-text' && request.method === 'GET') {
+    return await handleCrecText(env, url.searchParams.get('date'));
   } else if (path === '/api/crec-granule' && request.method === 'GET') {
     return await handleCrecGranule(env, url.searchParams.get('date'), url.searchParams.get('id'));
   } else if (path === '/api/member-rolls' && request.method === 'GET') {
