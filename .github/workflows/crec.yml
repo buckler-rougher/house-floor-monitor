@@ -1,0 +1,44 @@
+# Refresh the Congressional Record index every morning.
+#
+# WHY THIS RUNS HERE AND NOT IN THE WORKER
+# GPO's file for one day is 1 to 3 MB of XML. A Worker gets 10 ms of CPU a run on the free plan, so the reading belongs here, as it does for the Members window (member-stats.yml).
+#
+# WHAT IT MAKES
+# crec-recent.json: the last 45 days' Daily Digest links and, for each Member, their latest remarks on the floor. An asset of the `crec-data` release, not a commit (see member-stats.yml for
+# why); the Worker serves it (/api/crec). GPO posts the Record the morning after a sitting, so the run is mid-morning Eastern.
+name: Refresh Congressional Record index
+
+on:
+  schedule:
+    # 13:30 UTC, 8:30 am Eastern
+    - cron: '30 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the release's assets
+
+concurrency:
+  group: crec
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Read the new days
+        id: refresh
+        run: |
+          node dev/refresh-crec.mjs --out out | tee result.txt
+          if grep -q '^changed' result.txt; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view crec-data >/dev/null 2>&1 || gh release create crec-data --title "Congressional Record index" --notes "Rebuilt every morning by .github/workflows/crec.yml. Served by the site at /api/crec."
+          gh release upload crec-data out/*.json --clobber

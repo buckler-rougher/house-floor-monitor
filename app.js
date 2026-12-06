@@ -6605,6 +6605,20 @@ function rollMetadataXml(raw) {
     SourcePop.xml.emit(doc.documentElement, 0, lines);
     return lines.join('\n');
 }
+// The Congressional Record index (lib/crec-index.js, built each morning): each Member's latest remarks on the floor and each day's Daily Digest. One request, shared.
+const crecIndex = (() => { let p = null; return () => (p = p || fetch('https://api.evanhollander.org/house-floor/api/crec').then((r) => (r.ok ? r.json() : null)).catch(() => null)); })();
+// A day's Daily Digest (its House section) in the "Last sitting day" panel, once the Record has it (it posts the morning after, so a sitting day in progress has none). Added as a last row and
+// put back after each redraw of the panel.
+function fillRecordRow(body, iso) {
+    if (!body || !/^\d{4}-\d{2}-\d{2}$/.test(iso || '') || !globalThis.CrecIndex) return;
+    crecIndex().then((idx) => {
+        const d = idx && idx.days && idx.days[iso];
+        const dig = d && (d.digest || []).find((x) => /House of Representatives$/.test(x[0]));
+        if (!dig || body.querySelector('.today-record-row')) return;
+        body.insertAdjacentHTML('beforeend', `<div class="today-row today-record-row"><div class="today-label">RECORD</div><div class="today-value"><a class="ext" href="${escapeHtml(globalThis.CrecIndex.granuleUrl(iso, dig[1]))}" target="_blank" rel="noopener">Daily Digest</a> <span class="today-time">Congressional Record, vol. ${escapeHtml(String(d.vol || ''))}, no. ${escapeHtml(String(d.no || ''))}</span></div></div>`);
+    });
+}
+
 function renderTodayInHouse(items) {
     const panel = document.getElementById('today-house');
     const body = document.getElementById('today-house-body');
@@ -6653,6 +6667,7 @@ function renderTodayInHouse(items) {
     put('today-house-date', fmtDate(new Date(proceedingsDateOverride || items[0].pubDate)));
     setIfChanged(body, rows.map(([label, value]) => `<div class="today-row"><div class="today-label">${label}</div><div class="today-value">${value}</div></div>`).join(''));
     panel.classList.add('has-data');
+    fillRecordRow(body, `${day.slice(6)}-${day.slice(0, 2)}-${day.slice(3, 5)}`);
 
     // The source link's popover: the Clerk's entries the times and the next meeting were read from, then each roll's own metadata, as the Clerk wrote it.
     if (globalThis.SourcePop) {
@@ -11532,6 +11547,7 @@ if (globalThis.Members) Members.init({
         for (const [group, list] of groups) for (const b of list || []) if (b && b.id && b.sponsor && b.sponsor.bioguideId) out.push({ id: b.id, title: b.title || b.shortTitle || '', sponsorId: b.sponsor.bioguideId, status: b.status || '', group });
         return out;
     },
+    record: crecIndex,   // each Member's latest remarks on the floor, from the Congressional Record
     profile: (id) => fetch(`https://api.evanhollander.org/house-floor/api/member-profile?id=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     snapshot: (congress) => fetch(`https://api.evanhollander.org/house-floor/api/member-stats?congress=${congress}`).then((r) => (r.ok ? r.json() : null)),   // the nightly snapshot
     rolls: (congress, after) => fetch(`https://api.evanhollander.org/house-floor/api/member-rolls?congress=${congress}&after=${encodeURIComponent(after || '')}`).then((r) => (r.ok ? r.json() : null)),   // the roll calls since the snapshot
