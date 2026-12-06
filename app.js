@@ -6615,7 +6615,7 @@ function fillRecordRow(body, iso) {
         const d = idx && idx.days && idx.days[iso];
         const dig = d && (d.digest || []).find((x) => /House of Representatives$/.test(x[0]));
         if (!dig || body.querySelector('.today-record-row')) return;
-        body.insertAdjacentHTML('beforeend', `<div class="today-row today-record-row"><div class="today-label">RECORD</div><div class="today-value"><a class="ext" href="${escapeHtml(globalThis.CrecIndex.granuleUrl(iso, dig[1]))}" target="_blank" rel="noopener">Daily Digest</a> <span class="today-time">Congressional Record, vol. ${escapeHtml(String(d.vol || ''))}, no. ${escapeHtml(String(d.no || ''))}</span><div class="rec-item" data-date="${escapeHtml(iso)}" data-id="${escapeHtml(dig[1])}"><button type="button" class="rec-read" data-rec-read aria-expanded="false">Read it here</button><div class="rec-text" hidden></div></div></div></div>`);
+        body.insertAdjacentHTML('beforeend', `<div class="today-row today-record-row"><div class="today-label">RECORD</div><div class="today-value"><a class="ext" href="${escapeHtml(globalThis.CrecIndex.granuleUrl(iso, dig[1]))}" target="_blank" rel="noopener">Daily Digest</a> <span class="today-time"><cite>Congressional Record</cite>, vol. ${escapeHtml(String(d.vol || ''))}, no. ${escapeHtml(String(d.no || ''))}</span><div class="rec-item" data-date="${escapeHtml(iso)}" data-id="${escapeHtml(dig[1])}"><button type="button" class="rec-read" data-rec-read aria-expanded="false">Read it here</button><div class="rec-text" hidden></div></div></div></div>`);
         if (globalThis.BillRecord) BillRecord.wire(body.querySelector('.today-record-row'), crecGranule, crecFast);
     });
 }
