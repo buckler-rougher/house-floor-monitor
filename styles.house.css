@@ -12776,10 +12776,11 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .mem-more-inline { margin: 0 0 0 6px; padding: 1px 10px; }
 .mem-dp-open { display: block; margin-top: var(--sp-6); }
 
-.mem-body .mem-bill, .mem-body .mem-link { display: inline-block; margin: 0 var(--sp-8) 0 0; padding: 1px var(--sp-8); line-height: 1.35; white-space: nowrap; vertical-align: baseline; }
+.mem-body .mem-bill, .mem-body .mem-link { --chip-in: calc(var(--sp-8) + 1px); display: inline-block; margin: 0 var(--sp-8) 0 calc(var(--chip-in) * -1); padding: 1px var(--sp-8); line-height: 1.35; white-space: nowrap; vertical-align: baseline; }
 .mem-body .mem-roll-t { line-height: 1.6; }
 .mem-body .mem-roll-t small { line-height: 1.4; }
-.mem-by { margin-right: var(--sp-8); font-size: var(--fs-sm); color: var(--text-muted); }
+.mem-body .mem-roll-t .mem-vote { margin-right: calc(var(--sp-8) + var(--sp-8) + 1px); }
+.mem-by { margin-right: calc(var(--sp-8) + var(--sp-8) + 1px); font-size: var(--fs-sm); color: var(--text-muted); }
 .mem-body .mem-more-inline { vertical-align: baseline; }
 
 .mem-roll-n.ext { color: var(--text-muted); text-decoration: none; }
