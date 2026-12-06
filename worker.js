@@ -4565,6 +4565,39 @@ async function handleMemberStats(env, congress) {
   });
 }
 
+// THE CONGRESSIONAL RECORD INDEX: each Member's latest remarks on the floor, each bill's debate, and each day's Daily Digest (.github/workflows/crec.yml reads GPO's files each morning and publishes
+// crec-recent.json as an asset of the `crec-data` release; the repository is public). Passed through and kept for 15 minutes.
+async function handleCrec(env) {
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  return kvCache(edgeEnv(env), 'crec-index-v1', 900, async () => {
+    const r = await fetch('https://github.com/buckler-rougher/house-floor-monitor/releases/download/crec-data/crec-recent.json', { redirect: 'follow' });
+    if (r.status === 404) return fail(404, 'no Record index yet');
+    if (!r.ok) return fail(502, `GitHub answered ${r.status}`);
+    return new Response(await r.text(), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } });
+  });
+}
+
+// One granule of the Record as text: GPO's HTML for it is the printed page inside a <pre>. A published Record does not change, so it is kept a week. GPO answers a missing package with a 200 and an
+// HTML error page, so what comes back is accepted only if it has the <pre> and the Record's own heading. Long ones (a bill's whole text) are cut, and say so.
+const CREC_GRANULE_CAP = 120000;
+async function handleCrecGranule(env, date, id) {
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^CREC-\d{4}-\d{2}-\d{2}-pt\d+-Pg[HED]\d+(?:-\d+)?$/.test(id || '') || !String(id).startsWith(`CREC-${date}-`)) return fail(400, 'a date and a granule id are required');
+  return kvCache(edgeEnv(env), `crec-granule-v1-${id}`, 7 * 86400, async () => {
+    const url = `https://www.govinfo.gov/content/pkg/CREC-${date}/html/${id}.htm`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'house-floor-monitor (github.com/buckler-rougher/house-floor-monitor)' } });
+    if (r.status === 404) return fail(404, 'the Record has not printed that yet');
+    if (!r.ok) return fail(502, `GPO answered ${r.status}`);
+    const html = await r.text();
+    const pre = /<pre>([\s\S]*?)<\/pre>/.exec(html);
+    if (!/html/.test(r.headers.get('content-type') || '') || !pre || !/Congressional Record/.test(html)) return fail(502, 'GPO did not send the Record page');
+    let text = pre[1].replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/^\s*\[Congressional Record[^\n]*\n(?:\[[^\n]*\n)*/, '').replace(/^From the Congressional Record Online[^\n]*\n/m, '').trim();
+    const cut = text.length > CREC_GRANULE_CAP;
+    if (cut) text = text.slice(0, text.lastIndexOf('\n', CREC_GRANULE_CAP) > 0 ? text.lastIndexOf('\n', CREC_GRANULE_CAP) : CREC_GRANULE_CAP);
+    return new Response(JSON.stringify({ id, date, url, text, truncated: cut }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' } });
+  });
+}
+
 // One Member's record from Congress.gov: the official website, the name as the Member writes it (the Clerk's roll call files carry only a surname), and the terms served in the House,
 // for "in the House since" and the count. Kept a week; a Member's record barely moves.
 async function handleMemberProfile(env, id) {
@@ -7630,6 +7663,10 @@ async function handleRequest(request, env) {
     return await handleHouseRolls(request, env);
   } else if (path === '/api/member-stats' && request.method === 'GET') {
     return await handleMemberStats(env, url.searchParams.get('congress'));
+  } else if (path === '/api/crec' && request.method === 'GET') {
+    return await handleCrec(env);
+  } else if (path === '/api/crec-granule' && request.method === 'GET') {
+    return await handleCrecGranule(env, url.searchParams.get('date'), url.searchParams.get('id'));
   } else if (path === '/api/member-rolls' && request.method === 'GET') {
     return await handleMemberRolls(request, env);
   } else if (path === '/api/member-profile' && request.method === 'GET') {

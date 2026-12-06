@@ -13932,6 +13932,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .mem-dp .mem-rolls li { grid-template-columns: 5.6rem minmax(0, 1fr) auto; }
 /* One first-column width for every list in the Members window (roll calls, petitions, bills on the floor, meetings), so the text of each starts at the same place */
 .mem-rolls li, .mem-dp .mem-rolls li, .mem-floor li { grid-template-columns: 4.8rem minmax(0, 1fr) auto; }
+.mem-rolls.mem-record li { grid-template-columns: 6.2rem minmax(0, 1fr); }
+.mem-record .mem-roll-n { font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; }
 .mem-floor .mem-roll-n { width: auto; white-space: normal; }
 .mem-meet { grid-template-columns: 4.8rem minmax(0, 1fr); }
 
