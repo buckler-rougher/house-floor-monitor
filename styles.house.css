@@ -9697,7 +9697,8 @@ h1.brand-text {
     .tellers-section-header + *,
     .debate-tags-row + * { margin-top: 48px; }
 
-    .panel-header .panel-source { display: block; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .panel-header .panel-source { display: flex; align-items: baseline; gap: 0.3em; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .panel-header .panel-source > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .vote-display .vote-kind,
     .quorum-panel .quorum-indicator,
     .discharge-panel #discharge-summary,

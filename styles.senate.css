@@ -5762,7 +5762,8 @@ font-family: var(--font-mono);
     .debate-tags-row > .debate-source { order: 1; flex: 0 0 100%; margin: 0; }
     .morning-hour-section-header > :not([class$="-header-right"]), .prayer-section-header > :not([class$="-header-right"]), .speaker-section-header > :not([class$="-header-right"]), .pledge-section-header > :not([class$="-header-right"]), .debate-tags-row > :not(.debate-source) { order: 2; margin-top: var(--sp-20); }
     .morning-hour-section-header + *, .prayer-section-header + *, .speaker-section-header + *, .pledge-section-header + *, .debate-tags-row + * { margin-top: 48px; }
-    .panel-header .panel-source { display: block; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .panel-header .panel-source { display: flex; align-items: baseline; gap: 0.3em; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .panel-header .panel-source > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .quorum-panel .quorum-indicator, .approps-panel #approps-summary { position: absolute; top: calc(100% + var(--sp-8)); display: flex; align-items: center; gap: var(--sp-8); margin: 0; order: 0; }
     .quorum-panel .quorum-indicator, .approps-panel #approps-summary { left: 33px; }
     .vote-display .vote-header { padding-top: 44px; }
