@@ -243,6 +243,7 @@ let CURRENT_CONGRESS = computeCurrentCongress();
 // Freshness is controlled by the ttlSeconds parameter inside kvCache, not by this TTL.
 const KV_STORAGE_TTL = 30 * 24 * 3600; // 30 days
 const KV_AT_STAMP = /^\{"at":\d+,/;
+const KV_RELATIVE_TIME = /"relativeTime":"[^"]*"/g;   // "12m", "3h": it changes every minute and the page works the time out from pubDate itself, so it is not a change in the data
 const KV_STAMP_REWRITE_MS = 3 * 3600_000;
 const PART_RETRY_MS = 90_000;           // a section of a bill that is still being read is not asked for again within this
 const _partTried = new Map();           // `${bag key}|${path}` -> when it was last started
@@ -1581,7 +1582,8 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
       // Many answers lead with {"at": Date.now(), ...}. That stamp differs on every fetch, so each refresh looked like a change and
       // cost a KV write (the free tier allows 1,000 a day, and a board left open refreshed a dozen of these every few minutes).
       // A body that differs only by that stamp is the same data: it is rewritten only when the stored copy is hours old, so the stamp stays honest.
-      const sameData = prevBody !== null && body.replace(KV_AT_STAMP, '{') === prevBody.replace(KV_AT_STAMP, '{');
+      const sameStamped = (x) => x.replace(KV_AT_STAMP, '{').replace(KV_RELATIVE_TIME, '"relativeTime":""');
+      const sameData = prevBody !== null && sameStamped(body) === sameStamped(prevBody);
       if (!noStore && kvFreshTtl > 0 && env?.HLS_CACHE && body !== prevBody && (!sameData || now - prevStoredAt > KV_STAMP_REWRITE_MS)) {
         // Write only if content changed — stable data may never write again after first fetch
         console.log(`[KV-WRITE] key=${key} prevNull=${prevBody===null} bodyLen=${body.length}`);
