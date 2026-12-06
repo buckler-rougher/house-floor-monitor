@@ -10438,7 +10438,9 @@ h1.brand-text {
     .tellers-section-header + *,
     .debate-tags-row + * { margin-top: 48px; }
     /* Whatever else a header carried (the vote's kind and threshold, the quorum line, the open and funding counts) sits in a strip just under the header, so the header is always the same two rows. */
-    .panel-header .panel-source { display: block; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* The link does the truncating, not the line: an ellipsis takes the colour of the element that draws it, so on the line it was grey beside a blue link. */
+    .panel-header .panel-source { display: flex; align-items: baseline; gap: 0.3em; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .panel-header .panel-source > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .vote-display .vote-kind,
     .quorum-panel .quorum-indicator,
     .discharge-panel #discharge-summary,
