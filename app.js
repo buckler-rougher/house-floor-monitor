@@ -6615,10 +6615,21 @@ function fillRecordRow(body, iso) {
         const d = idx && idx.days && idx.days[iso];
         const dig = d && (d.digest || []).find((x) => /House of Representatives$/.test(x[0]));
         if (!dig || body.querySelector('.today-record-row')) return;
-        body.insertAdjacentHTML('beforeend', `<div class="today-row today-record-row"><div class="today-label">RECORD</div><div class="today-value"><a class="ext" href="${escapeHtml(globalThis.CrecIndex.granuleUrl(iso, dig[1]))}" target="_blank" rel="noopener">Daily Digest</a> <span class="today-time">Congressional Record, vol. ${escapeHtml(String(d.vol || ''))}, no. ${escapeHtml(String(d.no || ''))}</span></div></div>`);
+        body.insertAdjacentHTML('beforeend', `<div class="today-row today-record-row"><div class="today-label">RECORD</div><div class="today-value"><a class="ext" href="${escapeHtml(globalThis.CrecIndex.granuleUrl(iso, dig[1]))}" target="_blank" rel="noopener">Daily Digest</a> <span class="today-time">Congressional Record, vol. ${escapeHtml(String(d.vol || ''))}, no. ${escapeHtml(String(d.no || ''))}</span><div class="rec-item" data-date="${escapeHtml(iso)}" data-id="${escapeHtml(dig[1])}"><button type="button" class="rec-read" data-rec-read aria-expanded="false">Read it here</button><div class="rec-text" hidden></div></div></div></div>`);
+        if (globalThis.BillRecord) BillRecord.wire(body.querySelector('.today-record-row'), crecGranule, crecFast);
     });
 }
 
+// A granule's text: the day's file the nightly job read (instant), else GPO through the Worker (15 to 30 seconds the first time).
+const crecDays = new Map();
+// Text already on hand: the day's file the nightly job read. Never GPO.
+const crecFast = async (date, id) => {
+    if (!crecDays.has(date)) crecDays.set(date, fetch(`https://api.evanhollander.org/house-floor/api/crec-text?date=${encodeURIComponent(date)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    const day = await crecDays.get(date);
+    return day && day[id] ? { text: day[id], truncated: false } : null;
+};
+// A granule's text: on hand, else GPO through the Worker (15 to 30 seconds the first time).
+const crecGranule = async (date, id) => (await crecFast(date, id)) || fetch(`https://api.evanhollander.org/house-floor/api/crec-granule?date=${encodeURIComponent(date)}&id=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null));
 function renderTodayInHouse(items) {
     const panel = document.getElementById('today-house');
     const body = document.getElementById('today-house-body');
@@ -11547,6 +11558,7 @@ if (globalThis.Members) Members.init({
         for (const [group, list] of groups) for (const b of list || []) if (b && b.id && b.sponsor && b.sponsor.bioguideId) out.push({ id: b.id, title: b.title || b.shortTitle || '', sponsorId: b.sponsor.bioguideId, status: b.status || '', group });
         return out;
     },
+    recordRead: (slot) => globalThis.BillRecord && BillRecord.wire(slot, crecGranule, crecFast),
     record: crecIndex,   // each Member's latest remarks on the floor, from the Congressional Record
     profile: (id) => fetch(`https://api.evanhollander.org/house-floor/api/member-profile?id=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     snapshot: (congress) => fetch(`https://api.evanhollander.org/house-floor/api/member-stats?congress=${congress}`).then((r) => (r.ok ? r.json() : null)),   // the nightly snapshot

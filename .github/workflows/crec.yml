@@ -4,6 +4,8 @@
 # GPO's file for one day is 1 to 3 MB of XML. A Worker gets 10 ms of CPU a run on the free plan, so the reading belongs here, as it does for the Members window (member-stats.yml).
 #
 # WHAT IT MAKES
+# crec-text-DATE.json: the printed text of what the page offers to read, a file per day for the last week (GPO takes 15 to 30 seconds per granule, too slow to ask while a reader waits); the Worker serves
+# each at /api/crec-text.
 # crec-recent.json: the last 45 days' Daily Digest links and, for each Member, their latest remarks on the floor. An asset of the `crec-data` release, not a commit (see member-stats.yml for
 # why); the Worker serves it (/api/crec). GPO posts the Record the morning after a sitting, so the run is mid-morning Eastern.
 name: Refresh Congressional Record index
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
