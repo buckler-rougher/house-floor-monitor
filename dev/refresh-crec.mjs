@@ -40,9 +40,10 @@ for (const date of wanted.slice().reverse()) {   // oldest first, so a re-added 
   let r = null;
   for (let attempt = 0; attempt < 3 && !r; attempt++) {
     try {
-      const x = await fetch(url, { headers: { 'User-Agent': 'house-floor-monitor crec index (github.com/buckler-rougher/house-floor-monitor)' } });
-      if (x.status === 404) { r = { none: true }; break; }
-      if (x.ok && /xml/.test(x.headers.get('content-type') || '')) r = { text: await x.text() };
+      // a day with no Record (the House did not meet) is a 302 to an error page or a 404: no retry. A request that does not answer in 60 s is given up on, and tried again.
+      const x = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'house-floor-monitor crec index (github.com/buckler-rougher/house-floor-monitor)' } });
+      if (x.status === 404 || (x.status >= 300 && x.status < 400)) { r = { none: true }; break; }
+      if (x.ok && /xml/.test(x.headers.get('content-type') || '')) r = { text: await x.text() };   // (the body is inside the same 60 s)
       else await new Promise((res) => setTimeout(res, 2000 * (attempt + 1)));
     } catch (e) { await new Promise((res) => setTimeout(res, 2000 * (attempt + 1))); }
   }
