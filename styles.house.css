@@ -12837,8 +12837,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .has-members .pip-speaker[data-open-member] .pip-speaker-name { cursor: pointer; }
 .has-members .pip-speaker[data-open-member]:hover .pip-speaker-name { color: var(--accent-blue); }
 
-.mem-comms { display: block; columns: 2 22rem; column-gap: var(--sp-10); }
-.mem-comm-block { break-inside: avoid; margin-bottom: var(--sp-10); }
+.mem-comms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--sp-10); align-items: start; }
+.mem-comm-block { margin-bottom: 0; }
 .mem-th.mem-th-name { text-align: left; }
 
 .mem-count { flex: none; width: 7.5rem; text-align: right; }

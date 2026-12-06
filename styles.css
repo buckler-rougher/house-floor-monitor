@@ -13976,9 +13976,9 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .has-members [data-open-member]:hover .absentee-name, .has-members [data-open-member]:hover .lead-name { color: var(--accent-blue); }
 .has-members .pip-speaker[data-open-member] .pip-speaker-name { cursor: pointer; }
 .has-members .pip-speaker[data-open-member]:hover .pip-speaker-name { color: var(--accent-blue); }
-/* Committee cards flow down two columns, so a short card is followed by the next one and not by the empty height of its tall neighbour */
-.mem-comms { display: block; columns: 2 22rem; column-gap: var(--sp-10); }
-.mem-comm-block { break-inside: avoid; margin-bottom: var(--sp-10); }
+/* Committee cards sit in rows, every card in a row starting at the same line */
+.mem-comms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--sp-10); align-items: start; }   /* a row of cards starts at one line (the columns layout this replaced started the second column lower) */
+.mem-comm-block { margin-bottom: 0; }
 .mem-th.mem-th-name { text-align: left; }
 /* The count keeps one width however many Members match, so the search box and the filters beside it never move */
 .mem-count { flex: none; width: 7.5rem; text-align: right; }
