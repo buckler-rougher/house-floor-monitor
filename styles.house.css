@@ -18,6 +18,15 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'EMH Grotesk';
+    src: url('https://cdn.evanhollander.org/fonts/EMHGroteskItalic.woff2') format('woff2-variations'),
+         url('https://cdn.evanhollander.org/fonts/EMHGroteskItalic.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: italic;
+    font-display: swap;
+}
+
 @layer app {
 
 * {
@@ -13221,6 +13230,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .rec-text .rec-end { color: var(--text-muted); font-style: italic; }
 .rec-text[hidden] { display: none; }
 .mem-record .rec-item, .today-record-row .rec-item { display: block; }
+.mem-record li > .rec-item { grid-column: 1 / -1; }
 .mem-record .mem-roll-t small { display: inline; margin-left: var(--sp-8); }
 
 .rec-item.is-preview { display: block; }
@@ -13229,3 +13239,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .mem-record .mem-roll-t > a.ext { font-weight: 600; }
 .rec-item.is-preview .rec-text p { margin: 0 0 var(--sp-6); }
 .rec-item.is-preview .clamp { margin-top: 2px; }
+
+.mem-record cite, .mem-h cite, .today-record-row cite, .rec-head cite { font-style: italic; font-weight: inherit; }
