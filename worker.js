@@ -920,6 +920,8 @@ async function fetchProceedingsBillStatuses(scheduleWeekStart) {
     const thisMonday = new Date(Date.UTC(etNow.getUTCFullYear(), etNow.getUTCMonth(), etNow.getUTCDate() - daysFromMon));
     if (scheduleWeekStart instanceof Date && !Number.isNaN(scheduleWeekStart.getTime()) && scheduleWeekStart.getTime() < thisMonday.getTime()) {
       for (let i = 0; i < 5; i++) dates.push(new Date(Date.UTC(scheduleWeekStart.getUTCFullYear(), scheduleWeekStart.getUTCMonth(), scheduleWeekStart.getUTCDate() + i)));   // Monday to Friday of the schedule's week
+    } else if (scheduleWeekStart instanceof Date && !Number.isNaN(scheduleWeekStart.getTime()) && scheduleWeekStart.getTime() > thisMonday.getTime()) {
+      // the week served has not begun (a weekend serves the coming week): nothing has been taken up in it, and last week's floor log is not its log
     } else {
       for (let i = daysFromMon; i >= 0; i--) {
         const d = new Date(etNow);
