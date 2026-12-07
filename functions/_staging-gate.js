@@ -14,8 +14,8 @@ const SESSION_TTL = 60 * 60 * 24 * 30;
 const FLOW_TTL = 600;   // ten minutes: long enough to read an email and type a code
 
 const enc = new TextEncoder();
-const gateHeaders = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
-const text = (body, status) => new Response(body, { status, headers: { ...gateHeaders, 'content-type': 'text/plain; charset=utf-8' } });
+export const gateHeaders = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' };
+export const text = (body, status) => new Response(body, { status, headers: { ...gateHeaders, 'content-type': 'text/plain; charset=utf-8' } });
 
 const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 export const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -41,17 +41,17 @@ export function readCookie(request, name) {
   return null;
 }
 export const setCookie = (name, value, ttl) => `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${ttl}; HttpOnly; Secure; SameSite=Lax`;
-const clearCookie = (name) => `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+export const clearCookie = (name) => `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
 // the session: "<expiry>.<hmac of expiry>". Nothing is stored; rotating the secret ends every session.
-export async function issueSession(secret, now = Date.now()) {
+export async function issueSession(secret, now = Date.now(), label = 'staging-session-v2') {
   const exp = Math.floor(now / 1000) + SESSION_TTL;
-  return `${exp}.${await hmac(secret, `staging-session-v2|${exp}`)}`;
+  return `${exp}.${await hmac(secret, `${label}|${exp}`)}`;
 }
-export async function validSession(secret, raw, now = Date.now()) {
+export async function validSession(secret, raw, now = Date.now(), label = 'staging-session-v2') {
   const [exp, sig] = String(raw || '').split('.');
   if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Math.floor(now / 1000)) return false;
-  return same(sig, await hmac(secret, `staging-session-v2|${exp}`));
+  return same(sig, await hmac(secret, `${label}|${exp}`));
 }
 
 // where to go after signing in: a path on this site and nothing else (not "//evil.example", not a backslash trick)
@@ -65,31 +65,34 @@ export function claimsOf(jwt) {
   try { return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(payload.length + ((4 - (payload.length % 4)) % 4), '='))); } catch { return null; }
 }
 
+// What differs between the staging gate and any other gate that signs in at the same issuer (the admin page): the issuer's client name, where it returns, the cookies, how a session is labelled, and the wording.
+export const STAGING_FLOW = { clientId: CLIENT_ID, callbackPath: '/__auth/callback', sessionCookie: SESSION_COOKIE, flowCookie: FLOW_COOKIE, label: 'staging-session-v2', subjectEnv: 'STAGING_SUBJECT', secretOf: (env) => env.STAGING_SESSION_SECRET, refusedSubject: 'That account is not allowed on staging.' };
+
 async function pkce() {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   return { verifier, challenge: b64url(await crypto.subtle.digest('SHA-256', enc.encode(verifier))) };
 }
 
-async function start(request, url) {
+export async function beginSignIn(request, url, cfg = STAGING_FLOW) {
   const { verifier, challenge } = await pkce();
   const state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const to = safeReturn(url.searchParams.get('to'));
   const auth = new URL(`${ISSUER}/authorize`);
-  auth.searchParams.set('client_id', CLIENT_ID);
-  auth.searchParams.set('redirect_uri', `${url.origin}/__auth/callback`);
+  auth.searchParams.set('client_id', cfg.clientId);
+  auth.searchParams.set('redirect_uri', `${url.origin}${cfg.callbackPath}`);
   auth.searchParams.set('response_type', 'code');
   auth.searchParams.set('state', state);
   auth.searchParams.set('code_challenge', challenge);
   auth.searchParams.set('code_challenge_method', 'S256');
-  return new Response(null, { status: 302, headers: { ...gateHeaders, location: auth.toString(), 'set-cookie': setCookie(FLOW_COOKIE, `${state}.${verifier}.${to}`, FLOW_TTL) } });
+  return new Response(null, { status: 302, headers: { ...gateHeaders, location: auth.toString(), 'set-cookie': setCookie(cfg.flowCookie, `${state}.${verifier}.${to}`, FLOW_TTL) } });
 }
 
-async function callback(request, env, url, fetchImpl) {
+export async function finishSignIn(request, env, url, fetchImpl, cfg = STAGING_FLOW) {
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (url.searchParams.get('error')) return text('The sign-in was refused.', 403);
   if (!code || !state) return text('That sign-in callback had no code.', 400);
-  const flow = readCookie(request, FLOW_COOKIE);
+  const flow = readCookie(request, cfg.flowCookie);
   if (!flow) return text('That sign-in took too long, or its cookie was lost. Open the page again.', 400);
   const [expectedState, verifier, ...rest] = flow.split('.');
   if (!expectedState || !verifier || !same(state, expectedState)) return text('That callback does not match the sign-in it claims to finish.', 400);
@@ -99,7 +102,7 @@ async function callback(request, env, url, fetchImpl) {
     const res = await fetchImpl(`${ISSUER}/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${url.origin}/__auth/callback`, client_id: CLIENT_ID, code_verifier: verifier }),
+      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: `${url.origin}${cfg.callbackPath}`, client_id: cfg.clientId, code_verifier: verifier }),
     });
     if (!res.ok) return text('The issuer would not exchange that code.', 403);
     token = await res.json();
@@ -108,12 +111,12 @@ async function callback(request, env, url, fetchImpl) {
   const claims = claimsOf(token && token.access_token);
   const subject = String((claims && ((claims.properties && claims.properties.id) || claims.sub)) || '');
   if (!subject) return text('The issuer returned a token with no account in it.', 403);
-  const pinned = String(env.STAGING_SUBJECT || '').trim();
-  if (pinned && !same(subject, pinned)) return text('That account is not allowed on staging.', 403);
+  const pinned = String(env[cfg.subjectEnv] || '').trim();
+  if (pinned && !same(subject, pinned)) return text(cfg.refusedSubject, 403);
 
   const headers = new Headers({ ...gateHeaders, location: safeReturn(rest.join('.')) });
-  headers.append('set-cookie', setCookie(SESSION_COOKIE, await issueSession(env.STAGING_SESSION_SECRET), SESSION_TTL));
-  headers.append('set-cookie', clearCookie(FLOW_COOKIE));
+  headers.append('set-cookie', setCookie(cfg.sessionCookie, await issueSession(cfg.secretOf(env), Date.now(), cfg.label), SESSION_TTL));
+  headers.append('set-cookie', clearCookie(cfg.flowCookie));
   return new Response(null, { status: 303, headers });
 }
 
@@ -132,8 +135,8 @@ a{display:block;text-align:center;text-decoration:none;font:inherit;font-weight:
 export async function stagingGate({ request, env }, url, fetchImpl = fetch) {
   const secret = env && env.STAGING_SESSION_SECRET;
   if (!secret) return text('Staging is locked: no session secret is configured.', 503);
-  if (url.pathname === '/__auth/start' && request.method === 'GET') return start(request, url);
-  if (url.pathname === '/__auth/callback' && request.method === 'GET') return callback(request, env, url, fetchImpl);
+  if (url.pathname === '/__auth/start' && request.method === 'GET') return beginSignIn(request, url);
+  if (url.pathname === '/__auth/callback' && request.method === 'GET') return finishSignIn(request, env, url, fetchImpl);
 
   if (await validSession(secret, readCookie(request, SESSION_COOKIE))) return null;
   const agent = env.STAGING_AGENT_KEY;
