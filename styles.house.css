@@ -4565,6 +4565,53 @@ font-family: var(--font-mono);
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+.bills-committee-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--border-color);
+    position: relative;
+}
+.bills-committee-btn.active {
+    color: var(--accent-blue);
+    background: rgba(88, 166, 255, 0.12);
+    border-color: rgba(88, 166, 255, 0.5);
+}
+.bills-committee-badge { font-weight: 700; }
+.bills-committee-chevron { transition: transform var(--dur-150) ease; }
+.bills-committee-btn[aria-expanded="true"] .bills-committee-chevron { transform: rotate(180deg); }
+.bills-committee-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-300) ease;
+}
+.bills-committee-drawer.is-open { grid-template-rows: 1fr; }
+.bills-committee-drawer-inner { overflow: hidden; min-height: 0; }
+.bills-committee-body { padding: var(--sp-12) var(--sp-32) var(--sp-4); }
+.bills-committee-opts { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.bills-committee-opt {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    border-radius: var(--radius-4);
+}
+.bills-committee-opt .bill-modal-committee { transition: border-color var(--dur-150) ease, background var(--dur-150) ease; }
+.bills-committee-opt:hover .bill-modal-committee { border-top-color: var(--text-muted); border-right-color: var(--text-muted); border-bottom-color: var(--text-muted); }
+.bills-committee-opt.is-on .bill-modal-committee {
+    background: rgba(88, 166, 255, 0.12);
+    border-top-color: rgba(88, 166, 255, 0.5);
+    border-right-color: rgba(88, 166, 255, 0.5);
+    border-bottom-color: rgba(88, 166, 255, 0.5);
+}
+.bills-committee-opt:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.bills-committee-count { font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.bills-committee-note { margin: var(--sp-10) 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .bills-committee-drawer, .bills-committee-chevron { transition: none; } }
 .bill-modal-source-link {
     font-family: var(--font-mono);
     font-size: var(--fs-sm);
