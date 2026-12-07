@@ -246,6 +246,18 @@ const KV_STORAGE_TTL = 30 * 24 * 3600; // 30 days
 const KV_AT_STAMP = /^\{"at":\d+,/;
 const KV_RELATIVE_TIME = /"relativeTime":"[^"]*"/g;   // "12m", "3h": it changes every minute and the page works the time out from pubDate itself, so it is not a change in the data
 const KV_STAMP_REWRITE_MS = 3 * 3600_000;
+// Writes `text` to KV only if it says something new. KV's free tier allows 1,000 writes a day; two callers wrote every few minutes on a stamp that changes each time (the bills build, a bill's
+// raw Congress.gov responses), about 50 a day each, so they spent the allowance. `stored(raw)` pulls { body, at } out of what is already kept ({ body: <text>, at: <ms> }, or null to write).
+async function kvPutIfChanged(env, key, text, put, stored) {
+  if (!env?.HLS_CACHE) return false;
+  try {
+    const prev = stored(await env.HLS_CACHE.get(key));
+    const plain = (x) => x.replace(KV_AT_STAMP, '{').replace(KV_RELATIVE_TIME, '"relativeTime":""').replace(/"lastUpdated":"[^"]*"/g, '"lastUpdated":""');   // lastUpdated is the bills build's own clock
+    if (prev && prev.body !== null && plain(prev.body) === plain(text) && Date.now() - prev.at < KV_STAMP_REWRITE_MS) return false;
+  } catch { /* unreadable: write it */ }
+  await put();
+  return true;
+}
 const PART_RETRY_MS = 90_000;           // a section of a bill that is still being read is not asked for again within this
 const _partTried = new Map();           // `${bag key}|${path}` -> when it was last started
 // A source that takes longer than this to answer, while a saved copy exists, no longer holds the reader up: the saved copy goes out (marked stale) and the refresh finishes behind it.
@@ -1223,7 +1235,8 @@ async function saveBillRaw(env, billId, part, parts) {
   if (!key || !env?.HLS_CACHE || !parts.length || !_congressApiKey) return;
   try {
     const body = JSON.stringify({ at: Date.now(), parts }).split(_congressApiKey).join('');
-    await env.HLS_CACHE.put(key, body, { expirationTtl: KV_STORAGE_TTL });
+    await kvPutIfChanged(env, key, body, () => env.HLS_CACHE.put(key, body, { expirationTtl: KV_STORAGE_TTL }),
+      (raw) => { const at = raw && /^\{"at":(\d+),/.exec(raw); return at ? { body: raw, at: +at[1] } : null; });
   } catch { /* the popover just has less to show */ }
 }
 
@@ -2045,7 +2058,8 @@ async function handleBills(request, env) {
 async function storeBillsBuild(env, body) {
   try {
     _mSet('bills-weekly-v14', body, 60_000);
-    if (env?.HLS_CACHE) await env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL });
+    await kvPutIfChanged(env, 'bills-weekly-v14', body, () => env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL }),
+      (raw) => { try { const w = raw && JSON.parse(raw); return w && typeof w.body === 'string' ? { body: w.body, at: w.cachedAt } : null; } catch { return null; } });
   } catch { /* the stream still carries it */ }
 }
 
