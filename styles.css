@@ -10887,16 +10887,20 @@ body.all-mode .vote-header {
    sizes. Now: an on/off chip is a pill with its icon and a lit
    state; an icon-only button is a 28px rounded square with a drawn glyph. The glyphs are SVG, because a typed character
    sits on its font's baseline and never centres in a box. */
-.bills-tracked-filter-btn, .bills-alerts-btn {
+.bills-committee-btn, .bills-tracked-filter-btn, .bills-alerts-btn {
     display: inline-flex; align-items: center; gap: var(--sp-6);
     height: 23px; padding: 0 11px; border-radius: var(--radius-full);
     border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary);
 }
-.bills-tracked-filter-btn:hover:not(.active):not(.denied), .bills-alerts-btn:hover:not(.active):not(.denied) {
+.bills-committee-btn:hover:not(.active), .bills-tracked-filter-btn:hover:not(.active):not(.denied), .bills-alerts-btn:hover:not(.active):not(.denied) {
     color: var(--text-primary); background: rgba(255, 255, 255, 0.05); border-color: var(--text-muted);
 }
 .bills-tracked-filter-btn svg, .bills-alerts-btn svg { flex: none; transform: none; width: 12px; height: 12px; }
+.bills-committee-btn .bills-committee-chevron { flex: none; width: 9px; height: 9px; }
 .bills-alerts-btn { margin-left: 0; }
+/* the three filters sit together on the right: COMMITTEE leads the group, so it takes the auto margin TRACKED had */
+.bills-committee-btn { margin-left: auto; }
+.bills-committee-btn + .bills-tracked-filter-btn { margin-left: 0; }
 
 .icon-btn, .reporter-search-btn, .reporter-search-clear, .tweet-ext-link {
     display: inline-flex; align-items: center; justify-content: center; flex: none;
