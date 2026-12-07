@@ -5,6 +5,8 @@
 // compared as raw strings. Side-effect import: the file assigns globalThis.BillId.
 import './lib/bill-id.js';
 import './lib/crec-index.js';
+// Measures added to the weekly schedule by hand: see lib/manual-bills.mjs.
+import { MANUAL_BILLS, manualRows } from './lib/manual-bills.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions — see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -2340,6 +2342,17 @@ async function _fetchBills(request, env) {
     parseBillsFromSection(ruleSection, ruleBills);
     parseBillsFromSection(suspensionSection, suspensionBills);
     parseBillsFromSection(mayBeConsideredSection, mayBeConsideredBills);
+
+    // Measures added by hand for this week (lib/manual-bills.mjs), read as if the schedule had listed them; one the schedule already lists is left as listed.
+    {
+      const week = (matchingEntries.length ? currentWeekStart : priorWeekStart).toISOString().slice(0, 10);
+      const listed = (id) => [...ruleBills, ...suspensionBills, ...mayBeConsideredBills].some((b) => globalThis.BillId.sameBill(b.id, id));
+      for (const [section, into] of [['rule', ruleBills], ['suspension', suspensionBills], ['may', mayBeConsideredBills]]) {
+        const at = into.length;
+        parseBillsFromSection(manualRows(MANUAL_BILLS, week, section, listed), into);
+        for (let i = at; i < into.length; i++) into[i].addedByHand = true;
+      }
+    }
 
     // The Whip publishes the weekly schedule before some resolutions are
     // numbered, listing them by the committee report they accompany:
