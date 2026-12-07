@@ -1,7 +1,7 @@
 // The pure parts of functions/_middleware.js (the live description for search results). The file is an ES module for Cloudflare Pages, so it is read as text and evaluated here.
 const assert = require('assert');
 const fs = require('fs');
-const src = fs.readFileSync(__dirname + '/../functions/_middleware.js', 'utf8').replace(/export async function onRequest/, 'async function onRequest').replace(/^import .*$/m, '');   // the gate's import: only onRequest uses it, and these tests never call that
+const src = fs.readFileSync(__dirname + '/../functions/_middleware.js', 'utf8').replace(/export async function onRequest/, 'async function onRequest').replace(/^import .*$/gm, '');   // the gates' imports: only onRequest uses it, and these tests never call that
 const { parseNextMeeting, descriptionFromProceedings, billDescription, procedureOf, weekKey } = new Function(src + '\nreturn { parseNextMeeting, descriptionFromProceedings, billDescription, procedureOf, weekKey };')();
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok  ' + name); };

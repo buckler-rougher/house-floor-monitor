@@ -7,60 +7,96 @@
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="/styles.house.css?v=20261208k">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
-        .adm { max-width: 560px; margin: 0 auto; padding: 40px 20px 64px; color: var(--text-primary); }
-        .adm h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
-        .adm p { font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin: 0 0 24px; }
-        .adm label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 6px; }
-        .adm input, .adm select { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 15px; color: var(--text-primary); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; }
-        .adm button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer; }
-        .adm button.go { margin-top: 20px; }
-        .adm button.quiet { font-weight: 500; color: var(--text-muted); padding: 4px 10px; }
-        .adm .say { min-height: 20px; margin-top: 14px; font-size: 14px; }
-        .adm .say.bad { color: var(--accent-red); }
-        .adm .say.good { color: var(--accent-green); }
-        .adm h2 { font-size: 17px; font-weight: 600; margin: 36px 0 10px; }
-        .adm h3 { font-size: 15px; font-weight: 600; margin: 32px 0 10px; }
-        .adm ul { list-style: none; margin: 0; padding: 0; }
-        .adm li { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border-color); font-size: 14px; }
-        .adm li small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
-        .adm .none { color: var(--text-muted); font-size: 14px; }
+        body { display: block; min-height: 100vh; }
+        .adm-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-16) var(--sp-24); border-bottom: 1px solid var(--border-color); background: var(--bg-elevated); }
+        .adm-bar-title { display: flex; align-items: baseline; gap: var(--sp-12); font-size: var(--fs-base); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-primary); }
+        .adm-bar-title span { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
+        .adm-bar a { font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); text-decoration: none; }
+        .adm-bar a:hover { color: var(--text-primary); }
+        .adm-wrap { max-width: 760px; margin: 0 auto; padding: var(--sp-32) var(--sp-16) 96px; display: grid; gap: var(--sp-24); }
+        .adm-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-12); overflow: hidden; }
+        .adm-body { padding: var(--sp-24) var(--sp-32); display: grid; gap: var(--sp-16); }
+        .adm-lead { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-secondary); }
+        .adm-field { display: grid; gap: var(--sp-6); }
+        .adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-16); }
+        .adm-row > .adm-field:only-child { grid-column: 1 / -1; }
+        .adm-body .suggest-submit { justify-self: start; min-width: 140px; }
+        .adm-say { min-height: 1.4em; font-size: var(--fs-xs); margin: 0; }
+        .adm-say.good { color: var(--accent-green); }
+        .adm-say.bad { color: var(--accent-red); }
+        .adm-group + .adm-group { margin-top: var(--sp-8); }
+        .adm-group h3 { margin: 0 0 var(--sp-6); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+        .adm-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
+        .adm-item:first-of-type { border-top: 0; }
+        .adm-item-id { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; margin-right: var(--sp-10); white-space: nowrap; }
+        .adm-item-title { color: var(--text-secondary); }
+        .adm-item small { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
+        .adm-tag { font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-blue); background: rgba(88, 166, 255, 0.12); border-radius: var(--radius-3); padding: 2px 6px; margin-left: var(--sp-10); white-space: nowrap; }
+        .adm-remove { flex: 0 0 auto; font: inherit; font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); background: none; border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 4px 10px; cursor: pointer; }
+        .adm-remove:hover { color: var(--accent-red); border-color: var(--accent-red); }
+        .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+        .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
+        @media (max-width: 640px) { .adm-body { padding: var(--sp-20) var(--sp-16); } .adm-row { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-<main class="adm">
-    <h1>Admin</h1>
+<header class="adm-bar">
+    <div class="adm-bar-title">Monitoring the House Floor <span>ADMIN</span></div>
+    <a href="/__admin/signout" id="signout">Sign out</a>
+</header>
 
-    <label for="tok">Admin token</label>
-    <input id="tok" type="password" autocomplete="off" spellcheck="false">
-    <button type="button" class="quiet" id="forget">Forget the token on this device</button>
+<main class="adm-wrap">
+    <section class="adm-panel" aria-labelledby="h-now">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="calendar" id="h-now">On the schedule now</span>
+            <div class="panel-header-right"><span class="panel-source" id="now-week"></span></div>
+        </div>
+        <div class="adm-body" id="now"><p class="adm-empty">Loading…</p></div>
+    </section>
 
-    <section id="schedule">
-    <h2>Add to the schedule</h2>
-    <p>For a measure the Whip lists that the Majority Leader's schedule does not. It appears on Bills This Week within a few minutes, and goes away by itself when the week is over.</p>
+    <section class="adm-panel" aria-labelledby="h-add">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="sign" id="h-add">Add a measure</span>
+        </div>
+        <form class="adm-body" id="form" novalidate>
+            <p class="adm-lead">For a measure the Whip lists that the Majority Leader's schedule does not. It shows on Bills This Week within a few minutes, and goes away by itself when its week is over.</p>
+            <div class="adm-row">
+                <div class="adm-field">
+                    <span class="suggest-label" id="wk-l">WEEK</span>
+                    <div class="bills-sort-switcher" id="wk" role="group" aria-labelledby="wk-l"></div>
+                </div>
+                <div class="adm-field">
+                    <span class="suggest-label" id="sec-l">CONSIDERED</span>
+                    <div class="bills-sort-switcher" id="sec" role="group" aria-labelledby="sec-l">
+                        <button type="button" class="bills-sort-btn active" data-v="rule" aria-pressed="true">Rule</button>
+                        <button type="button" class="bills-sort-btn" data-v="suspension" aria-pressed="false">Suspension</button>
+                        <button type="button" class="bills-sort-btn" data-v="may" aria-pressed="false">May be considered</button>
+                    </div>
+                </div>
+            </div>
+            <div class="adm-row">
+                <div class="adm-field">
+                    <label class="suggest-label" for="bill">BILL <span class="suggest-req">*</span></label>
+                    <input class="suggest-input" id="bill" type="text" placeholder="S. 4668" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="adm-field">
+                    <label class="suggest-label" for="ttl">TITLE <span class="suggest-req">*</span></label>
+                    <input class="suggest-input" id="ttl" type="text" placeholder="Protect College Sports Act of 2026" autocomplete="off">
+                </div>
+            </div>
+            <p class="adm-say" id="say" role="status"></p>
+            <button type="submit" class="suggest-submit" id="add">ADD</button>
+            <p class="adm-note" id="demo" hidden>This is the staging site: it shows sample entries, and nothing here is saved.</p>
+        </form>
+    </section>
 
-    <label for="wk">Week</label>
-    <select id="wk"></select>
-
-    <label for="sec">Considered</label>
-    <select id="sec">
-        <option value="rule">Under a rule</option>
-        <option value="suspension">Under suspension</option>
-        <option value="may">May be considered</option>
-    </select>
-
-    <label for="bill">Bill</label>
-    <input id="bill" type="text" placeholder="S. 4668" autocomplete="off" spellcheck="false">
-
-    <label for="ttl">Title</label>
-    <input id="ttl" type="text" placeholder="Protect College Sports Act of 2026" autocomplete="off">
-
-    <button type="button" class="go" id="add">Add</button>
-    <div class="say" id="say" role="status"></div>
-
-    <h3>Added by hand</h3>
-    <ul id="list"></ul>
-    <p class="none" id="none" hidden>Nothing yet.</p>
+    <section class="adm-panel" aria-labelledby="h-hand">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-hand">Added by hand</span>
+        </div>
+        <div class="adm-body" id="hand"></div>
     </section>
 </main>
 <script src="admin.js"></script>

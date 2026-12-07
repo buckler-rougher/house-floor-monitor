@@ -7546,12 +7546,20 @@ async function loadScheduleAdditions(env) {
   return list;
 }
 // GET lists them; POST { action: 'add' | 'remove', week, section, id, title } changes the list. Admin only (a bearer token), and a stranger gets the same 404 as any other path.
+// The admin page's own token (SCHEDULE_TOKEN, held by the Pages site, which checks the owner's sign-in first) opens this route and no other; ADMIN_TOKEN opens it too, for a script.
+function scheduleAuthorized(request, env) {
+  const presented = /^Bearer\s+(.+)$/i.exec(request?.headers?.get('Authorization') || '');
+  if (!presented) return false;
+  return [env?.SCHEDULE_TOKEN, env?.ADMIN_TOKEN].some((t) => t && timingSafeEqual(presented[1], t));
+}
 async function handleScheduleAdditions(request, env) {
-  if (!adminAuthorized(request, env)) return notFound(request);
+  if (!scheduleAuthorized(request, env)) return notFound(request);
   const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
   if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
-  let list = await loadScheduleAdditions(env);
+  // Read the kept list strictly: if KV cannot be read, say so rather than treat the list as empty (a save would then replace every entry with the one being added). Auth was settled above, before any KV call.
+  let list;
+  try { const raw = await env.HLS_CACHE.get(SCHEDULE_ADDITIONS_KEY); list = raw ? JSON.parse(raw) : []; if (!Array.isArray(list)) throw new Error('not a list'); } catch { return say(503, { error: 'The saved list could not be read just now. Nothing was changed.' }); }
   if (request.method === 'GET') return say(200, { entries: list });
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const { entry, error } = cleanAddition(body, (x) => globalThis.BillId.parseBillId(x));
@@ -7562,7 +7570,7 @@ async function handleScheduleAdditions(request, env) {
   } else if (body.action === 'add') {
     list = withAddition(list, entry, new Date().toISOString().slice(0, 10));
   } else return say(400, { error: 'action must be add or remove' });
-  await env.HLS_CACHE.put(SCHEDULE_ADDITIONS_KEY, JSON.stringify(list), { expirationTtl: KV_STORAGE_TTL });
+  try { await env.HLS_CACHE.put(SCHEDULE_ADDITIONS_KEY, JSON.stringify(list), { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'The list could not be saved just now. Nothing was changed.' }); }
   _mSet(SCHEDULE_ADDITIONS_KEY, JSON.stringify(list), 30_000);
   // the bills answer is kept for up to an hour: drop it so the change shows at the next load, not the next hour
   for (const k of ['bills-weekly-v14', 'bills-weekly-quick-v14']) { _mem.delete(k); try { await env.HLS_CACHE.delete(k); } catch { /* it expires */ } }

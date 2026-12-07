@@ -73,4 +73,27 @@ await (async () => {
   assert.ok(/Authorization/.test(r.headers.get('Access-Control-Allow-Headers')));
   n++; console.log('ok  the preflight allows the Authorization header');
 })();
+
+// KV failing must never open the route, and must never wipe the list
+await (async () => {
+  const broken = { ADMIN_TOKEN: 'tok', SCHEDULE_TOKEN: 'st', HLS_CACHE: { async get() { throw new Error('KV down'); }, async put() { throw new Error('KV down'); }, async delete() { throw new Error('KV down'); } } };
+  const as = (e, token, method = 'GET', body) => worker.fetch(new Request(URL_, { method, headers: { Authorization: token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }), e, { waitUntil() {} });
+  assert.strictEqual((await as(broken, null)).status, 404);
+  assert.strictEqual((await as(broken, 'wrong')).status, 404);
+  assert.strictEqual((await as({ ...broken, HLS_CACHE: undefined }, 'wrong')).status, 404);
+  n++; console.log('ok  with KV down, a stranger still gets the 404 (the token is checked before KV is touched)');
+  assert.strictEqual((await as({}, 'tok')).status, 404, 'with neither token set the route is closed');
+  assert.strictEqual((await as({ SCHEDULE_TOKEN: 'st', HLS_CACHE: broken.HLS_CACHE }, 'tok')).status, 404, 'ADMIN_TOKEN is not accepted when only the schedule token is set');
+  n++; console.log('ok  with no token set the route is closed, and each token opens only what it is set for');
+  assert.strictEqual((await as(broken, 'st')).status, 503);
+  n++; console.log('ok  the owner with KV down is told so (503), not given an empty list');
+  const keep = new Map([['schedule-additions-v1', JSON.stringify([{ week: '2026-12-07', section: 'rule', id: 'S. 1', title: 'kept' }])]]);
+  let puts = 0;
+  const flaky = { ADMIN_TOKEN: 'tok', HLS_CACHE: { async get(k) { if (puts === 0 && flaky.failRead) throw new Error('read failed'); return keep.get(k) ?? null; }, async put(k, v) { puts++; keep.set(k, v); }, async delete() {} }, failRead: true };
+  const r = await as(flaky, 'tok', 'POST', { action: 'add', week: '2026-12-14', section: 'rule', id: 'S. 2', title: 'new' });
+  assert.strictEqual(r.status, 503);
+  assert.strictEqual(puts, 0);
+  assert.ok(keep.get('schedule-additions-v1').includes('kept'));
+  n++; console.log('ok  an add while KV cannot be read changes nothing, so the entries already kept are not wiped');
+})();
 console.log(`\n${n} passed`);
