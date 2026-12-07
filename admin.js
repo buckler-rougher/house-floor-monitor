@@ -40,7 +40,7 @@
   const sample = [{ week: weeks[0], section: 'rule', id: 'S. 4668', title: 'Protect College Sports Act of 2026' }];
   const call = async (method, body) => {
     if (STAGING) {
-      if (body && body.action === 'add') state.entries = state.entries.filter((e) => !(e.week === body.week && e.section === body.section && e.id === body.id)).concat([{ week: body.week, section: body.section, id: body.id.toUpperCase().replace(/^([A-Z.]+?)\.?\s*(\d+)$/, '$1 $2'), title: body.title }]);
+      if (body && body.action === 'add') state.entries = state.entries.filter((e) => !(e.week === body.week && e.section === body.section && e.id === body.id)).concat([{ week: body.week, section: body.section, id: body.id.toUpperCase().replace(/^([A-Z.]+?)\.?\s*(\d+)$/, '$1 $2'), title: body.title || 'Title looked up from Congress.gov' }]);
       if (body && body.action === 'remove') state.entries = state.entries.filter((e) => !(e.week === body.week && e.section === body.section && e.id === body.id));
       return state.entries;
     }
@@ -97,7 +97,7 @@
   $('form').addEventListener('submit', async (ev) => {
     ev.preventDefault(); say('');
     const bill = $('bill').value.trim(), title = $('ttl').value.trim();
-    if (!bill || !title) { say('A bill number and a title are both needed.', 'bad'); return; }
+    if (!bill) { say('A bill number is needed.', 'bad'); return; }
     const btn = $('add'); btn.disabled = true;
     try {
       state.entries = await call('POST', { action: 'add', week: state.week, section: state.section, id: bill, title });

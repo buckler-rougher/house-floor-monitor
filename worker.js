@@ -7552,6 +7552,18 @@ function scheduleAuthorized(request, env) {
   if (!presented) return false;
   return [env?.SCHEDULE_TOKEN, env?.ADMIN_TOKEN].some((t) => t && timingSafeEqual(presented[1], t));
 }
+// A bill's title from Congress.gov, for an entry added with none: { title } or { error }.
+async function lookUpBillTitle(env, id) {
+  const p = billIdToCongressType(id);
+  if (!p || !env?.CONGRESS_API_KEY) return { error: 'No title was given, and none could be looked up here.' };
+  try {
+    const r = await fetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${p.type}/${p.number}?format=json&api_key=${env.CONGRESS_API_KEY}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    if (r.status === 404) return { error: `Congress.gov has no ${id} in the ${CURRENT_CONGRESS}th Congress. Check the number, or type a title.` };
+    if (!r.ok) return { error: 'Congress.gov did not answer just now. Try again, or type a title.' };
+    const title = String(((await r.json()).bill || {}).title || '').replace(/\s+/g, ' ').trim();
+    return title ? { title: title.slice(0, 300) } : { error: 'Congress.gov has no title for that bill yet. Type one.' };
+  } catch { return { error: 'Congress.gov could not be reached. Try again, or type a title.' }; }
+}
 async function handleScheduleAdditions(request, env) {
   if (!scheduleAuthorized(request, env)) return notFound(request);
   const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -7568,6 +7580,7 @@ async function handleScheduleAdditions(request, env) {
     const e = entry || { week: String(body.week || ''), section: String(body.section || ''), id: String(body.id || '') };
     list = withoutAddition(list, e);
   } else if (body.action === 'add') {
+    if (!entry.title) { const found = await lookUpBillTitle(env, entry.id); if (found.error) return say(422, { error: found.error }); entry.title = found.title; }
     list = withAddition(list, entry, new Date().toISOString().slice(0, 10));
   } else return say(400, { error: 'action must be add or remove' });
   try { await env.HLS_CACHE.put(SCHEDULE_ADDITIONS_KEY, JSON.stringify(list), { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'The list could not be saved just now. Nothing was changed.' }); }

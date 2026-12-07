@@ -41,7 +41,7 @@ ok('an entry is checked: the bill is normalised, the week must be a Monday, a ti
   assert.deepStrictEqual(cleanAddition({ week: '2026-12-07', section: 'rule', id: 's4668', title: ' Protect  College Sports Act ' }, parse).entry, { week: '2026-12-07', section: 'rule', id: 'S. 4668', title: 'Protect College Sports Act' });
   assert.ok(cleanAddition({ week: '2026-12-08', section: 'rule', id: 'S. 1', title: 't' }, parse).error);
   assert.ok(cleanAddition({ week: '2026-12-07', section: 'rule', id: 'S. 1 and more', title: 't' }, parse).error);
-  assert.ok(cleanAddition({ week: '2026-12-07', section: 'rule', id: 'S. 1', title: '' }, parse).error);
+  assert.strictEqual(cleanAddition({ week: '2026-12-07', section: 'rule', id: 'S. 1', title: '' }, parse).entry.title, '', 'a blank title is allowed: it is looked up');
   assert.ok(cleanAddition({ week: '2026-12-07', section: 'other', id: 'S. 1', title: 't' }, parse).error);
 });
 ok('adding the same bill again replaces it, and weeks long past are dropped', () => {
@@ -72,6 +72,22 @@ await (async () => {
   r = await worker.fetch(new Request(URL_, { method: 'OPTIONS', headers: { Origin: 'https://house-floor.evanhollander.org' } }), env, { waitUntil() {} });
   assert.ok(/Authorization/.test(r.headers.get('Access-Control-Allow-Headers')));
   n++; console.log('ok  the preflight allows the Authorization header');
+})();
+
+// a blank title is looked up from the bill number
+await (async () => {
+  const realFetch = globalThis.fetch; let asked;
+  const put = (code, body) => { globalThis.fetch = async (u) => { asked = String(u); return new Response(JSON.stringify(body), { status: code }); }; };
+  const add = (e, id) => worker.fetch(new Request(URL_, { method: 'POST', headers: { Authorization: 'Bearer tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'add', week: '2026-12-07', section: 'rule', id }) }), e, { waitUntil() {} });
+  const e2 = { ADMIN_TOKEN: 'tok', CONGRESS_API_KEY: 'key', HLS_CACHE: { async get() { return null; }, async put() {}, async delete() {} } };
+  put(200, { bill: { title: 'Protect College Sports Act of 2026' } });
+  let r = await add(e2, 's4668'); assert.strictEqual(r.status, 200);
+  assert.strictEqual((await r.json()).entries[0].title, 'Protect College Sports Act of 2026');
+  assert.ok(/\/bill\/119\/s\/4668\?/.test(asked), asked);
+  n++; console.log('ok  a blank title is looked up from Congress.gov by the bill number');
+  put(404, {}); r = await add(e2, 'H.R. 9999'); assert.strictEqual(r.status, 422); assert.ok(/no H\.R\. 9999/.test((await r.json()).error));
+  n++; console.log('ok  a bill Congress.gov does not have is refused with a reason, and nothing is saved');
+  globalThis.fetch = realFetch;
 })();
 
 // KV failing must never open the route, and must never wipe the list
