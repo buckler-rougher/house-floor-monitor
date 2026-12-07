@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add to the schedule | Monitoring the Floor</title>
+    <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="/styles.house.css?v=20261208k">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -19,7 +19,8 @@
         .adm .say { min-height: 20px; margin-top: 14px; font-size: 14px; }
         .adm .say.bad { color: var(--accent-red); }
         .adm .say.good { color: var(--accent-green); }
-        .adm h2 { font-size: 15px; font-weight: 600; margin: 36px 0 10px; }
+        .adm h2 { font-size: 17px; font-weight: 600; margin: 36px 0 10px; }
+        .adm h3 { font-size: 15px; font-weight: 600; margin: 32px 0 10px; }
         .adm ul { list-style: none; margin: 0; padding: 0; }
         .adm li { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border-color); font-size: 14px; }
         .adm li small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
@@ -28,11 +29,15 @@
 </head>
 <body>
 <main class="adm">
-    <h1>Add to the schedule</h1>
-    <p>For a measure the Whip lists that the Majority Leader's schedule does not. It appears on Bills This Week within a few minutes, and goes away by itself when the week is over.</p>
+    <h1>Admin</h1>
 
     <label for="tok">Admin token</label>
     <input id="tok" type="password" autocomplete="off" spellcheck="false">
+    <button type="button" class="quiet" id="forget">Forget the token on this device</button>
+
+    <section id="schedule">
+    <h2>Add to the schedule</h2>
+    <p>For a measure the Whip lists that the Majority Leader's schedule does not. It appears on Bills This Week within a few minutes, and goes away by itself when the week is over.</p>
 
     <label for="wk">Week</label>
     <select id="wk"></select>
@@ -53,11 +58,11 @@
     <button type="button" class="go" id="add">Add</button>
     <div class="say" id="say" role="status"></div>
 
-    <h2>Added by hand</h2>
+    <h3>Added by hand</h3>
     <ul id="list"></ul>
     <p class="none" id="none" hidden>Nothing yet.</p>
-    <button type="button" class="quiet" id="forget">Forget the token on this device</button>
+    </section>
 </main>
-<script src="admin-schedule.js"></script>
+<script src="admin.js"></script>
 </body>
 </html>

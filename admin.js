@@ -1,4 +1,4 @@
-// The admin page for measures added to the weekly schedule by hand (admin-schedule.html). It talks to the Worker's /api/admin/schedule-additions with a bearer token, kept in this browser only.
+// The admin page: for now, measures added to the weekly schedule by hand (admin.html). It talks to the Worker's /api/admin/schedule-additions with a bearer token, kept in this browser only.
 (function () {
   'use strict';
   const API = 'https://api.evanhollander.org/house-floor/api/admin/schedule-additions';
