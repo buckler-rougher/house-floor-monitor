@@ -1,5 +1,5 @@
 // The admin page. Today it has one job: measures added by hand to the weekly schedule. Signing in is the server's business (functions/_admin-gate.js: nothing reaches this script until the owner has signed in at
-// auth.evanhollander.org), and saving goes to /admin/api/schedule on this same site, so the page holds no credential. On the staging sites it runs against sample entries kept in memory, so the design can be
+// auth.evanhollander.org), and saving goes to /admin/api/schedule on this same site, so the page holds no credential. (The site's server side calls the Worker with the Pages secret SCHEDULE_TOKEN, read at deploy time: set it, then redeploy.) On the staging sites it runs against sample entries kept in memory, so the design can be
 // checked without touching the live list.
 (function () {
   'use strict';
