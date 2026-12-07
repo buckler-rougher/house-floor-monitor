@@ -8,6 +8,8 @@
 import { beginSignIn, finishSignIn, validSession, readCookie, clearCookie, gateHeaders, text } from './_staging-gate.js';
 
 export const ADMIN_HOST = 'house-floor.evanhollander.org';
+export const ADMIN_STAGING_HOST = 'house-floor-staging.evanhollander.org';   // the same page, against sample data: its save route is never reached, so staging cannot change the live list
+export const adminHostOk = (h) => h === ADMIN_HOST || h === ADMIN_STAGING_HOST;
 export const ADMIN_FLOW = {
   clientId: 'house-admin', callbackPath: '/__admin/callback', sessionCookie: 'admin_session', flowCookie: 'admin_auth_flow', label: 'admin-session-v1',
   subjectEnv: 'ADMIN_SUBJECT', secretOf: (env) => env.ADMIN_SESSION_SECRET || env.STAGING_SESSION_SECRET, refusedSubject: 'That account is not an admin here.',
@@ -50,6 +52,7 @@ export async function adminGate({ request, env }, url, fetchImpl = fetch) {
     return text('Admin needs a sign-in.', 401);
   }
 
+  if (isApi && url.hostname !== ADMIN_HOST) return json({ error: 'Saving is not on staging.' }, 404);
   if (url.pathname === '/admin/api/schedule' && (request.method === 'GET' || request.method === 'POST')) {
     const token = env.SCHEDULE_TOKEN;
     if (!token) return json({ error: 'Saving is not set up: the site has no SCHEDULE_TOKEN.' }, 503);

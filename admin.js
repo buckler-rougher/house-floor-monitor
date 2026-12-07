@@ -26,7 +26,8 @@
   // the segmented pickers: the site's own control (one option is always on)
   const pick = (group, value, attr) => group.querySelectorAll('.bills-sort-btn').forEach((b) => { const on = b.dataset[attr] === value; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
   weeks.forEach((w, i) => {
-    const b = el('button', 'bills-sort-btn' + (i ? '' : ' active'), (i ? 'Next week, ' : 'This week, ') + nice(w));
+    const b = el('button', 'bills-sort-btn' + (i ? '' : ' active'), nice(w));
+    b.title = (i ? 'Next week, the week of ' : 'This week, the week of ') + nice(w);
     b.type = 'button'; b.dataset.w = w; b.setAttribute('aria-pressed', String(!i));
     $('wk').appendChild(b);
   });
@@ -106,7 +107,7 @@
     } catch (err) { say(err.message, 'bad'); } finally { btn.disabled = false; }
   });
 
-  if (STAGING) { state.entries = sample.slice(); $('demo').hidden = false; $('signout').hidden = true; }
+  if (STAGING) { state.entries = sample.slice(); $('demo').hidden = false; }
   (async () => {
     try { if (!STAGING) state.entries = await call('GET'); } catch (err) { say(err.message, 'bad'); }
     drawHand(); loadNow();

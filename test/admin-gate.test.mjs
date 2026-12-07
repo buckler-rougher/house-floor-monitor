@@ -1,6 +1,6 @@
 // test: /admin is behind the issuer at auth.evanhollander.org. A mock issuer and a mock Worker stand in; nothing here touches the network.
 import assert from 'node:assert';
-import { adminGate, isAdminPath, ADMIN_FLOW, ADMIN_HOST } from '../functions/_admin-gate.js';
+import { adminGate, isAdminPath, ADMIN_FLOW, ADMIN_HOST, ADMIN_STAGING_HOST } from '../functions/_admin-gate.js';
 import { issueSession, validSession, readCookie } from '../functions/_staging-gate.js';
 import { onRequest } from '../functions/_middleware.js';
 
@@ -116,6 +116,17 @@ await ok('the middleware: /admin is a 404 on the Senate host, and behind the sig
   const run = (host, path) => onRequest({ request: new Request(`https://${host}${path}`, { headers: html }), env: ENV, next: async () => new Response('page') });
   assert.strictEqual((await run('senate-floor.evanhollander.org', '/admin')).status, 404);
   assert.strictEqual((await run(ADMIN_HOST, '/admin')).status, 401);
+});
+
+await ok('on staging the page asks for the admin sign-in too, but saving is never reached (404), so staging cannot change the live list', async () => {
+  const cookie = await session();
+  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/schedule', { method: 'POST', headers: { cookie }, body: '{}' });
+  const res = await adminGate({ request: r, env: ENV }, new URL(r.url), async () => { throw new Error('must not reach the Worker'); });
+  assert.strictEqual(res.status, 404);
+  const page = new Request('https://' + ADMIN_STAGING_HOST + '/admin', { headers: html });
+  assert.strictEqual((await adminGate({ request: page, env: ENV }, new URL(page.url))).status, 401);
+  const run = (host, path) => onRequest({ request: new Request(`https://${host}${path}`, { headers: html }), env: ENV, next: async () => new Response('page') });
+  assert.strictEqual((await run('senate-floor-staging.evanhollander.org', '/admin')).status, 404);
 });
 
 console.log(`\n${n} passed`);

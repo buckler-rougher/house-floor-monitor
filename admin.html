@@ -9,20 +9,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
-        body { display: block; min-height: 100vh; }
-        .adm-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-16) var(--sp-24); border-bottom: 1px solid var(--border-color); background: var(--bg-elevated); }
-        .adm-bar-title { display: flex; align-items: baseline; gap: var(--sp-12); font-size: var(--fs-base); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-primary); }
-        .adm-bar-title span { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
-        .adm-bar a { font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); text-decoration: none; }
-        .adm-bar a:hover { color: var(--text-primary); }
-        .adm-wrap { max-width: 760px; margin: 0 auto; padding: var(--sp-32) var(--sp-16) 96px; display: grid; gap: var(--sp-24); }
+        .rules-page-header a.adm-out { margin-left: auto; font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 500; letter-spacing: normal; }
+        .adm-wrap { width: 100%; max-width: 760px; margin: 0 auto; padding: 88px var(--sp-16) 96px; box-sizing: border-box; display: grid; gap: var(--sp-24); }
         .adm-panel { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-12); overflow: hidden; }
         .adm-body { padding: var(--sp-24) var(--sp-32); display: grid; gap: var(--sp-16); }
         .adm-lead { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-secondary); }
         .adm-field { display: grid; gap: var(--sp-6); }
         .adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-16); }
         .adm-row > .adm-field:only-child { grid-column: 1 / -1; }
-        .adm-body .suggest-submit { justify-self: start; min-width: 140px; }
+        .adm-add { justify-self: start; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 8px 20px; cursor: pointer; }
+        .adm-add:hover:not(:disabled) { border-color: var(--text-muted); }
+        .adm-add:disabled { opacity: 0.5; cursor: default; }
         .adm-say { min-height: 1.4em; font-size: var(--fs-xs); margin: 0; }
         .adm-say.good { color: var(--accent-green); }
         .adm-say.bad { color: var(--accent-red); }
@@ -42,9 +39,10 @@
     </style>
 </head>
 <body>
-<header class="adm-bar">
-    <div class="adm-bar-title">Monitoring the House Floor <span>ADMIN</span></div>
-    <a href="/__admin/signout" id="signout">Sign out</a>
+<header class="rules-page-header">
+    <a class="site-header-home" href="/" aria-label="Back to Monitoring the House Floor"><svg class="site-header-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg><span class="site-header-wordmark">MONITORING THE HOUSE FLOOR</span></a>
+    <span class="site-header-logo" aria-hidden="true"><img alt="" draggable="false" src="house-logo.svg"></span>
+    <a class="adm-out" href="/__admin/signout">Sign out</a>
 </header>
 
 <main class="adm-wrap">
@@ -70,9 +68,9 @@
                 <div class="adm-field">
                     <span class="suggest-label" id="sec-l">CONSIDERED</span>
                     <div class="bills-sort-switcher" id="sec" role="group" aria-labelledby="sec-l">
-                        <button type="button" class="bills-sort-btn active" data-v="rule" aria-pressed="true">Rule</button>
-                        <button type="button" class="bills-sort-btn" data-v="suspension" aria-pressed="false">Suspension</button>
-                        <button type="button" class="bills-sort-btn" data-v="may" aria-pressed="false">May be considered</button>
+                        <button type="button" class="bills-sort-btn active" data-v="rule" aria-pressed="true" title="Considered pursuant to a rule">Rule</button>
+                        <button type="button" class="bills-sort-btn" data-v="suspension" aria-pressed="false" title="Considered under suspension of the rules">Suspension</button>
+                        <button type="button" class="bills-sort-btn" data-v="may" aria-pressed="false" title="May be considered">Other</button>
                     </div>
                 </div>
             </div>
@@ -87,7 +85,7 @@
                 </div>
             </div>
             <p class="adm-say" id="say" role="status"></p>
-            <button type="submit" class="suggest-submit" id="add">ADD</button>
+            <button type="submit" class="adm-add" id="add">Add</button>
             <p class="adm-note" id="demo" hidden>This is the staging site: it shows sample entries, and nothing here is saved.</p>
         </form>
     </section>

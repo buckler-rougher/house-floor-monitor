@@ -13,13 +13,13 @@
 const isStagingHost = (hostname) => /^(?:house|senate)-floor-staging\.evanhollander\.org$/.test(hostname);
 
 import { stagingGate } from './_staging-gate.js';   // the staging sites' sign-in (auth.evanhollander.org); see that file
-import { adminGate, isAdminPath, ADMIN_HOST } from './_admin-gate.js';   // /admin, behind the same issuer; see that file
+import { adminGate, isAdminPath, adminHostOk } from './_admin-gate.js';   // /admin, behind the same issuer; see that file
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  // /admin is the House site's alone, on its real address: its own sign-in there (the staging sites are already behind theirs, and show the page against sample data), and a 404 on any other host.
+  // /admin is the House site's alone: its real address, and its staging twin (the Senate hosts get a 404). Each is behind the owner's sign-in; staging's comes after the staging gate, below.
+  if (isAdminPath(url.pathname) && !adminHostOk(url.hostname)) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (isAdminPath(url.pathname) && !isStagingHost(url.hostname)) {
-    if (url.hostname !== ADMIN_HOST) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const gated = await adminGate(context, url);
     if (gated) return gated;
     const res = await handle(context);
@@ -33,6 +33,7 @@ export async function onRequest(context) {
   if (url.pathname === '/sitemap.xml') return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex, nofollow' } });
   const gated = await stagingGate(context, url);   // a Response (a redirect to the issuer, or a refusal) until the visitor is signed in; null once they are
   if (gated) return gated;
+  if (isAdminPath(url.pathname)) { const admin = await adminGate(context, url); if (admin) return admin; }   // the admin page, on staging, asks for the owner's sign-in too
   const res = await handle(context);
   const out = new Response(res.body, res);          // a copy whose headers can be set
   out.headers.set('x-robots-tag', 'noindex, nofollow');
