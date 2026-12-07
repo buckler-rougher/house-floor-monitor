@@ -3593,6 +3593,8 @@ function riceIndexColor(rice) {
 let billsSortMode = 'status';
 // When true, the three bill lists show only bills in trackedBillIds
 let billsTrackedFilterOn = false;
+let billsCommitteeKey = null;      // the committee filter of Bills This Week: null = every bill, else a Committees.committeeKey (lib/committee-filter.js)
+let billsCommitteeOpen = false;    // whether its drawer, under the sort row, is open
 
 const BILL_STATUS_SORT_ORDER = { scheduled: 0, 'roll-call': 1, passed: 2, failed: 2, disposed: 2, postponed: 2 };
 
@@ -4519,6 +4521,7 @@ function updateAmendmentVotes(items) {
 
 // An empty column of Bills This Week (lib/empty-state.js). It says where the week's bills are when the other column has them, so "No bills subject to a rule" is never left unexplained.
 function emptyBillsColumn(kind, otherCount) {
+    if (billsCommitteeKey) return EmptyState.filtered({ shape: 'doc', noun: 'bills', term: billsCommitteeLabel(), cls: 'bills-committee-clear', label: 'Show all bills' });   // its click clears the committee filter
     if (billsTrackedFilterOn) return EmptyState.filtered({ shape: 'doc', noun: 'bills', term: 'TRACKED', cls: 'bills-tracked-filter-btn', label: 'Show all bills' });   // its click is the tracked filter's own toggle
     const none = kind === 'rule' ? 'No bills subject to a rule' : 'No bills under suspension';
     const where = kind === 'rule' ? 'under suspension' : 'subject to a rule';
@@ -4565,9 +4568,10 @@ function updateBillsDisplay() {
         return;
     }
 
-    const filterTracked = arr => billsTrackedFilterOn ? arr.filter(b => isBillTracked(b.id)) : arr;
-    const sortedRule = sortBillsForDisplay(filterTracked(billsData.ruleBills));
-    const sortedSuspension = sortBillsForDisplay(filterTracked(billsData.suspensionBills));
+    // the filters on the sort row: tracked only, and one committee
+    const filterBills = arr => { const out = billsTrackedFilterOn ? arr.filter(b => isBillTracked(b.id)) : arr; return billsCommitteeKey ? out.filter(b => CommitteeFilter.matches(b, billsCommitteeKey)) : out; };
+    const sortedRule = sortBillsForDisplay(filterBills(billsData.ruleBills));
+    const sortedSuspension = sortBillsForDisplay(filterBills(billsData.suspensionBills));
 
     if (sortedRule.length > 0) {
         setIfChanged(elements.ruleBillsList, sortedRule.map(bill => createBillCard(bill, 'rule')).join(''));
@@ -4687,7 +4691,7 @@ function updateBillsDisplay() {
     const mayBeConsideredSection = document.getElementById('may-be-considered-section');
     const shownHresNorms = new Set([...specialRulesMap.values()].map(r => normalizeBillIdForRules(r.hres)));
     const sortedMaybe = sortBillsForDisplay(
-        filterTracked((billsData.mayBeConsideredBills || []).filter(b => !shownHresNorms.has(normalizeBillIdForRules(b.id))))
+        filterBills((billsData.mayBeConsideredBills || []).filter(b => !shownHresNorms.has(normalizeBillIdForRules(b.id))))
     );
     if (mayBeConsideredList) {
         if (sortedMaybe.length > 0) {
@@ -4702,7 +4706,7 @@ function updateBillsDisplay() {
     // ALSO ON THE FLOOR: taken up on the floor but not on the schedule. Own group below, never mixed into the scheduled ones.
     const alsoList = document.getElementById('also-on-floor-list');
     const alsoSection = document.getElementById('also-on-floor-section');
-    const sortedAlso = sortBillsForDisplay(filterTracked(billsData.alsoOnFloorBills || []));
+    const sortedAlso = sortBillsForDisplay(filterBills(billsData.alsoOnFloorBills || []));
     if (alsoList) {
         if (sortedAlso.length > 0) {
             setIfChanged(alsoList, sortedAlso.map(bill => createBillCard(bill, 'also')).join(''));
@@ -4712,6 +4716,8 @@ function updateBillsDisplay() {
             if (alsoSection) alsoSection.style.display = 'none';
         }
     }
+
+    paintBillsCommitteeDrawer();
 
     // Auto-open a ?bill=<slug> deep link once its bill has loaded.
     maybeOpenDeepLinkedBill();
@@ -4723,6 +4729,37 @@ function updateBillsDisplay() {
 
     // The series may have drawn before these bills arrived: give it its debate lines now.
     decorateDebateLines();
+}
+
+// The committee filter's name for its chip and its empty state: the committee as the chips write it.
+function billsCommitteeLabel() {
+    const o = CommitteeFilter.options(BILL_GROUPS.flatMap((g) => billsData[g] || [])).find((x) => x.key === billsCommitteeKey);
+    return o ? Committees.committeeMark(o.committee).name : billsCommitteeKey;
+}
+
+// The drawer under the sort row: one chip per committee the week's bills are in, with how many bills it has; the chip chosen is on, and choosing it again goes back to every bill. A bill whose
+// committees have not arrived yet (they come from Congress.gov after the schedule does) is counted in a note so the chips are not mistaken for the whole week.
+function paintBillsCommitteeDrawer() {
+    const body = document.getElementById('bills-committee-body');
+    const drawer = document.getElementById('bills-committee-drawer');
+    const btn = document.getElementById('bills-committee-btn');
+    if (!body || !drawer || !btn || !globalThis.CommitteeFilter) return;
+    const all = BILL_GROUPS.flatMap((g) => billsData[g] || []);
+    const opts = CommitteeFilter.options(all);
+    const missing = CommitteeFilter.without(all);
+    const chips = opts.map((o) => `<button type="button" class="bills-committee-opt${o.key === billsCommitteeKey ? ' is-on' : ''}" data-committee="${escapeHtml(o.key)}" aria-pressed="${o.key === billsCommitteeKey}">${Committees.committeeChipHtml(o.committee, `<span class="bills-committee-count">${o.count}</span>`)}</button>`).join('');
+    const note = !opts.length
+        ? '<p class="bills-committee-note">No committees are listed for this week\u2019s bills yet.</p>'
+        : missing ? `<p class="bills-committee-note">${missing} ${missing === 1 ? 'bill has' : 'bills have'} no committee listed yet.</p>` : '';
+    setIfChanged(body, `<div class="bills-committee-opts">${chips}</div>${note}`);
+    drawer.classList.toggle('is-open', billsCommitteeOpen);
+    drawer.setAttribute('aria-hidden', String(!billsCommitteeOpen));
+    drawer.inert = !billsCommitteeOpen;
+    btn.setAttribute('aria-expanded', String(billsCommitteeOpen));
+    btn.classList.toggle('active', !!billsCommitteeKey);
+    const badge = document.getElementById('bills-committee-badge');
+    const on = billsCommitteeKey && opts.find((o) => o.key === billsCommitteeKey);
+    if (badge) { badge.hidden = !billsCommitteeKey; badge.textContent = on ? Committees.committeeMark(on.committee).abbr : (billsCommitteeKey ? '?' : ''); }
 }
 
 function createBillCard(bill, procedure) {
@@ -10250,6 +10287,10 @@ function init() {
         billsSection.addEventListener('click', e => {
             const alertsBtn = e.target.closest('#bills-alerts-btn');
             if (alertsBtn) { toggleNotificationsEnabled(); return; }
+            if (e.target.closest('#bills-committee-btn')) { billsCommitteeOpen = !billsCommitteeOpen; paintBillsCommitteeDrawer(); return; }   // before the sort buttons: it is drawn like one, and is not one
+            const committeeOpt = e.target.closest('.bills-committee-opt');
+            if (committeeOpt) { const k = committeeOpt.dataset.committee; billsCommitteeKey = billsCommitteeKey === k ? null : k; animateBillsReorder(updateBillsDisplay); return; }
+            if (e.target.closest('.bills-committee-clear')) { billsCommitteeKey = null; animateBillsReorder(updateBillsDisplay); return; }
             const trackFilterBtn = e.target.closest('.bills-tracked-filter-btn');
             if (trackFilterBtn) { billsTrackedFilterOn = !billsTrackedFilterOn; animateBillsReorder(updateBillsDisplay); return; }
             const sortBtn = e.target.closest('.bills-sort-btn');

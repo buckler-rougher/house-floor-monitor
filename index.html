@@ -1574,6 +1574,10 @@
                         <button class="bills-sort-btn active" data-sort="status">BY STATUS</button>
                         <button class="bills-sort-btn" data-sort="listed">LISTED ORDER</button>
                     </div>
+                    <button type="button" class="bills-sort-btn bills-committee-btn" id="bills-committee-btn" aria-expanded="false" aria-controls="bills-committee-drawer" data-tooltip="Show only the bills in one committee">
+                        COMMITTEE<span class="bills-committee-badge" id="bills-committee-badge" hidden></span>
+                        <svg class="bills-committee-chevron" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
                     <button class="bills-sort-btn bills-tracked-filter-btn" id="bills-tracked-filter-btn" data-tooltip="Show only tracked bills">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.73" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         TRACKED
@@ -1582,6 +1586,12 @@
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.73" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         ALERTS
                     </button>
+                </div>
+                <!-- The committee filter's drawer: opens under the sort row and pushes the bills down (app.js paintBillsCommitteeDrawer) -->
+                <div class="bills-committee-drawer" id="bills-committee-drawer" aria-hidden="true" inert>
+                    <div class="bills-committee-drawer-inner">
+                        <div class="bills-committee-body" id="bills-committee-body"></div>
+                    </div>
                 </div>
                 <div class="bills-columns">
                     <!-- col 1: SPECIAL RULE(S) + UNDER RULE + MAY BE CONSIDERED -->
@@ -2046,6 +2056,7 @@
     <script defer src="lib/party-balance.js?v=20261121v"></script>
     <script defer src="lib/leadership.js?v=20261125d1"></script>
     <script defer src="lib/committees.js?v=20261017b"></script>
+    <script defer src="lib/committee-filter.js?v=20261209a"></script>
     <script defer src="lib/bill-sections.js?v=20261125d1"></script>
     <script defer src="lib/remote-bill.js?v=20261108e"></script>
     <script defer src="lib/special-rule-model.js?v=20261112i"></script>
@@ -2077,9 +2088,9 @@
     <script defer src="lib/suggest-box.js?v=20261108a"></script>
     <script defer src="lib/header-buttons.js?v=20261124a"></script>
     <script defer src="lib/member-stats-core.js?v=20261126a1"></script>
-    <script defer src="lib/crec-index.js?v=20261208k"></script>
-    <script defer src="lib/bill-record.js?v=20261208k"></script>
-    <script defer src="lib/members.js?v=20261208k"></script>
+    <script defer src="lib/crec-index.js?v=20261208l"></script>
+    <script defer src="lib/bill-record.js?v=20261208l"></script>
+    <script defer src="lib/members.js?v=20261208l"></script>
     <script defer src="lib/floor-feed.js?v=20261123s"></script>
     <script src="lib/replay-lazy.js?v=20261121d"></script>
     <script defer src="lib/speaker-meter.js?v=20261002a"></script>
