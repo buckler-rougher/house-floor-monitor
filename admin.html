@@ -15,6 +15,7 @@
         .adm-body { padding: var(--sp-24) var(--sp-32); display: grid; gap: var(--sp-16); }
         .adm-lead { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-secondary); }
         .adm-field { display: grid; gap: var(--sp-6); }
+        .adm-field .bills-sort-switcher { justify-self: start; width: fit-content; }   /* the bar fits its buttons instead of stretching across the row */
         .adm-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-16); }
         .adm-row > .adm-field:only-child { grid-column: 1 / -1; }
         .adm-add { justify-self: start; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 8px 20px; cursor: pointer; }
