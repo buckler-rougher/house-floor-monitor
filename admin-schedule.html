@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add to the schedule | Monitoring the Floor</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="/styles.house.css?v=20261208k">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <style>
+        .adm { max-width: 560px; margin: 0 auto; padding: 40px 20px 64px; color: var(--text-primary); }
+        .adm h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+        .adm p { font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin: 0 0 24px; }
+        .adm label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text-muted); margin: 16px 0 6px; }
+        .adm input, .adm select { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 15px; color: var(--text-primary); background: transparent; border: 1px solid var(--border-color); border-radius: 6px; }
+        .adm button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); cursor: pointer; }
+        .adm button.go { margin-top: 20px; }
+        .adm button.quiet { font-weight: 500; color: var(--text-muted); padding: 4px 10px; }
+        .adm .say { min-height: 20px; margin-top: 14px; font-size: 14px; }
+        .adm .say.bad { color: var(--accent-red); }
+        .adm .say.good { color: var(--accent-green); }
+        .adm h2 { font-size: 15px; font-weight: 600; margin: 36px 0 10px; }
+        .adm ul { list-style: none; margin: 0; padding: 0; }
+        .adm li { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border-color); font-size: 14px; }
+        .adm li small { display: block; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+        .adm .none { color: var(--text-muted); font-size: 14px; }
+    </style>
+</head>
+<body>
+<main class="adm">
+    <h1>Add to the schedule</h1>
+    <p>For a measure the Whip lists that the Majority Leader's schedule does not. It appears on Bills This Week within a few minutes, and goes away by itself when the week is over.</p>
+
+    <label for="tok">Admin token</label>
+    <input id="tok" type="password" autocomplete="off" spellcheck="false">
+
+    <label for="wk">Week</label>
+    <select id="wk"></select>
+
+    <label for="sec">Considered</label>
+    <select id="sec">
+        <option value="rule">Under a rule</option>
+        <option value="suspension">Under suspension</option>
+        <option value="may">May be considered</option>
+    </select>
+
+    <label for="bill">Bill</label>
+    <input id="bill" type="text" placeholder="S. 4668" autocomplete="off" spellcheck="false">
+
+    <label for="ttl">Title</label>
+    <input id="ttl" type="text" placeholder="Protect College Sports Act of 2026" autocomplete="off">
+
+    <button type="button" class="go" id="add">Add</button>
+    <div class="say" id="say" role="status"></div>
+
+    <h2>Added by hand</h2>
+    <ul id="list"></ul>
+    <p class="none" id="none" hidden>Nothing yet.</p>
+    <button type="button" class="quiet" id="forget">Forget the token on this device</button>
+</main>
+<script src="admin-schedule.js"></script>
+</body>
+</html>
