@@ -36,12 +36,19 @@
         .adm-remove:hover { color: var(--accent-red); border-color: var(--accent-red); }
         .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
-        .adm-ap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
+        .adm-ap { padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
         .adm-ap:first-of-type { border-top: 0; }
-        .adm-ap-name { display: block; font-weight: 500; }
+        .adm-ap-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); }
         .adm-ap small { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
-        .adm-ap .bills-sort-switcher { flex: 0 0 auto; }
-        @media (max-width: 640px) { .adm-ap { flex-wrap: wrap; } .adm-body { padding: var(--sp-20) var(--sp-16); } .adm-row { grid-template-columns: 1fr; } }
+        .adm-ap .bills-sort-switcher { flex: 0 0 auto; margin-left: auto; }
+        .adm-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.28s ease, opacity 0.28s ease; }
+        .adm-fold:not(.open) { visibility: hidden; transition: grid-template-rows 0.28s ease, opacity 0.28s ease, visibility 0s linear 0.28s; }
+        .adm-fold.open { grid-template-rows: 1fr; opacity: 1; }
+        .adm-fold-in { min-height: 0; overflow: hidden; display: flex; align-items: center; gap: var(--sp-10); flex-wrap: wrap; }
+        .adm-fold.open .adm-fold-in { padding-top: var(--sp-10); }
+        .adm-fold-in .suggest-input { flex: 0 1 180px; min-width: 0; }
+        @media (prefers-reduced-motion: reduce) { .adm-fold { transition: none; } }
+        @media (max-width: 640px) { .adm-ap-top { flex-wrap: wrap; } .adm-body { padding: var(--sp-20) var(--sp-16); } .adm-row { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -102,7 +109,7 @@
             <div class="panel-header-right"><span class="panel-source" id="ap-fy"></span></div>
         </div>
         <div class="adm-body">
-            <p class="adm-lead">The panel reads each bill's stage from Congress.gov. If it is late or wrong, set the stage here and the panel shows it, marked "Set by hand", until you choose Auto again. It shows on both sites within a few minutes.</p>
+            <p class="adm-lead">The panel reads each bill's stage from Congress.gov. If it is late or wrong, set the stage here and the panel shows it, marked "Set by hand", until you choose Auto again. Bill attaches a different House bill to a subcommittee, for when the board found the wrong one or none. It shows on both sites within a few minutes.</p>
             <div id="ap"><p class="adm-empty">Loading…</p></div>
             <p class="adm-say" id="ap-say" role="status"></p>
         </div>
