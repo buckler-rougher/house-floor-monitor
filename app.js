@@ -6815,7 +6815,7 @@ function renderCommitteeMeetings() {
                 <span class="committee-room">${escapeHtml(e.location)}</span>
             </span>
             <span class="committee-what">
-                <span class="committee-title">${escapeHtml(e.title.replace(/^[\s:\u2022]+/, ""))}</span>
+                <span class="committee-title">${escapeHtml(e.title.replace(/^[\s:\u2022]+/, ""))}${(e.status || []).map((t) => `<span class="committee-status">${escapeHtml(t)}</span>`).join("")}</span>
                 <span class="committee-name">${committeeChipsHtml(e.committee)}</span>
             </span>
             <span class="bill-chevron gi gi-chev-right" aria-hidden="true"></span>
@@ -6854,7 +6854,7 @@ function committeeModalBodyHtml(ev, x) {
     const dd = ev.date || (_committee && _committee.date);   // an upcoming meeting carries its own date
     const day = dd ? globalThis.BoardUtil.fmtIsoLong(`${dd.slice(6)}-${dd.slice(0, 2)}-${dd.slice(3, 5)}`) : '';
     const head = `
-        <h2 class="cm-title" id="cm-title">${escapeHtml(committeeHeading(ev, x))}</h2>
+        <h2 class="cm-title" id="cm-title">${escapeHtml(committeeHeading(ev, x))}${(ev.status || []).map((t) => `<span class="committee-status">${escapeHtml(t)}</span>`).join("")}</h2>
         <div class="cm-meta">${committeeParts(ev.committee).sub ? `<span class="cm-meta-sub">${escapeHtml(committeeParts(ev.committee).sub)}</span>` : ''}<span>${escapeHtml(day)}</span><span class="cm-meta-time">${escapeHtml(ev.time)}</span><span class="cm-meta-room">${escapeHtml(ev.location)}</span></div>`;
     if (!x || x === 'loading') {
         const bar = (w, h) => `<i class="bsk" style="width:${w};height:${h}"></i>`;

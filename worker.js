@@ -4676,7 +4676,7 @@ async function handleCommitteeMeetings(request, env) {
   if (!m || !boardDateOk(date)) return fail(400, 'date must be MM/DD/YYYY, 2019 or later');
   const isToday = `${m[3]}${m[1]}${m[2]}` === getTodayDateET();
   // the one day asked for: a day with nothing on is an empty list, never another day's meetings
-  return kvCache(edgeEnv(env), `committee-meetings-v1-${date}`, isToday ? 300 : 3600, async () => {
+  return kvCache(edgeEnv(env), `committee-meetings-v2-${date}`, isToday ? 300 : 3600, async () => {
     try {
       const html = await fetchSource(`https://docs.house.gov/Committee/Calendar/ByDay.aspx?DayID=${date.replace(/\//g, '')}`, 'committee calendar');
       const parsed = globalThis.CommitteeMeetings.parseDay(html);

@@ -18,7 +18,7 @@ ok('each row is a meeting: title, committee, time, room, and the Clerk\'s link t
   assert.deepStrictEqual(r.events[0], {
     id: '119566',
     title: 'H.R. 4464, the Preventive Health Savings Act; H.R. 6470, the Increasing Baseline Updates Act',
-    committee: 'Committee on the Budget', time: '9:30 AM', location: '210 CHOB',
+    status: [], committee: 'Committee on the Budget', time: '9:30 AM', location: '210 CHOB',
     url: 'https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=119566',
   });
   assert.strictEqual(r.events[1].title, '"Increasing Demand and Opportunities for Homegrown Products Here and Abroad"');
@@ -75,6 +75,21 @@ ok('a hearing with witnesses and nothing else lists no sections; a page that is 
   assert.deepStrictEqual(CM.parseEvent(read('committee-event-small.html')).sections, []);
   assert.strictEqual(CM.parseEvent('<html>Service unavailable</html>'), null);
   assert.strictEqual(CM.parseEvent(''), null);
+});
+
+ok('a status beside a title (Rescheduled) is its own field, and a row with one never runs on into the next row', () => {
+  const row = (id, title, status, committee, time, room) => `<tr>
+    <td><a href="ByEvent.aspx?EventID=${id}" title="${title}">${title}</a>${status ? ` <span class='muted'>(${status})</span>` : ''}
+    <br /><span class="text-tiny" title="${committee}">${committee}</span></td><td><span class="text-small">${time}</span></td><td><span class="text-small">${room}</span></td></tr>`;
+  const html = `<table id="MainContent_GridViewMeetings">${row(1, 'Foreign CI Threats (CLOSED)', 'Rescheduled', 'Permanent Select Committee on Intelligence', '2:00 PM', '----- CAPITOL')}${row(2, 'Drone Threats', '', 'Subcommittee on Transportation and Maritime Security (Committee on Homeland Security)', '2:00 PM', '310 CHOB')}</table>`;
+  const d = CM.parseDay(html);
+  assert.strictEqual(d.events.length, 2);
+  assert.deepStrictEqual(d.events.map((e) => e.id), ['1', '2']);
+  assert.strictEqual(d.events[0].title, 'Foreign CI Threats (CLOSED)');
+  assert.deepStrictEqual(d.events[0].status, ['Rescheduled']);
+  assert.strictEqual(d.events[0].committee, 'Permanent Select Committee on Intelligence');
+  assert.deepStrictEqual(d.events[1].status, []);
+  assert.strictEqual(d.events[1].location, '310 CHOB');
 });
 
 console.log(`\n${n} passed`);
