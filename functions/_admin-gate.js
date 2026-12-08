@@ -16,7 +16,6 @@ export const ADMIN_FLOW = {
 };
 const WORKER_BASE = 'https://api.evanhollander.org/house-floor/api/admin/';
 const WORKER_ROUTE = WORKER_BASE + 'schedule-additions';
-const STAGING_NOTICES_ROUTE = 'https://api-staging.evanhollander.org/house-floor/api/admin/panel-notices';   // the staging Worker's own, for trying notices on the staging sites
 const NOTICES_ROUTE = WORKER_BASE + 'panel-notices';   // a line under a panel's heading
 const BILLS_ROUTE = WORKER_BASE + 'bill-overrides';   // bills hidden or given a status
 const WHATS_NEW_ROUTE = WORKER_BASE + 'whats-new';   // the What's new list
@@ -58,12 +57,10 @@ export async function adminGate({ request, env }, url, fetchImpl = fetch) {
     return text('Admin needs a sign-in.', 401);
   }
 
-  // Staging cannot change the live site, with one exception: panel notices save to the STAGING Worker (memory only), so they can be tried on the staging sites.
-  const stagingNotices = isApi && url.hostname === ADMIN_STAGING_HOST && url.pathname === '/admin/api/notices';
-  if (isApi && url.hostname !== ADMIN_HOST && !stagingNotices) return json({ error: 'Saving is not on staging.' }, 404);
-  const route = stagingNotices ? STAGING_NOTICES_ROUTE : url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : url.pathname === '/admin/api/notices' ? NOTICES_ROUTE : null;
+  if (isApi && url.hostname !== ADMIN_HOST) return json({ error: 'Saving is not on staging.' }, 404);
+  const route = url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : url.pathname === '/admin/api/notices' ? NOTICES_ROUTE : null;
   if (route && (request.method === 'GET' || request.method === 'POST')) {
-    const token = stagingNotices ? (env.SCHEDULE_TOKEN || 'staging') : env.SCHEDULE_TOKEN;
+    const token = env.SCHEDULE_TOKEN;
     if (!token) return json({ error: 'Saving is not set up: the site has no SCHEDULE_TOKEN.' }, 503);
     const body = request.method === 'POST' ? await request.text() : undefined;
     let res;

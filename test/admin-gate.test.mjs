@@ -129,13 +129,4 @@ await ok('on staging the page asks for the admin sign-in too, but saving is neve
   assert.strictEqual((await run('senate-floor-staging.evanhollander.org', '/admin')).status, 404);
 });
 
-await ok('on staging only the panel notices route is reached, and it goes to the staging Worker', async () => {
-  const cookie = await session();
-  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/notices', { method: 'POST', headers: { cookie }, body: '{}' });
-  let hit = '';
-  const res = await adminGate({ request: r, env: ENV }, new URL(r.url), async (u) => { hit = String(u); return new Response('{"notices":{}}', { status: 200 }); });
-  assert.strictEqual(res.status, 200);
-  assert.strictEqual(hit, 'https://api-staging.evanhollander.org/house-floor/api/admin/panel-notices');
-});
-
 console.log(`\n${n} passed`);
