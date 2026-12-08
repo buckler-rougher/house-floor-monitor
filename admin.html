@@ -35,6 +35,9 @@
         .adm-remove { flex: 0 0 auto; font: inherit; font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); background: none; border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 4px 10px; cursor: pointer; }
         .adm-remove:hover { color: var(--accent-red); border-color: var(--accent-red); }
         .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+        .adm-form { display: grid; gap: var(--sp-16); }   /* a form inside a body: the same rhythm between rows as the body's own */
+        .adm-field .suggest-input { box-sizing: border-box; height: 2.5rem; resize: none; }   /* one height for text, date, and number fields; none of them is a textarea */
+        .adm-field .suggest-input[type="date"], .adm-field .suggest-input[type="number"] { appearance: none; -webkit-appearance: none; line-height: 1.2; }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
         .adm-ap { padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
         .adm-ap:first-of-type { border-top: 0; }
@@ -122,7 +125,7 @@
         <div class="adm-body">
             <p class="adm-lead">The list behind the footer link, the dot, and the banner. An entry appears on its date and disappears after the number of legislative days you give; leave days blank to keep it in the list for good (the banner and dot still last five session days).</p>
             <div id="wn"><p class="adm-empty">Loading…</p></div>
-            <form id="wn-form" novalidate>
+            <form class="adm-form" id="wn-form" novalidate>
                 <div class="adm-row">
                     <div class="adm-field">
                         <label class="suggest-label" for="wn-title">TITLE <span class="suggest-req">*</span></label>
