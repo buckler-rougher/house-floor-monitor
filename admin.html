@@ -115,6 +115,50 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-wn">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-wn">What's new</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">The list behind the footer link, the dot, and the banner. An entry appears on its date and disappears after the number of legislative days you give; leave days blank to keep it in the list for good (the banner and dot still last five session days).</p>
+            <div id="wn"><p class="adm-empty">Loading…</p></div>
+            <form id="wn-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-title">TITLE <span class="suggest-req">*</span></label>
+                        <input class="suggest-input" id="wn-title" type="text" maxlength="80" autocomplete="off">
+                    </div>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="wn-b-l">SITE</span>
+                        <div class="bills-sort-switcher" id="wn-b" role="group" aria-labelledby="wn-b-l">
+                            <button type="button" class="bills-sort-btn active" data-v="house" aria-pressed="true">House</button>
+                            <button type="button" class="bills-sort-btn" data-v="senate" aria-pressed="false">Senate</button>
+                            <button type="button" class="bills-sort-btn" data-v="both" aria-pressed="false">Both</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-text">TEXT <span class="suggest-req">*</span> <span class="suggest-opt">(240 characters at most)</span></label>
+                        <input class="suggest-input" id="wn-text" type="text" maxlength="240" autocomplete="off">
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-date">APPEARS ON</label>
+                        <input class="suggest-input" id="wn-date" type="date">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-days">DISAPPEARS AFTER <span class="suggest-opt">(legislative days, optional)</span></label>
+                        <input class="suggest-input" id="wn-days" type="number" min="1" max="365" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+                <p class="adm-say" id="wn-say" role="status"></p>
+                <button type="submit" class="adm-add" id="wn-add">Add entry</button>
+            </form>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-hand">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-hand">Added by hand</span>
@@ -122,6 +166,7 @@
         <div class="adm-body" id="hand"></div>
     </section>
 </main>
+<script src="lib/whats-new.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

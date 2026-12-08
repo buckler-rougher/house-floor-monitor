@@ -193,4 +193,49 @@
   (async () => {
     try { await apLoad(); drawAp(); } catch { $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
   })();
+  // ── What's new ──────────────────────────────────────────────────────────────
+  // The whole list is saved at once to /admin/api/whats-new. Until something is saved the site uses the list built into lib/whats-new.js, so the first save starts from that list and nothing disappears.
+  const WN_SAVE = '/admin/api/whats-new';
+  const wn = { entries: [], board: 'house' };
+  const wnSay = (text, kind) => { const x = $('wn-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const wnCall = async (method, body) => {
+    const r = await fetch(WN_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j.entries;
+  };
+  const wnSave = async (list) => { wn.entries = STAGING ? list : await wnCall('POST', { entries: list }); drawWn(); };
+  const drawWn = () => {
+    const box = $('wn'); box.textContent = '';
+    if (!wn.entries.length) { box.appendChild(el('p', 'adm-empty', 'Nothing is listed.')); return; }
+    const today = iso(new Date());
+    wn.entries.forEach((e) => {
+      const where = e.boards.length === 2 ? 'both sites' : e.boards[0] === 'house' ? 'House' : 'Senate';
+      const when = e.date > today ? 'appears ' + nice(e.date) : 'since ' + nice(e.date);
+      const note = where + ', ' + when + (e.days ? ', gone after ' + e.days + ' legislative day' + (e.days === 1 ? '' : 's') : ', stays in the list');
+      box.appendChild(item(nice(e.date), e.title, note + '. ' + e.text, '', async () => {
+        try { await wnSave(wn.entries.filter((x) => x.id !== e.id)); wnSay('Removed.', 'good'); } catch (err) { wnSay(err.message, 'bad'); }
+      }));
+    });
+  };
+  $('wn-b').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; wn.board = b.dataset.v; pick($('wn-b'), wn.board, 'v'); });
+  $('wn-date').value = iso(new Date());
+  $('wn-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); wnSay('');
+    const title = $('wn-title').value.trim(), text = $('wn-text').value.trim(), date = $('wn-date').value, days = $('wn-days').value.trim();
+    if (!title || !text) { wnSay('A title and text are needed.', 'bad'); return; }
+    const entry = { title, text, date, boards: wn.board === 'both' ? ['house', 'senate'] : [wn.board], days: days ? Number(days) : null };
+    const btn = $('wn-add'); btn.disabled = true;
+    try {
+      await wnSave(wn.entries.concat([entry]));
+      $('wn-title').value = ''; $('wn-text').value = ''; $('wn-days').value = '';
+      wnSay('Added. It shows on the site within a minute or two.', 'good');
+    } catch (err) { wnSay(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  (async () => {
+    const builtIn = (window.WhatsNew && window.WhatsNew.ENTRIES) || [];
+    try { wn.entries = STAGING ? builtIn.slice() : (await wnCall('GET')) || builtIn.slice(); } catch (err) { wnSay(err.message, 'bad'); wn.entries = builtIn.slice(); }
+    drawWn();
+  })();
 })();
