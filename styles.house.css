@@ -13438,9 +13438,10 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-split { margin: 0 0 var(--sp-4); }
 .cw-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px var(--sp-12); }
 .cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
-.cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease; }
-.cw-person:hover { background: rgba(255, 255, 255, 0.05); }
-.cw-person:hover .mem-who b { color: var(--accent-blue); }
+.cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
+
+.cw-person:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.cw-person:hover .mem-who b { color: var(--text-primary); }
 .cw-role { margin-left: auto; flex: none; font-style: normal; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-amber); white-space: nowrap; }
 .cw-h4 { margin: var(--sp-10) 0 var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
 .cw-h4 em { font-style: normal; margin-left: 6px; }
