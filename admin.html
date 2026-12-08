@@ -138,6 +138,35 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-bo">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-bo">Hide or fix a bill</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">Hide a bill from Bills This Week, or mark it passed, failed, or postponed when the sources are late or wrong. It holds until you clear it, and shows within a couple of minutes.</p>
+            <form class="adm-form" id="bo-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="bo-bill">BILL <span class="suggest-req">*</span></label>
+                        <input class="suggest-input" id="bo-bill" type="text" placeholder="H.R. 1234" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="bo-v-l">WHAT TO DO</span>
+                        <div class="bills-sort-switcher" id="bo-v" role="group" aria-labelledby="bo-v-l">
+                            <button type="button" class="bills-sort-btn active" data-v="hidden" aria-pressed="true">Hide</button>
+                            <button type="button" class="bills-sort-btn" data-v="passed" aria-pressed="false">Passed</button>
+                            <button type="button" class="bills-sort-btn" data-v="failed" aria-pressed="false">Failed</button>
+                            <button type="button" class="bills-sort-btn" data-v="postponed" aria-pressed="false">Postponed</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="adm-say" id="bo-say" role="status"></p>
+                <button type="submit" class="adm-add" id="bo-add">Apply</button>
+            </form>
+            <div id="bo"></div>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-wn">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-wn">What's new</span>

@@ -278,4 +278,45 @@
     try { wn.entries = STAGING ? builtIn.slice() : (await wnCall('GET')) || builtIn.slice(); } catch (err) { wnSay(err.message, 'bad'); wn.entries = builtIn.slice(); }
     drawWn();
   })();
+  // ── Hide or fix a bill ──────────────────────────────────────────────────────
+  // The map is kept by the Worker (/admin/api/bills); the site applies it to the bills it draws. On staging nothing is saved.
+  const BO_SAVE = '/admin/api/bills';
+  const bo = { map: {}, verb: 'hidden' };
+  const boSay = (text, kind) => { const x = $('bo-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const boCall = async (method, body) => {
+    const r = await fetch(BO_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j.overrides || {};
+  };
+  const normBill = (s) => String(s || '').toUpperCase().replace(/[.\s]/g, '');
+  const prettyBill = (k) => k.replace(/^(HCONRES|HJRES|HRES|HR|SCONRES|SJRES|SRES|S)(\d+)$/, (m, t, n) => ({ HR: 'H.R.', HRES: 'H.Res.', HJRES: 'H.J.Res.', HCONRES: 'H.Con.Res.', S: 'S.', SRES: 'S.Res.', SJRES: 'S.J.Res.', SCONRES: 'S.Con.Res.' }[t]) + ' ' + n);
+  const drawBo = () => {
+    const box = $('bo'); box.textContent = '';
+    const keys = Object.keys(bo.map);
+    if (!keys.length) { box.appendChild(el('p', 'adm-empty', 'No bill is hidden or set by hand.')); return; }
+    keys.forEach((k) => {
+      const o = bo.map[k];
+      const row = item(prettyBill(k), o.hidden ? 'Hidden from Bills This Week' : 'Marked ' + o.status, o.at ? 'Since ' + nice(o.at) : '', '', async () => {
+        try { bo.map = STAGING ? (delete bo.map[k], bo.map) : await boCall('POST', { action: 'clear', id: k }); drawBo(); boSay('Cleared. The site goes back to its own reading.', 'good'); } catch (err) { boSay(err.message, 'bad'); }
+      });
+      const rm = row.lastElementChild; rm.textContent = 'Clear'; rm.classList.remove('adm-danger');
+      box.appendChild(row);
+    });
+  };
+  $('bo-v').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; bo.verb = b.dataset.v; pick($('bo-v'), bo.verb, 'v'); });
+  $('bo-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); boSay('');
+    const id = normBill($('bo-bill').value);
+    if (!id) { boSay('A bill number is needed.', 'bad'); return; }
+    const body = bo.verb === 'hidden' ? { action: 'set', id, hidden: true } : { action: 'set', id, status: bo.verb };
+    const btn = $('bo-add'); btn.disabled = true;
+    try {
+      if (STAGING) bo.map[id] = bo.verb === 'hidden' ? { hidden: true, at: iso(new Date()) } : { status: bo.verb, at: iso(new Date()) };
+      else bo.map = await boCall('POST', body);
+      $('bo-bill').value = ''; drawBo(); boSay(bo.verb === 'hidden' ? 'Hidden. It leaves Bills This Week within a couple of minutes.' : 'Marked ' + bo.verb + '. It shows within a couple of minutes.', 'good');
+    } catch (err) { boSay(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  (async () => { try { if (!STAGING) bo.map = await boCall('GET'); } catch (err) { boSay(err.message, 'bad'); } drawBo(); })();
 })();

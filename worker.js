@@ -9,6 +9,8 @@ import './lib/crec-index.js';
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
 // The What's new list, kept by hand on the admin page: see lib/whats-new-store.mjs.
 import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
+// Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
+import { cleanBillOverride } from './lib/bill-overrides.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions — see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -7719,6 +7721,41 @@ async function handleAdminWhatsNew(request, env) {
   return say(200, { entries });
 }
 
+// ── Bills hidden or given a status by hand ───────────────────────────────────
+// One KV key holding a small map, written only when one is set or cleared. GET /api/bill-overrides is public (the page applies them to the bills it draws); the admin route changes them.
+const BILL_OVERRIDES_KEY = 'bill-overrides-v1';
+async function readBillOverrides(env) {
+  const mem = _mGet(BILL_OVERRIDES_KEY);
+  if (mem) return JSON.parse(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(BILL_OVERRIDES_KEY) : null;
+  let map = raw ? JSON.parse(raw) : {};
+  if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  _mSet(BILL_OVERRIDES_KEY, JSON.stringify(map), 30_000);
+  return map;
+}
+async function handleBillOverrides(request, env) {
+  let overrides = {};
+  try { overrides = await readBillOverrides(env); } catch { /* none */ }
+  return new Response(JSON.stringify({ overrides }), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+}
+async function handleAdminBillOverrides(request, env) {
+  if (!scheduleAuthorized(request, env)) return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  let map;
+  try { const raw = await env.HLS_CACHE.get(BILL_OVERRIDES_KEY); map = raw ? JSON.parse(raw) : {}; if (!map || typeof map !== 'object' || Array.isArray(map)) throw new Error('not a map'); } catch { return say(503, { error: 'The saved list could not be read just now. Nothing was changed.' }); }
+  if (request.method === 'GET') return say(200, { overrides: map });
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const c = cleanBillOverride(body, (x) => globalThis.BillId.normalizeBillId(x));
+  if (c.error) return say(400, { error: c.error });
+  if (c.clear) delete map[c.id]; else map[c.id] = c.hidden ? { hidden: true, at: new Date().toISOString().slice(0, 10) } : { status: c.status, at: new Date().toISOString().slice(0, 10) };
+  const value = JSON.stringify(map);
+  try { await env.HLS_CACHE.put(BILL_OVERRIDES_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
+  _mSet(BILL_OVERRIDES_KEY, value, 30_000);
+  return say(200, { overrides: map });
+}
+
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
 // "secret not set" from "secret set but rejected (403)" from "API down" —
@@ -7888,6 +7925,10 @@ async function handleRequest(request, env) {
     return await handleAppropriationsOverrides(request, env);
   } else if (path === '/api/admin/whats-new' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminWhatsNew(request, env);
+  } else if (path === '/api/admin/bill-overrides' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminBillOverrides(request, env);
+  } else if (path === '/api/bill-overrides' && request.method === 'GET') {
+    return await handleBillOverrides(request, env);
   } else if (path === '/api/whats-new' && request.method === 'GET') {
     return await handleWhatsNew(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {

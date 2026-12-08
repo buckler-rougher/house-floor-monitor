@@ -3814,6 +3814,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
     loadAmendmentVotesFromStorage();
     applyStoredAmendmentVotesToBills();
 
+    applyHandBillOverrides();
     updateBillsDisplay();
 
     // Backfill motion to recommit and amendment vote outcomes from past proceedings (runs once
@@ -3824,6 +3825,34 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
     }
     if (proceedingsData.length) updateDebateSection(proceedingsData);
 }
+
+// Bills the owner hides, or gives a status, on the admin page (/admin): { 'HR1234': { hidden: true } | { status: 'passed' } }. A hidden bill is left out of the weekly schedule; a status wins until the owner
+// goes back to Auto (passed, failed, and postponed are final enough that the page's own vote reading does not change them: it skips a bill that is already passed or failed).
+let handBillOverrides = {};
+function applyHandBillOverrides() {
+    const map = handBillOverrides;
+    if (!map || !Object.keys(map).length) return;
+    for (const key of BILL_GROUPS) {
+        if (!Array.isArray(billsData[key])) continue;
+        billsData[key] = billsData[key].filter((b) => !(map[BillId.normalizeBillId(b.id)] || {}).hidden);
+        for (const b of billsData[key]) {
+            const o = map[BillId.normalizeBillId(b.id)];
+            if (o && o.status && b.status !== o.status) b.status = o.status;
+        }
+    }
+}
+async function loadHandBillOverrides() {
+    try {
+        const r = await fetch('https://api.evanhollander.org/house-floor/api/bill-overrides', { cache: 'no-store' });
+        const j = r.ok ? await r.json() : null;
+        if (!j || typeof j.overrides !== 'object') return;
+        if (JSON.stringify(j.overrides) === JSON.stringify(handBillOverrides)) return;
+        handBillOverrides = j.overrides;
+        if (typeof fetchBillsThisWeek === 'function') fetchBillsThisWeek();   // re-read the week so a bill set back to Auto returns, and a new one takes effect now
+    } catch { /* the schedule as it is */ }
+}
+setInterval(loadHandBillOverrides, 120000);
+setTimeout(loadHandBillOverrides, 2000);
 
 async function fetchBillsThisWeek() {
     try {
