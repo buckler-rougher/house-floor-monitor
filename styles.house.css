@@ -13458,9 +13458,8 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-meet:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
 .mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
 .cw-meetings { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
-.cw-bills { list-style: none; margin: -2px; padding: 2px; }
+.cw-bills { list-style: none; margin: 0; padding: 2px; }
 .cw-bill-id { color: var(--accent-blue); font-weight: 500; }
-.cw-bills li:hover .cw-bill-id, .cw-bills li:focus-visible .cw-bill-id { text-decoration: underline; }
 .cw-subs { display: flex; flex-direction: column; gap: var(--sp-8); }
 .cw-sub { gap: 0; padding: 0; }
 .cw-sub-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-12); width: 100%; padding: var(--sp-10) var(--sp-12); background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-10); transition: background var(--dur-150) ease; }
@@ -13485,7 +13484,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-open-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.08); border-color: var(--text-muted); }
 @media (max-width: 640px) { .panel-header .cw-open-btn { margin-left: var(--sp-10); height: 20px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; } }
 
-.cw-bills li { padding: 8px var(--sp-12); border-radius: var(--radius-6); cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
+.cw-bills li { padding: 8px calc(var(--sp-12) - 2px); border-radius: var(--radius-6); cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
 .cw-bills li:hover { background: rgba(139, 148, 158, 0.06); box-shadow: 0 0 0 1px rgba(139, 148, 158, 0.35); }
 .mem-body .cw-bills .mem-roll-t small { display: block; margin-top: var(--sp-6); }
 
