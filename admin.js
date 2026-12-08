@@ -356,7 +356,7 @@
     keys.forEach((k) => {
       const o = pn.map[k];
       const row = item(panelName(k), o.text, o.at ? 'Since ' + nice(o.at) : '', '', async () => {
-        try { pn.map = STAGING ? (delete pn.map[k], pn.map) : await pnCall('POST', { action: 'clear', key: k }); drawPn(); pnSay('Cleared.', 'good'); } catch (err) { pnSay(err.message, 'bad'); }
+        try { pn.map = await pnCall('POST', { action: 'clear', key: k }); drawPn(); pnSay('Cleared.', 'good'); } catch (err) { pnSay(err.message, 'bad'); }
       });
       const rm = row.lastElementChild; rm.textContent = 'Clear'; rm.classList.remove('adm-danger');
       const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
@@ -376,7 +376,7 @@
     const key = pn.site + ':' + id;
     const btn = $('pn-add'); btn.disabled = true;
     try {
-      if (STAGING) pn.map[key] = { text, at: iso(new Date()) }; else pn.map = await pnCall('POST', { action: 'set', key, text });
+      pn.map = await pnCall('POST', { action: 'set', key, text });
       $('pn-text').value = ''; drawPn(); pnSay('Shown. It appears under the heading within a couple of minutes.', 'good');
     } catch (err) { pnSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
@@ -384,7 +384,7 @@
     try { pn.panels.house = await readPanels('/index.html'); } catch { /* an empty list says so below */ }
     try { pn.panels.senate = await readPanels('/senate.html'); } catch { /* the same */ }
     fillPanels();
-    try { if (!STAGING) pn.map = await pnCall('GET'); } catch (err) { pnSay(err.message, 'bad'); }
+    try { pn.map = await pnCall('GET'); } catch (err) { pnSay(err.message, 'bad'); }
     drawPn();
   })();
 })();
