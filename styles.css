@@ -14654,3 +14654,8 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .cw-sub .mem-fold-in { padding: 0 var(--sp-8); }
 .cw-sub .mem-fold.is-open .mem-fold-in { padding-bottom: var(--sp-10); }
 @media (max-width: 640px) { .cw-sub-head { grid-template-columns: minmax(0, 1fr) auto auto; } .cw-sub-lead { display: none; } }
+/* Committee Meetings header: the All Committees button and the source line share the right side and wrap onto a second line rather than draw over each other */
+.committee-panel > .panel-header { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: var(--sp-6); padding-top: var(--sp-10); padding-bottom: var(--sp-10); }
+.committee-panel > .panel-header .panel-header-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; row-gap: var(--sp-6); margin-left: auto; }
+.committee-panel > .panel-header .panel-source { white-space: normal; min-width: 0; }
+.committee-panel .cw-open { flex: none; }
