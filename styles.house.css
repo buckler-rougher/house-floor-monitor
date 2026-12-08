@@ -13435,7 +13435,10 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .has-committee-window .bills-committee-opt .bill-modal-committee, .has-committee-window .committee-card .bill-modal-committee { cursor: inherit; }
 .has-committee-window :not(.bills-committee-opt):not(.committee-card) > .bill-modal-committee:not(.is-senate):hover { border-top-color: var(--accent-blue); border-right-color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
 .cw-id p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.cw-split { margin: 0 0 var(--sp-4); }
+.cw-split { margin: 0 0 var(--sp-6); }
+.cw-split-labs { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-12); margin-bottom: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.cw-split-lab { display: inline-flex; align-items: center; gap: 6px; }
+.cw-split-lab b { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); }
 .cw-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px var(--sp-12); }
 .cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
