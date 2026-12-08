@@ -13435,12 +13435,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .has-committee-window .bills-committee-opt .bill-modal-committee, .has-committee-window .committee-card .bill-modal-committee { cursor: inherit; }
 .has-committee-window :not(.bills-committee-opt):not(.committee-card) > .bill-modal-committee:not(.is-senate):hover { border-top-color: var(--accent-blue); border-right-color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
 .cw-id p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.cw-split { display: flex; height: 22px; gap: 2px; margin: 0 0 var(--sp-4); border-radius: var(--radius-4); overflow: hidden; }
-.cw-seg { display: flex; align-items: center; justify-content: center; min-width: 26px; font-family: var(--font-mono); font-size: var(--fs-xs); color: #fff; }
-.cw-seg b { font-weight: 600; }
-.cw-seg.republican { background: var(--party-r); }
-.cw-seg.democrat { background: var(--party-d); }
-.cw-seg.independent { background: var(--party-i); }
+.cw-split { margin: 0 0 var(--sp-4); }
 .cw-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px var(--sp-12); }
 .cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease; }
