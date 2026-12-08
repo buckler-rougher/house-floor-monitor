@@ -11795,6 +11795,12 @@ html.replay-mode .weather-panel { display: none; }
   .se-need .sm { display: inline; }
 }
 
+/* PANEL NOTICES (lib/panel-notices.js): a line under a panel's heading, set on the admin page. Opens and closes by easing the height and the fade. */
+.panel-notice { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-300) var(--ease-emphasis), opacity var(--dur-300) var(--ease-emphasis); border-bottom: 1px solid transparent; }
+.panel-notice.open { grid-template-rows: 1fr; opacity: 1; border-bottom-color: var(--border-color); }
+.panel-notice-in { min-height: 0; overflow: hidden; }
+.panel-notice-in p { margin: 0; padding: var(--sp-10) var(--sp-32); font-family: var(--font-sans); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) { .panel-notice { transition: none; } }
 }  /* end @layer app */
 
 /* ── Deliberate overrides (unlayered) ──────────────────────────────────────

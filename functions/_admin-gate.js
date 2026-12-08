@@ -16,6 +16,7 @@ export const ADMIN_FLOW = {
 };
 const WORKER_BASE = 'https://api.evanhollander.org/house-floor/api/admin/';
 const WORKER_ROUTE = WORKER_BASE + 'schedule-additions';
+const NOTICES_ROUTE = WORKER_BASE + 'panel-notices';   // a line under a panel's heading
 const BILLS_ROUTE = WORKER_BASE + 'bill-overrides';   // bills hidden or given a status
 const WHATS_NEW_ROUTE = WORKER_BASE + 'whats-new';   // the What's new list
 const APPROPS_ROUTE = WORKER_BASE + 'approps-overrides';   // stages set by hand on the appropriations panel
@@ -57,7 +58,7 @@ export async function adminGate({ request, env }, url, fetchImpl = fetch) {
   }
 
   if (isApi && url.hostname !== ADMIN_HOST) return json({ error: 'Saving is not on staging.' }, 404);
-  const route = url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : null;
+  const route = url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : url.pathname === '/admin/api/notices' ? NOTICES_ROUTE : null;
   if (route && (request.method === 'GET' || request.method === 'POST')) {
     const token = env.SCHEDULE_TOKEN;
     if (!token) return json({ error: 'Saving is not set up: the site has no SCHEDULE_TOKEN.' }, 503);
