@@ -7874,7 +7874,8 @@ async function handlePanelNotices(request, env) {
   return new Response(JSON.stringify({ notices }), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
 }
 async function handleAdminPanelNotices(request, env) {
-  if (!scheduleAuthorized(request, env)) return notFound(request);
+  // the staging Worker (STAGING=1, memory KV, serving only the staging sites) takes these without the token, so the notices can be tried on the staging sites; the real Worker always needs it
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
   const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
   if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
@@ -8384,11 +8385,13 @@ function countingKv(kv, route) {
   });
 }
 
+// the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
+let _stagingKv = null;
 export default {
   async fetch(request, env, ctx) {
     _ctx = ctx || null;
     // STAGING (wrangler.toml [env.staging]) has no KV namespace, so nothing it does can spend the account's 1,000 daily KV writes: a Map stands in, per isolate, and the code above it needs no change.
-    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: globalThis.MemoryKv() };
+    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: (_stagingKv ||= globalThis.MemoryKv()) };
     env = { ...env, HLS_CACHE: countingKv(env?.HLS_CACHE, new URL(request.url).pathname.replace(/\d+/g, '#').slice(0, 60)) };
     // A handler that throws (every cached route does when its upstream fails and nothing is held) used to
     // escape here, and Cloudflare answers that with its own error page, which carries no CORS headers: the
