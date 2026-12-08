@@ -11740,6 +11740,7 @@ if (globalThis.CommitteeWindow) CommitteeWindow.init({
 if (globalThis.Members) Members.init({
     meetings: () => (_committee && Array.isArray(_committee.events) ? { date: _committee.date, events: _committee.events } : null),
     floor: () => {   // this week's bills (the Bills This Week panel's), each with its sponsor: SPONSOR ONLY, no cosponsors
+        if (!billsFullyEnriched) return null;   // the quick first pass carries no sponsors yet: say "loading", not "none"
         if (billsWeekAge() > 0) return [];   // the panel is showing an earlier week's schedule (none posted for this one yet): nothing is on the floor this week
         const groups = [['Under a special rule', billsData.ruleBills], ['Under suspension', billsData.suspensionBills], ['May be considered', billsData.mayBeConsideredBills], ['Also on the floor', billsData.alsoOnFloorBills]];
         const out = [];
