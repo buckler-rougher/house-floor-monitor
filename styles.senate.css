@@ -7486,7 +7486,6 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
 .committee-title { color: var(--text-primary); font-size: var(--fs-md); line-height: 1.4; text-decoration: none; overflow-wrap: anywhere; }
 .committee-title:hover { text-decoration: underline; }
 .committee-name { font-size: var(--fs-sm); color: var(--text-muted); }
-.committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .committee-room { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-secondary); line-height: 1.4; overflow-wrap: anywhere; }
 #senate-committees .committee-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .committee-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-8); margin-top: var(--sp-4); }
@@ -7766,3 +7765,5 @@ a.source-link:not(.has-manifest):not(.bill-modal-link):not(.amdt-pdf-btn):not(.t
 body:has(.rules-page-rule) { overflow-x: clip; }
 ::highlight(page-search) { background: rgba(255, 193, 7, 0.4); color: var(--text-primary); }
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
+.committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
+.cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
