@@ -5130,6 +5130,18 @@ function debateReplayLink(iso) {
     };
 }
 
+// The House Calendar bills with the committee that reported each (/api/calendar-committees), read once; a bill window whose own committee list has not arrived uses it instead of a generic "Committee" chip.
+let _calCommittees = null, _calCommitteesLoading = false;
+const _billKey = (id) => String(id || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function calendarCommittees(billId) {
+    if (!_calCommittees && !_calCommitteesLoading) {
+        _calCommitteesLoading = true;
+        fetch('https://api.evanhollander.org/house-floor/api/calendar-committees').then((r) => (r.ok ? r.json() : null)).then((d) => {
+            _calCommittees = new Map(((d && d.bills) || []).map((b) => [_billKey(b.id), b.committees || []]));
+        }).catch(() => {}).finally(() => { _calCommitteesLoading = false; });
+    }
+    return (_calCommittees && _calCommittees.get(_billKey(billId))) || [];
+}
 function openBillModal(billId, opts = {}) {
     let bill = findBillRecord(billId);
     if (!bill) {
@@ -5229,7 +5241,7 @@ function openBillModal(billId, opts = {}) {
     // Committee — the report vote is carried on the first chip itself as a green-ayes / red-nays
     // tally, so the committee and its vote read as one unit; the date sits to the right.
     const committeeHtml = BillSections.committees({
-        committees: bill.committees,
+        committees: (bill.committees && bill.committees.length) ? bill.committees : calendarCommittees(billId),   // no committee list yet: the one that reported it, from the House Calendar data the committee window reads
         report: bill.committeeReport,
         reportDate: bill.committeeReportDate,
         formatDate,
@@ -6776,6 +6788,7 @@ function renderTodayInHouse(items) {
 // Asked for today only: a day with nothing on (a recess, a weekend) says so, and no other day is shown in its place. Titles, committees, times and rooms are the Clerk's own words;
 // a markup's title is the bills it takes up.
 let _committee = null;
+const _committeeExtra = new Map();   // event id -> a meeting on a day after the one the panel shows, with its date (MM/DD/YYYY), from the committee window's look ahead
 const _committeeDetail = {};        // event id -> /api/committee-event answer, or 'loading' / 'error'
 const COMMITTEE_SHOWN = 5;
 // Each meeting is a CARD, as a bill is: the time, the title, the committee and the room, and a chevron. Pressing it opens a window with everything the Clerk has on the meeting (witnesses and their
@@ -6814,7 +6827,7 @@ function renderCommitteeMeetings() {
                 <span class="committee-room">${escapeHtml(e.location)}</span>
             </span>
             <span class="committee-what">
-                <span class="committee-title">${escapeHtml(e.title.replace(/^[\s:\u2022]+/, ""))}</span>
+                <span class="committee-title">${escapeHtml(e.title.replace(/^[\s:\u2022]+/, ""))}${(e.status || []).map((t) => `<span class="committee-status">${escapeHtml(t)}</span>`).join("")}</span>
                 <span class="committee-name">${committeeChipsHtml(e.committee)}</span>
             </span>
             <span class="bill-chevron gi gi-chev-right" aria-hidden="true"></span>
@@ -6850,9 +6863,10 @@ function committeeHeading(ev, x) {
     return t.slice(0, 150).replace(/\s+\S*$/, '') + '\u2026';
 }
 function committeeModalBodyHtml(ev, x) {
-    const day = _committee ? globalThis.BoardUtil.fmtIsoLong(`${_committee.date.slice(6)}-${_committee.date.slice(0, 2)}-${_committee.date.slice(3, 5)}`) : '';
+    const dd = ev.date || (_committee && _committee.date);   // an upcoming meeting carries its own date
+    const day = dd ? globalThis.BoardUtil.fmtIsoLong(`${dd.slice(6)}-${dd.slice(0, 2)}-${dd.slice(3, 5)}`) : '';
     const head = `
-        <h2 class="cm-title" id="cm-title">${escapeHtml(committeeHeading(ev, x))}</h2>
+        <h2 class="cm-title" id="cm-title">${escapeHtml(committeeHeading(ev, x))}${(ev.status || []).map((t) => `<span class="committee-status">${escapeHtml(t)}</span>`).join("")}</h2>
         <div class="cm-meta">${committeeParts(ev.committee).sub ? `<span class="cm-meta-sub">${escapeHtml(committeeParts(ev.committee).sub)}</span>` : ''}<span>${escapeHtml(day)}</span><span class="cm-meta-time">${escapeHtml(ev.time)}</span><span class="cm-meta-room">${escapeHtml(ev.location)}</span></div>`;
     if (!x || x === 'loading') {
         const bar = (w, h) => `<i class="bsk" style="width:${w};height:${h}"></i>`;
@@ -6880,7 +6894,7 @@ function closeCommitteeModal() {
     if (trap) trap.release();
 }
 function openCommitteeModal(id) {
-    const ev = _committee && _committee.events.find((e) => e.id === id);
+    const ev = (_committee && _committee.events.find((e) => e.id === id)) || _committeeExtra.get(id);
     if (!ev) return;
     closeCommitteeModal();
     const ov = document.createElement('div');
@@ -11697,10 +11711,36 @@ setInterval(loadCommitteeMeetings, 10 * 60 * 1000);
 setInterval(loadDischargePetitions, 10 * 60 * 1000);
 setInterval(loadDischargeCalendar, 15 * 60 * 1000);
 
+// The Committees window (lib/committee-window.js): the directory of House committees and a window for each, opened from any committee chip. Everything in it comes from the Clerk's Member roster and meetings calendar.
+if (globalThis.CommitteeWindow) CommitteeWindow.init({
+    roster: async () => {
+        const doc = parseMemberDataXml(await getMemberDataXml());
+        const out = [];
+        doc.querySelectorAll('member').forEach((el) => {
+            const m = memberMatchFromElement(el);
+            if (!m.bioguideId || m.state === 'XX') return;
+            const dist = (el.querySelector('statedistrict')?.textContent.trim().match(/^[A-Z]{2}(\d\d)$/) || [])[1] || '';
+            out.push({
+                id: m.bioguideId, first: m.firstName, last: m.lastName, party: m.party, state: m.state, district: dist.replace(/^00$/, 'AL'),
+                committees: [...el.querySelectorAll('committee-assignments > committee')].map((c) => ({ code: c.getAttribute('comcode'), rank: Number(c.getAttribute('rank')) || 0, lead: c.getAttribute('leadership') || '' })),
+                subcommittees: [...el.querySelectorAll('committee-assignments > subcommittee')].map((c) => ({ code: c.getAttribute('subcomcode'), rank: Number(c.getAttribute('rank')) || 0, lead: c.getAttribute('leadership') || '' })),
+            });
+        });
+        return out;
+    },
+    today: () => _committee,
+    calendar: () => fetch('https://api.evanhollander.org/house-floor/api/calendar-committees').then((r) => (r.ok ? r.json() : null)),
+    site: (code) => fetch('https://api.evanhollander.org/house-floor/api/committee-site?code=' + encodeURIComponent(code)).then((r) => (r.ok ? r.json() : null)),
+    known: (date, events) => events.forEach((e) => _committeeExtra.set(e.id, { ...e, date })),   // the days after today, so a meeting there opens the meeting window too
+    day: (date) => fetch('https://api.evanhollander.org/house-floor/api/committee-meetings?date=' + encodeURIComponent(date)).then((r) => (r.ok ? r.json() : null)),
+    bills: () => [['Under a special rule', billsData.ruleBills], ['Under suspension', billsData.suspensionBills], ['May be considered', billsData.mayBeConsideredBills], ['Also on the floor', billsData.alsoOnFloorBills]].flatMap(([group, list]) => (list || []).map((b) => ({ ...b, group }))),
+});
+
 // The Members modal (lib/members.js): the Clerk's roster gives a Member's first name (the roll call files carry only a surname) and district. Former Members are not on it, so they show as their surname with the dates they served.
 if (globalThis.Members) Members.init({
     meetings: () => (_committee && Array.isArray(_committee.events) ? { date: _committee.date, events: _committee.events } : null),
     floor: () => {   // this week's bills (the Bills This Week panel's), each with its sponsor: SPONSOR ONLY, no cosponsors
+        if (!billsFullyEnriched) return null;   // the quick first pass carries no sponsors yet: say "loading", not "none"
         if (billsWeekAge() > 0) return [];   // the panel is showing an earlier week's schedule (none posted for this one yet): nothing is on the floor this week
         const groups = [['Under a special rule', billsData.ruleBills], ['Under suspension', billsData.suspensionBills], ['May be considered', billsData.mayBeConsideredBills], ['Also on the floor', billsData.alsoOnFloorBills]];
         const out = [];

@@ -1724,13 +1724,13 @@
                 </div>
                 <div class="party-breakdown-content">
                     <div class="party-breakdown-metrics">
-                        <div class="party-metric dem-metric">
-                            <span class="party-label">DEMOCRATS</span>
-                            <span class="party-value" id="party-dem">--</span>
-                        </div>
                         <div class="party-metric rep-metric">
                             <span class="party-label">REPUBLICANS</span>
                             <span class="party-value" id="party-rep">--</span>
+                        </div>
+                        <div class="party-metric dem-metric">
+                            <span class="party-label">DEMOCRATS</span>
+                            <span class="party-value" id="party-dem">--</span>
                         </div>
                         <div class="party-metric ind-metric">
                             <span class="party-label">INDEPENDENT</span>
@@ -1770,6 +1770,7 @@
             <div class="panel-header">
                 <span class="panel-label" data-icon="group">COMMITTEE MEETINGS</span>
                 <div class="panel-header-right">
+                    <button type="button" class="cw-open-btn" data-open-committees>ALL COMMITTEES</button>
                     <span class="panel-source" data-loading="Loading from the House Clerk…">Source: <a id="committee-source-link" href="https://docs.house.gov/Committee/Calendar/ByDay.aspx" target="_blank" rel="noopener">Committee Repository (House Clerk)</a></span>
                     <span class="proceedings-time" id="committee-date"></span>
                 </div>
@@ -1992,6 +1993,7 @@
                 <a class="site-footer-license" href="/precedents">Precedents</a>
                 <a class="site-footer-license" href="/glossary">Glossary</a>
                 <a class="site-footer-license" href="/#members" data-open-members>Members</a>
+                <a class="site-footer-license" href="/#committees" data-open-committees>Committees</a>
             </nav>
             <nav class="site-footer-col" aria-label="The project">
                 <span class="site-footer-head">The project</span>
@@ -2057,7 +2059,7 @@
     <script defer src="lib/leadership.js?v=20261125d1"></script>
     <script defer src="lib/committees.js?v=20261017b"></script>
     <script defer src="lib/committee-filter.js?v=20261209a"></script>
-    <script defer src="lib/bill-sections.js?v=20261125d1"></script>
+    <script defer src="lib/bill-sections.js?v=20261208e1"></script>
     <script defer src="lib/remote-bill.js?v=20261108e"></script>
     <script defer src="lib/special-rule-model.js?v=20261112i"></script>
     <script defer src="lib/rule-modal.js?v=20261205a"></script>
@@ -2091,7 +2093,8 @@
     <script defer src="lib/member-stats-core.js?v=20261126a1"></script>
     <script defer src="lib/crec-index.js?v=20261208l"></script>
     <script defer src="lib/bill-record.js?v=20261208l"></script>
-    <script defer src="lib/members.js?v=20261208l"></script>
+    <script defer src="lib/members.js?v=20261208p"></script>
+    <script defer src="lib/committee-window.js?v=20261208y"></script>
     <script defer src="lib/floor-feed.js?v=20261123s"></script>
     <script src="lib/replay-lazy.js?v=20261121d"></script>
     <script defer src="lib/speaker-meter.js?v=20261002a"></script>
@@ -2103,7 +2106,7 @@
     <script defer src="lib/floor-speaker.js?v=20261118a"></script>
     <script defer src="lib/caption-panels.js?v=20261017a"></script>
     <script src="lib/empty-state.js?v=20261123h"></script>
-    <script defer src="app.js?v=20261208bo"></script>
+    <script defer src="app.js?v=20261208bq"></script>
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d4681f2dc9f7443eaa9eecbab8360f7a"}'></script>
 </body>
 </html>

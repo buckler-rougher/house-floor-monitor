@@ -4542,6 +4542,57 @@ async function handleCommitteeEvent(env, id) {
   });
 }
 
+// The House Calendar's bills (reported by a committee, no floor action yet: the pipeline's `calendar` column) and the committee that reported each, for the committee window.
+// The pipeline list carries no committee, so each bill's own committee list is read from Congress.gov, thirty a run, and kept in KV (a bill's reporting committee does not change); the
+// answer says how many are still to read (`pending`) and the page asks again until there are none.
+async function handleCalendarCommittees(env) {
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!_congressApiKey) return fail(503, 'calendar committees: no Congress.gov key configured');
+  return kvCache(env, `calendar-committees-v1-${CURRENT_CONGRESS}`, 60, async () => {
+    try {
+      const pipe = await (await handleChamberPipeline(env, 'house')).json();
+      const cal = Array.isArray(pipe.calendar) ? pipe.calendar : [];
+      const key = `calendar-committees-state-v1-${CURRENT_CONGRESS}`;
+      let st = {}, raw0 = '';
+      try { raw0 = (env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || ''; st = JSON.parse(raw0 || '{}') || {}; } catch { st = {}; }
+      const slug = (id) => { const m = /^(H\.R\.|H\.J\.Res\.)\s*(\d+)$/.exec(id || ''); return m ? [m[1] === 'H.R.' ? 'hr' : 'hjres', m[2]] : null; };
+      const todo = cal.filter((b) => slug(b.id) && !st[b.id]);
+      const batch = todo.slice(0, 30);
+      for (let i = 0; i < batch.length; i += 6) {
+        await Promise.all(batch.slice(i, i + 6).map(async (b) => {
+          try {
+            const [type, num] = slug(b.id);
+            const j = await congressCall(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${num}/committees?limit=10`);
+            const all = (j && j.committees || []).filter((c) => c.name && c.chamber !== 'Senate');
+            const rep = all.filter((c) => (c.activities || []).some((x) => /reported/i.test(x.name || '')));
+            st[b.id] = (rep.length ? rep : all).map((c) => c.name);
+          } catch { /* read again next run */ }
+        }));
+      }
+      const live = new Set(cal.map((b) => b.id));
+      for (const id of Object.keys(st)) if (!live.has(id)) delete st[id];
+      { const out = JSON.stringify(st); if (env?.HLS_CACHE && out !== raw0) { try { await env.HLS_CACHE.put(key, out, { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } } }
+      const pending = cal.filter((b) => slug(b.id) && !st[b.id]).length;
+      const bills = cal.filter((b) => st[b.id]).map((b) => ({ id: b.id, ti: b.ti, d: b.d, cal: b.cal, committees: st[b.id] }));
+      return new Response(JSON.stringify({ at: Date.now(), bills, pending }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${pending ? 10 : 60}` } });
+    } catch (e) { return fail(502, e.message); }
+  });
+}
+
+// A committee's own website, as the Clerk's page for it gives it (lib/committee-meetings.js parseSite). Asked for when a committee's window is opened; kept a day.
+async function handleCommitteeSite(env, code) {
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!/^[A-Z]{2}00$/.test(code || '')) return fail(400, 'a committee code is required');
+  return kvCache(edgeEnv(env), `committee-site-v1-${code}`, 86400, async () => {
+    try {
+      const url = `https://clerk.house.gov/committees/${code}`;
+      const html = await fetchSource(url, `committee ${code}`);
+      if (!/library-panel|class="committee/i.test(html) && !/<title>[^<]*committee/i.test(html)) throw new Error('the committee page was not a committee (has it changed?)');
+      return new Response(JSON.stringify({ at: Date.now(), code, request: `GET ${url}`, website: globalThis.CommitteeMeetings.parseSite(html) }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+    } catch (e) { return fail(502, e.message); }
+  });
+}
+
 // MEMBER ROLL CALLS: the roll calls after the ones the Members window's snapshot holds, as who voted how (lib/member-rolls.js). The page asks for the roll calls after the last one it has
 // (?after=2026-327) and is handed up to three, oldest first; it asks again until `done`. Each roll call file is read from the Clerk once and kept (a roll call is final), so a sitting day costs one
 // KV write per roll call, and a visitor after the first costs none. `congress` keeps a roll call of the next Congress out of this one (the 120th starts with roll 1 of 2027); with no `after`, it
@@ -4674,7 +4725,7 @@ async function handleCommitteeMeetings(request, env) {
   if (!m || !boardDateOk(date)) return fail(400, 'date must be MM/DD/YYYY, 2019 or later');
   const isToday = `${m[3]}${m[1]}${m[2]}` === getTodayDateET();
   // the one day asked for: a day with nothing on is an empty list, never another day's meetings
-  return kvCache(edgeEnv(env), `committee-meetings-v1-${date}`, isToday ? 300 : 3600, async () => {
+  return kvCache(edgeEnv(env), `committee-meetings-v2-${date}`, isToday ? 300 : 3600, async () => {
     try {
       const html = await fetchSource(`https://docs.house.gov/Committee/Calendar/ByDay.aspx?DayID=${date.replace(/\//g, '')}`, 'committee calendar');
       const parsed = globalThis.CommitteeMeetings.parseDay(html);
@@ -7949,6 +8000,10 @@ async function handleRequest(request, env) {
     return await handleMemberRolls(request, env);
   } else if (path === '/api/member-profile' && request.method === 'GET') {
     return await handleMemberProfile(env, url.searchParams.get('id'));
+  } else if (path === '/api/calendar-committees' && request.method === 'GET') {
+    return await handleCalendarCommittees(env);
+  } else if (path === '/api/committee-site' && request.method === 'GET') {
+    return await handleCommitteeSite(env, url.searchParams.get('code'));
   } else if (path === '/api/committee-event' && request.method === 'GET') {
     return await handleCommitteeEvent(env, url.searchParams.get('id'));
   } else if (path === '/api/senate/committee-meetings' && request.method === 'GET') {
