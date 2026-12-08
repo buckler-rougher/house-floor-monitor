@@ -13486,3 +13486,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-bills li { padding: 8px var(--sp-12); border-radius: var(--radius-6); cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
 .cw-bills li:hover { background: rgba(139, 148, 158, 0.06); box-shadow: 0 0 0 1px rgba(139, 148, 158, 0.35); }
 .mem-body .cw-bills .mem-roll-t small { display: block; margin-top: var(--sp-6); }
+
+.cw-meet:hover .mem-meet-what b { color: var(--text-primary); }
