@@ -43,7 +43,7 @@
         .adm-collapse-in { min-height: 0; overflow: hidden; }
         .panel-header-right .adm-remove { margin-left: var(--sp-12); }
         @media (prefers-reduced-motion: reduce) { .adm-collapse, .adm-collapse.open { transition: none; } }
-        .adm-fund .adm-fold-in { overflow: visible; }
+        .adm-fund .adm-fold-in, #wn-form .adm-fold-in { overflow: visible; }
         .adm-fund .adm-fold-in .suggest-input { flex: 0 1 180px; }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
         .adm-ap { padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
@@ -175,7 +175,7 @@
                     </div>
                 </div>
                 <p class="adm-say" id="wn-say" role="status"></p>
-                <button type="submit" class="adm-add" id="wn-add">Add entry</button>
+                <div class="adm-fold-in adm-fund-row"><button type="submit" class="adm-add" id="wn-add">Add entry</button><button type="button" class="adm-remove" id="wn-cancel" hidden>Cancel</button></div>
             </form>
         </div>
     </section>

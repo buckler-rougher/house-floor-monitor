@@ -219,7 +219,7 @@
   // ── What's new ──────────────────────────────────────────────────────────────
   // The whole list is saved at once to /admin/api/whats-new. Until something is saved the site uses the list built into lib/whats-new.js, so the first save starts from that list and nothing disappears.
   const WN_SAVE = '/admin/api/whats-new';
-  const wn = { entries: [], board: 'house' };
+  const wn = { entries: [], board: 'house', editing: null };
   const wnSay = (text, kind) => { const x = $('wn-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
   const wnCall = async (method, body) => {
     const r = await fetch(WN_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
@@ -237,11 +237,28 @@
       const where = e.boards.length === 2 ? 'both sites' : e.boards[0] === 'house' ? 'House' : 'Senate';
       const when = e.date > today ? 'appears ' + nice(e.date) : 'since ' + nice(e.date);
       const note = where + ', ' + when + (e.days ? ', gone after ' + e.days + ' legislative day' + (e.days === 1 ? '' : 's') : ', stays in the list');
-      box.appendChild(item(nice(e.date), e.title, note + '. ' + e.text, '', async () => {
-        try { await wnSave(wn.entries.filter((x) => x.id !== e.id)); wnSay('Removed.', 'good'); } catch (err) { wnSay(err.message, 'bad'); }
-      }));
+      const row = item(nice(e.date), e.title, note + '. ' + e.text, wn.editing === e.id ? 'Editing' : '', async () => {
+        try { if (wn.editing === e.id) wnReset(); await wnSave(wn.entries.filter((x) => x.id !== e.id)); wnSay('Removed.', 'good'); } catch (err) { wnSay(err.message, 'bad'); }
+      });
+      const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
+      edit.addEventListener('click', () => {
+        wn.editing = e.id;
+        $('wn-title').value = e.title; $('wn-text').value = e.text; $('wn-date').value = e.date; $('wn-days').value = e.days || '';
+        wn.board = e.boards.length === 2 ? 'both' : e.boards[0]; pick($('wn-b'), wn.board, 'v');
+        $('wn-add').textContent = 'Save changes'; $('wn-cancel').hidden = false; wnSay(''); drawWn();
+        $('wn-title').focus();
+      });
+      row.insertBefore(edit, row.lastElementChild);
+      row.lastElementChild.style.marginLeft = 'var(--sp-8)';
+      box.appendChild(row);
     });
   };
+  const wnReset = () => {
+    wn.editing = null;
+    $('wn-title').value = ''; $('wn-text').value = ''; $('wn-days').value = ''; $('wn-date').value = iso(new Date());
+    $('wn-add').textContent = 'Add entry'; $('wn-cancel').hidden = true;
+  };
+  $('wn-cancel').addEventListener('click', () => { wnReset(); wnSay(''); drawWn(); });
   $('wn-b').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; wn.board = b.dataset.v; pick($('wn-b'), wn.board, 'v'); });
   $('wn-date').value = iso(new Date());
   $('wn-form').addEventListener('submit', async (ev) => {
@@ -249,11 +266,12 @@
     const title = $('wn-title').value.trim(), text = $('wn-text').value.trim(), date = $('wn-date').value, days = $('wn-days').value.trim();
     if (!title || !text) { wnSay('A title and text are needed.', 'bad'); return; }
     const entry = { title, text, date, boards: wn.board === 'both' ? ['house', 'senate'] : [wn.board], days: days ? Number(days) : null };
+    const editing = wn.editing;
     const btn = $('wn-add'); btn.disabled = true;
     try {
-      await wnSave(wn.entries.concat([entry]));
-      $('wn-title').value = ''; $('wn-text').value = ''; $('wn-days').value = '';
-      wnSay('Added. It shows on the site within a minute or two.', 'good');
+      await wnSave(editing ? wn.entries.map((x) => (x.id === editing ? { ...entry, id: editing } : x)) : wn.entries.concat([entry]));
+      wnReset(); drawWn();
+      wnSay(editing ? 'Saved. It shows on the site within a minute or two.' : 'Added. It shows on the site within a minute or two.', 'good');
     } catch (err) { wnSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => {
