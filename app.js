@@ -11721,7 +11721,7 @@ if (globalThis.CommitteeWindow) CommitteeWindow.init({
     site: (code) => fetch('https://api.evanhollander.org/house-floor/api/committee-site?code=' + encodeURIComponent(code)).then((r) => (r.ok ? r.json() : null)),
     known: (date, events) => events.forEach((e) => _committeeExtra.set(e.id, { ...e, date })),   // the days after today, so a meeting there opens the meeting window too
     day: (date) => fetch('https://api.evanhollander.org/house-floor/api/committee-meetings?date=' + encodeURIComponent(date)).then((r) => (r.ok ? r.json() : null)),
-    bills: () => [].concat(billsData.ruleBills || [], billsData.suspensionBills || [], billsData.mayBeConsideredBills || [], billsData.alsoOnFloorBills || []),
+    bills: () => [['Under a special rule', billsData.ruleBills], ['Under suspension', billsData.suspensionBills], ['May be considered', billsData.mayBeConsideredBills], ['Also on the floor', billsData.alsoOnFloorBills]].flatMap(([group, list]) => (list || []).map((b) => ({ ...b, group }))),
 });
 
 // The Members modal (lib/members.js): the Clerk's roster gives a Member's first name (the roll call files carry only a surname) and district. Former Members are not on it, so they show as their surname with the dates they served.
