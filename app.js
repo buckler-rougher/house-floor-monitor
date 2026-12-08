@@ -3629,8 +3629,8 @@ function sortBillsForDisplay(bills) {
     const indexed = bills.map((b, i) => ({ ...b, _origIdx: b._origIdx ?? i }));
     if (billsSortMode === 'status') {
         return indexed.sort((a, b) => {
-            const pa = BILL_STATUS_SORT_ORDER[a.status] ?? 0;
-            const pb = BILL_STATUS_SORT_ORDER[b.status] ?? 0;
+            const pa = BILL_STATUS_SORT_ORDER[a.queuedByRule ? 'roll-call' : a.status] ?? 0;
+            const pb = BILL_STATUS_SORT_ORDER[b.queuedByRule ? 'roll-call' : b.status] ?? 0;
             if (pa !== pb) return pa - pb;
             return a._origIdx - b._origIdx;
         });
@@ -4568,6 +4568,12 @@ function updateBillsDisplay() {
         return;
     }
 
+    // QUEUED BY ITS RULE: once the special rule is adopted, a measure under it waits for the vote on passage, the way a suspension bill waits once a recorded vote is requested. It is shown the same
+    // way (the yellow ring, sorted after the ones not yet taken up) but is NOT given the 'roll-call' status itself: that would fire a "Vote opened" alert for it.
+    for (const b of billsData.ruleBills || []) {
+        const r = ruleForBill(b.id);
+        b.queuedByRule = !!(r && r.ruleStatus === 'passed' && b.status === 'scheduled');
+    }
     // the filters on the sort row: tracked only, and one committee
     const filterBills = arr => { const out = billsTrackedFilterOn ? arr.filter(b => isBillTracked(b.id)) : arr; return billsCommitteeKey ? out.filter(b => CommitteeFilter.matches(b, billsCommitteeKey)) : out; };
     const sortedRule = sortBillsForDisplay(filterBills(billsData.ruleBills));
@@ -4764,9 +4770,10 @@ function paintBillsCommitteeDrawer() {
 
 function createBillCard(bill, procedure) {
     billDataMap.set(bill.id, { ...bill, procedure });
-    const statusClass = bill.status || 'scheduled';
+    const queued = !!bill.queuedByRule;   // its special rule has been adopted and the vote on passage is next
+    const statusClass = queued ? 'roll-call' : (bill.status || 'scheduled');
     const statusSymbol = StatusMarks.card(bill.status);
-    const actionText = bill.statusText || bill.latestAction || 'Scheduled for consideration';
+    const actionText = queued ? 'Rule adopted, awaiting vote' : (bill.statusText || bill.latestAction || 'Scheduled for consideration');
     const actionDate = bill.latestActionDate ? formatDate(bill.latestActionDate) : '';
 
     const rice = computeRiceIndex(bill);
@@ -5137,11 +5144,12 @@ function openBillModal(billId, opts = {}) {
 
     const procedureClass = bill.procedure === 'suspension' ? 'suspension' : (bill.procedure === 'maybe' || bill.procedure === 'also') ? 'maybe' : bill.procedure === 'hres' ? 'rule' : 'rule';
     const procedureLabel = bill.procedure === 'suspension' ? 'UNDER SUSPENSION' : bill.procedure === 'maybe' ? 'MAY BE CONSIDERED' : bill.procedure === 'also' ? 'NOT ON THE SCHEDULE' : bill.procedure === 'hres' ? 'SPECIAL RULE' : 'SUBJECT TO A RULE';
-    const statusClass = bill.status || 'scheduled';
-    const statusLabel = bill.status === 'disposed'
+    const queuedByRule = !!bill.queuedByRule;
+    const statusClass = queuedByRule ? 'roll-call' : (bill.status || 'scheduled');
+    const statusLabel = queuedByRule ? 'RULE ADOPTED' : bill.status === 'disposed'
         ? (/^referred/i.test(bill.latestAction || bill.statusText || '') ? 'REFERRED' : /^tabled/i.test(bill.latestAction || bill.statusText || '') ? 'TABLED' : 'SET ASIDE')
         : ({ passed: 'PASSED', failed: 'FAILED', 'roll-call': 'VOTE REQUESTED' }[bill.status] || 'SCHEDULED');
-    const actionText = bill.statusText || bill.latestAction || 'Scheduled for consideration';
+    const actionText = queuedByRule ? 'Rule adopted, awaiting vote' : (bill.statusText || bill.latestAction || 'Scheduled for consideration');
     const actionDate = bill.latestActionDate ? formatDate(bill.latestActionDate) : '';
     // Decode Congress.gov HTML entities (&nbsp; &mdash; etc.) and strip any tags before escaping
     const summaryText = bill.summary ? inertHtml(bill.summary).textContent.trim() : '';
