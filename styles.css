@@ -14661,3 +14661,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 
 /* a meeting's status as the Clerk gives it (Rescheduled, Canceled, Postponed), a tag after the title */
 .committee-status { display: inline-block; margin-left: var(--sp-8); padding: 1px 7px; border-radius: var(--radius-4); vertical-align: middle; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; white-space: nowrap; color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 14%, transparent); }
+
+.cw-site:not(:empty) { margin-right: var(--sp-12); }

@@ -92,4 +92,11 @@ ok('a status beside a title (Rescheduled) is its own field, and a row with one n
   assert.strictEqual(d.events[1].location, '310 CHOB');
 });
 
+ok('a committee\'s own website is read from the Clerk\'s page; none (or not a web address) is null', () => {
+  assert.strictEqual(CM.parseSite('<span class="phone">Website: <a aria-label="go to website https://agriculture.house.gov/" tabindex="0" href=https://agriculture.house.gov/ class="external">x</a></span>'), 'https://agriculture.house.gov/');
+  assert.strictEqual(CM.parseSite('<p>Website: <a href="https://judiciary.house.gov/">x</a></p>'), 'https://judiciary.house.gov/');
+  assert.strictEqual(CM.parseSite('<p>Website: <a href="javascript:alert(1)">x</a></p>'), null);
+  assert.strictEqual(CM.parseSite('<p>no site here</p>'), null);
+});
+
 console.log(`\n${n} passed`);

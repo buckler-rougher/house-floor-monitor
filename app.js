@@ -11717,6 +11717,7 @@ if (globalThis.CommitteeWindow) CommitteeWindow.init({
         return out;
     },
     today: () => _committee,
+    site: (code) => fetch('https://api.evanhollander.org/house-floor/api/committee-site?code=' + encodeURIComponent(code)).then((r) => (r.ok ? r.json() : null)),
     known: (date, events) => events.forEach((e) => _committeeExtra.set(e.id, { ...e, date })),   // the days after today, so a meeting there opens the meeting window too
     day: (date) => fetch('https://api.evanhollander.org/house-floor/api/committee-meetings?date=' + encodeURIComponent(date)).then((r) => (r.ok ? r.json() : null)),
     bills: () => [].concat(billsData.ruleBills || [], billsData.suspensionBills || [], billsData.mayBeConsideredBills || [], billsData.alsoOnFloorBills || []),
