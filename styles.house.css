@@ -13454,7 +13454,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
 .cw-meetings { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
 .cw-bills { list-style: none; margin: 0; padding: 0; }
-.cw-bills li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; column-gap: var(--sp-10); padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); font-size: var(--fs-md); color: var(--text-secondary); }
+.cw-bills li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; column-gap: var(--sp-10); padding: 8px var(--sp-10); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; border-top: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); font-size: var(--fs-md); color: var(--text-secondary); }
 
 .cw-bills .mem-bill, .mem-body .cw-bills .mem-bill { margin: 0; justify-self: start; }
 .cw-subs { display: flex; flex-direction: column; gap: var(--sp-8); }
@@ -13480,3 +13480,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-open-btn { flex: none; box-sizing: border-box; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; line-height: 1.2; white-space: nowrap; color: var(--text-muted); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); border-radius: 5px; padding: 4px 10px; cursor: pointer; transition: color var(--dur-150) ease, background var(--dur-150) ease, border-color var(--dur-150) ease; }
 .cw-open-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.08); border-color: var(--text-muted); }
 @media (max-width: 640px) { .panel-header .cw-open-btn { margin-left: var(--sp-10); height: 20px; padding-top: 0; padding-bottom: 0; display: inline-flex; align-items: center; } }
+
+.cw-bills li:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
