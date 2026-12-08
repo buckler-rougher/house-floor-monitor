@@ -13473,3 +13473,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .committee-panel > .panel-header .panel-header-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; row-gap: var(--sp-6); margin-left: auto; }
 .committee-panel > .panel-header .panel-source { white-space: normal; min-width: 0; }
 .committee-panel .cw-open { flex: none; }
+
+.committee-status { display: inline-block; margin-left: var(--sp-8); padding: 1px 7px; border-radius: var(--radius-4); vertical-align: middle; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; white-space: nowrap; color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 14%, transparent); }
