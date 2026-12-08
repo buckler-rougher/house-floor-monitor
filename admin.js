@@ -60,7 +60,7 @@
     left.appendChild(line);
     if (note) left.appendChild(el('small', null, note));
     row.appendChild(left);
-    if (remove) { const b = el('button', 'adm-remove', 'Remove'); b.type = 'button'; b.addEventListener('click', remove); row.appendChild(b); }
+    if (remove) { const b = el('button', 'adm-remove adm-danger', 'Remove'); b.type = 'button'; b.addEventListener('click', remove); row.appendChild(b); }
     return row;
   };
 
@@ -198,7 +198,7 @@
       const inp = el('input', 'suggest-input'); inp.type = 'text'; inp.placeholder = 'H.R. 9495'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Bill to attach to ' + b.short);
       const go = el('button', 'adm-add', 'Attach'); go.type = 'submit';
       inner.append(inp, go);
-      if (b.attached) { const rs = el('button', 'adm-remove', 'Use the board\u2019s pick'); rs.type = 'button'; rs.addEventListener('click', async () => { apSay(''); try { await apAttach(b, ''); drawAp(); apSay(b.short + ': back to the bill the board found.', 'good'); } catch (err) { apSay(err.message, 'bad'); } }); inner.appendChild(rs); }
+      if (b.attached) { const rs = el('button', 'adm-remove', 'Use the site\u2019s pick'); rs.type = 'button'; rs.addEventListener('click', async () => { apSay(''); try { await apAttach(b, ''); drawAp(); apSay(b.short + ': back to the bill the board found.', 'good'); } catch (err) { apSay(err.message, 'bad'); } }); inner.appendChild(rs); }
       inner.addEventListener('submit', async (ev) => {
         ev.preventDefault(); apSay('');
         const v = inp.value.trim();
