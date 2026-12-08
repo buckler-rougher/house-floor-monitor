@@ -38,6 +38,13 @@
         .adm-form { display: grid; gap: var(--sp-16); }   /* a form inside a body: the same rhythm between rows as the body's own */
         .adm-field .suggest-input { box-sizing: border-box; height: 2.5rem; resize: none; }   /* one height for text, date, and number fields; none of them is a textarea */
         .adm-field .suggest-input[type="date"], .adm-field .suggest-input[type="number"] { appearance: none; -webkit-appearance: none; line-height: 1.2; }
+        .adm-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.28s ease, opacity 0.28s ease, visibility 0s linear 0.28s; }
+        .adm-collapse.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.28s ease, opacity 0.28s ease; }
+        .adm-collapse-in { min-height: 0; overflow: hidden; }
+        .panel-header-right .adm-remove { margin-left: var(--sp-12); }
+        @media (prefers-reduced-motion: reduce) { .adm-collapse, .adm-collapse.open { transition: none; } }
+        .adm-fund .adm-fold-in { overflow: visible; }
+        .adm-fund .adm-fold-in .suggest-input { flex: 0 1 180px; }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
         .adm-ap { padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
         .adm-ap:first-of-type { border-top: 0; }
@@ -65,9 +72,9 @@
     <section class="adm-panel" aria-labelledby="h-now">
         <div class="panel-header">
             <span class="panel-label" data-icon="calendar" id="h-now">On the schedule now</span>
-            <div class="panel-header-right"><span class="panel-source" id="now-week"></span></div>
+            <div class="panel-header-right"><span class="panel-source" id="now-week"></span><button type="button" class="adm-remove" id="now-tog" aria-expanded="false" aria-controls="now-fold">Show</button></div>
         </div>
-        <div class="adm-body" id="now"><p class="adm-empty">Loading…</p></div>
+        <div class="adm-collapse" id="now-fold"><div class="adm-collapse-in"><div class="adm-body" id="now"><p class="adm-empty">Loading…</p></div></div></div>
     </section>
 
     <section class="adm-panel" aria-labelledby="h-add">
@@ -113,6 +120,17 @@
         </div>
         <div class="adm-body">
             <p class="adm-lead">The panel reads each bill's stage from Congress.gov. If it is late or wrong, set the stage here and the panel shows it, marked "Set by hand", until you choose Auto again. Bill attaches a different House bill to a subcommittee, for when the board found the wrong one or none. It shows on both sites within a few minutes.</p>
+            <form class="adm-fund" id="fd-form" novalidate>
+                <div class="adm-field">
+                    <label class="suggest-label" for="fd-date">FUNDED THROUGH <span class="suggest-opt" id="fd-now"></span></label>
+                    <div class="adm-fold-in adm-fund-row">
+                        <input class="suggest-input" id="fd-date" type="date">
+                        <button type="submit" class="adm-add" id="fd-set">Set</button>
+                        <button type="button" class="adm-remove" id="fd-auto" hidden>Auto</button>
+                    </div>
+                </div>
+                <p class="adm-say" id="fd-say" role="status"></p>
+            </form>
             <div id="ap"><p class="adm-empty">Loading…</p></div>
             <p class="adm-say" id="ap-say" role="status"></p>
         </div>

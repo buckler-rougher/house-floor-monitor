@@ -5172,6 +5172,17 @@ async function loadAppropriationsOverrides(env) {
   _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
   return map;
 }
+// The date the government is funded through, when the one read from the continuing resolution is wrong or missing: { through: 'YYYY-MM-DD', at }. Applied in handleAppropriations, like the stages.
+const APPROPS_FUNDING_KEY = 'approps-funding-v1';
+async function loadAppropriationsFunding(env) {
+  const mem = _mGet(APPROPS_FUNDING_KEY);
+  if (mem) return JSON.parse(mem);
+  let o = null;
+  try { const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(APPROPS_FUNDING_KEY) : null; if (raw) o = JSON.parse(raw); } catch { /* none kept */ }
+  if (!o || typeof o.through !== 'string') o = {};
+  _mSet(APPROPS_FUNDING_KEY, JSON.stringify(o), 30_000);
+  return o;
+}
 const APPROPS_ATTACHED_KEY = 'approps-attached-v1';
 async function loadAppropriationsAttached(env) {
   const mem = _mGet(APPROPS_ATTACHED_KEY);
@@ -5188,6 +5199,12 @@ async function handleAppropriations(env) {
   try {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
+    const hand = await loadAppropriationsFunding(env);
+    if (hand.through) {
+      // the owner's date wins; the programs the resolution's own text extended to the old date are no longer true of it, so they are dropped
+      const f = data.funding || { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' };
+      data.funding = { ...f, through: hand.through, expires: undefined, hand: true };
+    }
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
 }
@@ -5202,9 +5219,18 @@ async function handleAppropriationsOverrides(request, env) {
   const readMap = async (key) => { const raw = await env.HLS_CACHE.get(key); const m = raw ? JSON.parse(raw) : {}; if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('not a map'); return m; };
   let map, attached;
   try { map = await readMap(APPROPS_OVERRIDES_KEY); attached = await readMap(APPROPS_ATTACHED_KEY); } catch { return say(503, { error: 'The saved settings could not be read just now. Nothing was changed.' }); }
-  if (request.method === 'GET') return say(200, { overrides: map, attached });
+  const fundingHand = await loadAppropriationsFunding(env);
+  if (request.method === 'GET') return say(200, { overrides: map, attached, funding: fundingHand.through ? fundingHand : null });
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const AP = globalThis.Appropriations;
+  if (body && (body.action === 'funding-set' || body.action === 'funding-clear')) {
+    const through = String(body.through || '');
+    if (body.action === 'funding-set' && (!/^\d{4}-\d{2}-\d{2}$/.test(through) || Number.isNaN(Date.parse(through + 'T12:00:00Z')))) return say(400, { error: 'the date must be YYYY-MM-DD' });
+    const value = body.action === 'funding-set' ? { through, at: new Date().toISOString().slice(0, 10) } : {};
+    try { await env.HLS_CACHE.put(APPROPS_FUNDING_KEY, JSON.stringify(value)); } catch { return say(503, { error: 'The date could not be saved just now. Nothing was changed.' }); }
+    _mSet(APPROPS_FUNDING_KEY, JSON.stringify(value), 30_000);
+    return say(200, { overrides: map, attached, funding: value.through ? value : null });
+  }
   const today = new Date().toISOString().slice(0, 10);
   if (body && (body.action === 'attach' || body.action === 'unattach')) {
     const { short, number, clear, error } = AP.cleanAttach(body);

@@ -89,6 +89,11 @@
     });
     if (!any) box.appendChild(el('p', 'adm-empty', 'Nothing is listed for this week yet.'));
   };
+  $('now-tog').addEventListener('click', () => {
+    const on = !$('now-fold').classList.contains('open');
+    $('now-fold').classList.toggle('open', on);
+    $('now-tog').setAttribute('aria-expanded', String(on)); $('now-tog').textContent = on ? 'Hide' : 'Show';
+  });
   const loadNow = async () => {
     if (STAGING) { drawNow({ weekDate: 'Sample week', ruleBills: state.entries.filter((e) => e.section === 'rule' && e.week === weeks[0]).map((e) => ({ id: e.id, title: e.title, addedByHand: true })), suspensionBills: [{ id: 'H.R. 1964', title: 'A bill considered under suspension' }], mayBeConsideredBills: [] }); return; }
     try { const r = await fetch(BILLS); drawNow(await r.json()); } catch { $('now').textContent = ''; $('now').appendChild(el('p', 'adm-empty', 'The schedule could not be read just now.')); }
@@ -143,6 +148,24 @@
     await apPost(id ? { action: 'attach', short: b.short, id } : { action: 'unattach', short: b.short });
     await apLoad();
   };
+  // the funding date: the one read from the continuing resolution, or the one set here (marked, with Auto to go back)
+  const fdSay = (text, kind) => { const x = $('fd-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const drawFd = () => {
+    const f = apData && apData.funding;
+    $('fd-now').textContent = f && f.through ? '(now ' + nice(f.through) + (f.hand ? ', set by hand' : ', read from the resolution') + ')' : '(none read)';
+    $('fd-auto').hidden = !(f && f.hand);
+    if (f && f.through) $('fd-date').value = f.through;
+  };
+  $('fd-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); fdSay('');
+    const v = $('fd-date').value;
+    if (!v) { fdSay('Pick a date.', 'bad'); return; }
+    try { if (STAGING) apData.funding = { ...(apData.funding || {}), through: v, hand: true }; else { await apPost({ action: 'funding-set', through: v }); await apLoad(); } drawFd(); fdSay('Set. The panel shows it within a couple of minutes.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
+  });
+  $('fd-auto').addEventListener('click', async () => {
+    fdSay('');
+    try { if (STAGING) apData.funding = { ...(apData.funding || {}), hand: false }; else { await apPost({ action: 'funding-clear' }); await apLoad(); } drawFd(); fdSay('Back to the date in the resolution.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
+  });
   const drawAp = () => {
     const box = $('ap'); box.textContent = '';
     $('ap-fy').textContent = apData.fiscalYear ? 'FY' + apData.fiscalYear : '';
@@ -191,7 +214,7 @@
     });
   };
   (async () => {
-    try { await apLoad(); drawAp(); } catch { $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
+    try { await apLoad(); drawAp(); drawFd(); } catch { $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
   })();
   // ── What's new ──────────────────────────────────────────────────────────────
   // The whole list is saved at once to /admin/api/whats-new. Until something is saved the site uses the list built into lib/whats-new.js, so the first save starts from that list and nothing disappears.
