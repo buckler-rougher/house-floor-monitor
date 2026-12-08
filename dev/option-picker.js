@@ -27,6 +27,11 @@
     const st = document.head.appendChild(document.createElement('style'));
     const bar = document.createElement('div');
     bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;display:flex;gap:6px;background:#000c;border:1px solid #fff3;border-radius:10px;padding:6px;max-width:96vw;flex-wrap:wrap;justify-content:center';
+    // every click copies the option (its label and CSS) to the clipboard, so it can be pasted straight into a message
+    const copyChoice = (text, b) => {
+      const done = () => { const t = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 900); };
+      try { navigator.clipboard.writeText(text).then(done, () => {}); } catch (e) { /* needs a secure page */ }
+    };
     const set = (k) => {
       if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
       mode = k; st.textContent = OPTIONS[k].css || '';
@@ -38,7 +43,7 @@
       const b = document.createElement('button');
       b.dataset.k = k; b.textContent = OPTIONS[k].label;
       b.style.cssText = 'color:#fff;border:0;border-radius:7px;padding:7px 11px;cursor:pointer;font:12px system-ui;background:#1a2233';
-      b.onclick = () => set(k);
+      b.onclick = () => { set(k); copyChoice(OPTIONS[k].label + (OPTIONS[k].css ? '\n' + OPTIONS[k].css : ''), b); };
       bar.appendChild(b);
     });
     document.body.appendChild(bar);
