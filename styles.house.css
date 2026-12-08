@@ -13455,7 +13455,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-h4 em { font-style: normal; margin-left: 6px; }
 .cw-meet { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
 .cw-meet:hover { background: rgba(255, 255, 255, 0.04); }
-.cw-meet .mem-meet-time small { display: block; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
 .cw-meetings { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
 .cw-bills { list-style: none; margin: 0; padding: 0; }
 .cw-bills li { display: flex; align-items: baseline; gap: var(--sp-10); padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); font-size: var(--fs-md); color: var(--text-secondary); }

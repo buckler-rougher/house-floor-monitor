@@ -7842,6 +7842,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
 .committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
+.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
 .committee-panel > .panel-header { height: auto; min-height: 52px; flex-wrap: wrap; row-gap: var(--sp-6); padding-top: var(--sp-10); padding-bottom: var(--sp-10); }
 .committee-panel > .panel-header .panel-header-right { flex-wrap: wrap; justify-content: flex-end; min-width: 0; row-gap: var(--sp-6); margin-left: auto; }
 .committee-panel > .panel-header .panel-source { white-space: normal; min-width: 0; }
