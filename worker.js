@@ -7,6 +7,8 @@ import './lib/bill-id.js';
 import './lib/crec-index.js';
 // Measures added to the weekly schedule by hand (the admin page): see lib/manual-bills.mjs.
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
+// The What's new list, kept by hand on the admin page: see lib/whats-new-store.mjs.
+import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions — see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -5170,6 +5172,17 @@ async function loadAppropriationsOverrides(env) {
   _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
   return map;
 }
+// The date the government is funded through, when the one read from the continuing resolution is wrong or missing: { through: 'YYYY-MM-DD', at }. Applied in handleAppropriations, like the stages.
+const APPROPS_FUNDING_KEY = 'approps-funding-v1';
+async function loadAppropriationsFunding(env) {
+  const mem = _mGet(APPROPS_FUNDING_KEY);
+  if (mem) return JSON.parse(mem);
+  let o = null;
+  try { const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(APPROPS_FUNDING_KEY) : null; if (raw) o = JSON.parse(raw); } catch { /* none kept */ }
+  if (!o || typeof o.through !== 'string') o = {};
+  _mSet(APPROPS_FUNDING_KEY, JSON.stringify(o), 30_000);
+  return o;
+}
 const APPROPS_ATTACHED_KEY = 'approps-attached-v1';
 async function loadAppropriationsAttached(env) {
   const mem = _mGet(APPROPS_ATTACHED_KEY);
@@ -5186,6 +5199,12 @@ async function handleAppropriations(env) {
   try {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
+    const hand = await loadAppropriationsFunding(env);
+    if (hand.through) {
+      // the owner's date wins; the programs the resolution's own text extended to the old date are no longer true of it, so they are dropped
+      const f = data.funding || { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' };
+      data.funding = { ...f, through: hand.through, expires: undefined, hand: true };
+    }
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
 }
@@ -5200,9 +5219,18 @@ async function handleAppropriationsOverrides(request, env) {
   const readMap = async (key) => { const raw = await env.HLS_CACHE.get(key); const m = raw ? JSON.parse(raw) : {}; if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('not a map'); return m; };
   let map, attached;
   try { map = await readMap(APPROPS_OVERRIDES_KEY); attached = await readMap(APPROPS_ATTACHED_KEY); } catch { return say(503, { error: 'The saved settings could not be read just now. Nothing was changed.' }); }
-  if (request.method === 'GET') return say(200, { overrides: map, attached });
+  const fundingHand = await loadAppropriationsFunding(env);
+  if (request.method === 'GET') return say(200, { overrides: map, attached, funding: fundingHand.through ? fundingHand : null });
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const AP = globalThis.Appropriations;
+  if (body && (body.action === 'funding-set' || body.action === 'funding-clear')) {
+    const through = String(body.through || '');
+    if (body.action === 'funding-set' && (!/^\d{4}-\d{2}-\d{2}$/.test(through) || Number.isNaN(Date.parse(through + 'T12:00:00Z')))) return say(400, { error: 'the date must be YYYY-MM-DD' });
+    const value = body.action === 'funding-set' ? { through, at: new Date().toISOString().slice(0, 10) } : {};
+    try { await env.HLS_CACHE.put(APPROPS_FUNDING_KEY, JSON.stringify(value)); } catch { return say(503, { error: 'The date could not be saved just now. Nothing was changed.' }); }
+    _mSet(APPROPS_FUNDING_KEY, JSON.stringify(value), 30_000);
+    return say(200, { overrides: map, attached, funding: value.through ? value : null });
+  }
   const today = new Date().toISOString().slice(0, 10);
   if (body && (body.action === 'attach' || body.action === 'unattach')) {
     const { short, number, clear, error } = AP.cleanAttach(body);
@@ -7657,6 +7685,40 @@ async function handleScheduleAdditions(request, env) {
   return say(200, { entries: list });
 }
 
+// ── The What's new list, kept by hand ────────────────────────────────────────
+// One KV key, written only when the owner saves (a handful of writes a month). GET /api/whats-new is public: { entries: [...] }, or { entries: null } when nothing has been saved, and the site then uses
+// the list built into lib/whats-new.js. The admin route (a bearer token, as the schedule's) reads the same key and replaces the whole list.
+const WHATS_NEW_KEY = 'whats-new-v1';
+async function readWhatsNew(env) {
+  const mem = _mGet(WHATS_NEW_KEY);
+  if (mem) return JSON.parse(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(WHATS_NEW_KEY) : null;
+  const list = raw ? JSON.parse(raw) : { entries: null };
+  _mSet(WHATS_NEW_KEY, JSON.stringify(list), 60_000);
+  return list;
+}
+async function handleWhatsNew(request, env) {
+  let body;
+  try { body = await readWhatsNew(env); } catch { body = { entries: null }; }
+  return new Response(JSON.stringify(body), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+}
+async function handleAdminWhatsNew(request, env) {
+  if (!scheduleAuthorized(request, env)) return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  if (request.method === 'GET') {
+    try { const raw = await env.HLS_CACHE.get(WHATS_NEW_KEY); return say(200, raw ? JSON.parse(raw) : { entries: null }); } catch { return say(503, { error: 'The saved list could not be read just now.' }); }
+  }
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const { entries, error } = cleanWhatsNew(body && body.entries);
+  if (error) return say(400, { error });
+  const value = JSON.stringify({ entries });
+  try { await env.HLS_CACHE.put(WHATS_NEW_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'The list could not be saved just now. Nothing was changed.' }); }
+  _mSet(WHATS_NEW_KEY, value, 60_000);
+  return say(200, { entries });
+}
+
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
 // "secret not set" from "secret set but rejected (403)" from "API down" —
@@ -7824,6 +7886,10 @@ async function handleRequest(request, env) {
     return await handleScheduleAdditions(request, env);
   } else if (path === '/api/admin/approps-overrides' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAppropriationsOverrides(request, env);
+  } else if (path === '/api/admin/whats-new' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminWhatsNew(request, env);
+  } else if (path === '/api/whats-new' && request.method === 'GET') {
+    return await handleWhatsNew(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {
     return await handleVotingDaysSource(request);
   } else if (path === '/api/whip-source' && request.method === 'GET') {

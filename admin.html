@@ -33,8 +33,20 @@
         .adm-item small { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
         .adm-tag { font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-blue); background: rgba(88, 166, 255, 0.12); border-radius: var(--radius-3); padding: 2px 6px; margin-left: var(--sp-10); white-space: nowrap; }
         .adm-remove { flex: 0 0 auto; font: inherit; font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); background: none; border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 4px 10px; cursor: pointer; }
-        .adm-remove:hover { color: var(--accent-red); border-color: var(--accent-red); }
+        .adm-remove:hover { color: var(--text-primary); border-color: var(--text-muted); }   /* neutral: Edit, Show, Cancel, and the rest are not dangerous */
+        .adm-remove.adm-danger:hover { color: var(--accent-red); border-color: var(--accent-red); }   /* red is for Remove only */
         .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+        .adm-form { display: grid; gap: var(--sp-16); }   /* a form inside a body: the same rhythm between rows as the body's own */
+        .adm-field .suggest-input { box-sizing: border-box; height: 2.5rem; resize: none; }   /* one height for text, date, and number fields; none of them is a textarea */
+        .adm-field .suggest-input[type="date"], .adm-field .suggest-input[type="number"] { appearance: none; -webkit-appearance: none; line-height: 1.2; }
+        .adm-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.28s ease, opacity 0.28s ease, visibility 0s linear 0.28s; }
+        .adm-collapse.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.28s ease, opacity 0.28s ease; }
+        .adm-collapse-in { min-height: 0; overflow: hidden; }
+        .panel-header-right .adm-remove { margin-left: var(--sp-12); }
+        @media (prefers-reduced-motion: reduce) { .adm-collapse, .adm-collapse.open { transition: none; } }
+        .adm-fund .adm-fold-in, #wn-form .adm-fold-in { overflow: visible; }
+        .adm-fund .adm-fold-in .suggest-input { flex: 0 1 180px; }
+        .adm-btns { display: flex; gap: var(--sp-8); flex: 0 0 auto; margin-left: auto; }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
         .adm-ap { padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
         .adm-ap:first-of-type { border-top: 0; }
@@ -62,9 +74,9 @@
     <section class="adm-panel" aria-labelledby="h-now">
         <div class="panel-header">
             <span class="panel-label" data-icon="calendar" id="h-now">On the schedule now</span>
-            <div class="panel-header-right"><span class="panel-source" id="now-week"></span></div>
+            <div class="panel-header-right"><span class="panel-source" id="now-week"></span><button type="button" class="adm-remove" id="now-tog" aria-expanded="false" aria-controls="now-fold">Show</button></div>
         </div>
-        <div class="adm-body" id="now"><p class="adm-empty">Loading…</p></div>
+        <div class="adm-collapse" id="now-fold"><div class="adm-collapse-in"><div class="adm-body" id="now"><p class="adm-empty">Loading…</p></div></div></div>
     </section>
 
     <section class="adm-panel" aria-labelledby="h-add">
@@ -110,8 +122,63 @@
         </div>
         <div class="adm-body">
             <p class="adm-lead">The panel reads each bill's stage from Congress.gov. If it is late or wrong, set the stage here and the panel shows it, marked "Set by hand", until you choose Auto again. Bill attaches a different House bill to a subcommittee, for when the board found the wrong one or none. It shows on both sites within a few minutes.</p>
+            <form class="adm-fund" id="fd-form" novalidate>
+                <div class="adm-field">
+                    <label class="suggest-label" for="fd-date">FUNDED THROUGH <span class="suggest-opt" id="fd-now"></span></label>
+                    <div class="adm-fold-in adm-fund-row">
+                        <input class="suggest-input" id="fd-date" type="date">
+                        <button type="submit" class="adm-add" id="fd-set">Set</button>
+                        <button type="button" class="adm-remove" id="fd-auto" hidden>Auto</button>
+                    </div>
+                </div>
+                <p class="adm-say" id="fd-say" role="status"></p>
+            </form>
             <div id="ap"><p class="adm-empty">Loading…</p></div>
             <p class="adm-say" id="ap-say" role="status"></p>
+        </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="h-wn">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-wn">What's new</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">The list behind the footer link, the dot, and the banner. An entry appears on its date at the top of the page (the banner and the footer dot) and stays there for the number of legislative days you give, five if you leave it blank. It then leaves the top of the page and stays in the What's new list.</p>
+            <div id="wn"><p class="adm-empty">Loading…</p></div>
+            <form class="adm-form" id="wn-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-title">TITLE <span class="suggest-req">*</span></label>
+                        <input class="suggest-input" id="wn-title" type="text" maxlength="80" autocomplete="off">
+                    </div>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="wn-b-l">SITE</span>
+                        <div class="bills-sort-switcher" id="wn-b" role="group" aria-labelledby="wn-b-l">
+                            <button type="button" class="bills-sort-btn active" data-v="house" aria-pressed="true">House</button>
+                            <button type="button" class="bills-sort-btn" data-v="senate" aria-pressed="false">Senate</button>
+                            <button type="button" class="bills-sort-btn" data-v="both" aria-pressed="false">Both</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-text">TEXT <span class="suggest-req">*</span> <span class="suggest-opt">(240 characters at most)</span></label>
+                        <textarea class="suggest-textarea" id="wn-text" rows="5" maxlength="240" autocomplete="off"></textarea>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-date">APPEARS ON</label>
+                        <input class="suggest-input" id="wn-date" type="date">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-days">ON TOP OF THE PAGE FOR <span class="suggest-opt">(legislative days)</span></label>
+                        <input class="suggest-input" id="wn-days" type="number" min="1" max="365" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
+                <p class="adm-say" id="wn-say" role="status"></p>
+                <div class="adm-fold-in adm-fund-row"><button type="submit" class="adm-add" id="wn-add">Add entry</button><button type="button" class="adm-remove" id="wn-cancel" hidden>Cancel</button></div>
+            </form>
         </div>
     </section>
 
@@ -122,6 +189,7 @@
         <div class="adm-body" id="hand"></div>
     </section>
 </main>
+<script src="lib/whats-new.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>
