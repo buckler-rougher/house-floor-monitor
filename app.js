@@ -11697,6 +11697,28 @@ setInterval(loadCommitteeMeetings, 10 * 60 * 1000);
 setInterval(loadDischargePetitions, 10 * 60 * 1000);
 setInterval(loadDischargeCalendar, 15 * 60 * 1000);
 
+// The Committees window (lib/committee-window.js): the directory of House committees and a window for each, opened from any committee chip. Everything in it comes from the Clerk's Member roster and meetings calendar.
+if (globalThis.CommitteeWindow) CommitteeWindow.init({
+    roster: async () => {
+        const doc = parseMemberDataXml(await getMemberDataXml());
+        const out = [];
+        doc.querySelectorAll('member').forEach((el) => {
+            const m = memberMatchFromElement(el);
+            if (!m.bioguideId || m.state === 'XX') return;
+            const dist = (el.querySelector('statedistrict')?.textContent.trim().match(/^[A-Z]{2}(\d\d)$/) || [])[1] || '';
+            out.push({
+                id: m.bioguideId, first: m.firstName, last: m.lastName, party: m.party, state: m.state, district: dist.replace(/^00$/, 'AL'),
+                committees: [...el.querySelectorAll('committee-assignments > committee')].map((c) => ({ code: c.getAttribute('comcode'), rank: Number(c.getAttribute('rank')) || 0, lead: c.getAttribute('leadership') || '' })),
+                subcommittees: [...el.querySelectorAll('committee-assignments > subcommittee')].map((c) => ({ code: c.getAttribute('subcomcode'), rank: Number(c.getAttribute('rank')) || 0, lead: c.getAttribute('leadership') || '' })),
+            });
+        });
+        return out;
+    },
+    today: () => _committee,
+    day: (date) => fetch('https://api.evanhollander.org/house-floor/api/committee-meetings?date=' + encodeURIComponent(date)).then((r) => (r.ok ? r.json() : null)),
+    bills: () => [].concat(billsData.ruleBills || [], billsData.suspensionBills || [], billsData.mayBeConsideredBills || [], billsData.alsoOnFloorBills || []),
+});
+
 // The Members modal (lib/members.js): the Clerk's roster gives a Member's first name (the roll call files carry only a surname) and district. Former Members are not on it, so they show as their surname with the dates they served.
 if (globalThis.Members) Members.init({
     meetings: () => (_committee && Array.isArray(_committee.events) ? { date: _committee.date, events: _committee.events } : null),

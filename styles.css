@@ -14604,3 +14604,59 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .committee-card .bill-chevron { align-self: center; }
 @media (max-width: 640px) { .committee-card { grid-template-columns: 4.4rem minmax(0, 1fr) auto; } .committee-card .committee-name { flex-wrap: wrap; } .committee-card .cm-sub { white-space: normal; } }
 .cm-kicker { display: flex; align-items: center; min-width: 0; }
+
+/* ───────────── Committees window (lib/committee-window.js): the Members window's pattern, for committees ───────────── */
+.cw-open { margin-right: var(--sp-8); order: 0; }
+.cw-head, .cw-row { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr); gap: var(--sp-10); align-items: center; }
+.cw-head { position: sticky; top: 0; z-index: 2; padding: 8px var(--sp-8); background: var(--bg-card); border-bottom: 1px solid var(--border-color); font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
+.cw-head .mem-th-name { text-align: left; }
+.cw-th { white-space: nowrap; }
+.cw-row .cw-name { display: flex; align-items: center; min-width: 0; gap: var(--sp-8); }
+.cw-row .cw-name .bill-modal-committee { max-width: 100%; }
+.cw-row .mem-dot { flex: none; margin: 0; }
+.cw-who { min-width: 0; }
+.cw-who .mem-who b { font-size: var(--fs-md); }
+.cw-row .mem-cell { align-items: flex-end; }
+@media (max-width: 640px) {
+  .cw-head, .cw-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .7fr); }
+  .cw-head .c1, .cw-row .c1, .cw-head .c3, .cw-row .c3 { display: none; }
+}
+/* a committee chip is a link to its window, wherever it sits (the filter's chips and a meeting's card keep their own jobs) */
+.has-committee-window .bill-modal-committee:not(.is-senate) { cursor: pointer; transition: border-color var(--dur-150) ease; }
+.has-committee-window .bills-committee-opt .bill-modal-committee, .has-committee-window .committee-card .bill-modal-committee { cursor: inherit; }
+.has-committee-window :not(.bills-committee-opt):not(.committee-card) > .bill-modal-committee:not(.is-senate):hover { border-top-color: var(--accent-blue); border-right-color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
+.cw-id p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.cw-split { display: flex; height: 22px; gap: 2px; margin: 0 0 var(--sp-4); border-radius: var(--radius-4); overflow: hidden; }
+.cw-seg { display: flex; align-items: center; justify-content: center; min-width: 26px; font-family: var(--font-mono); font-size: var(--fs-xs); color: #fff; }
+.cw-seg b { font-weight: 600; }
+.cw-seg.republican { background: color-mix(in srgb, var(--accent-red) 78%, #000); }
+.cw-seg.democrat { background: color-mix(in srgb, var(--accent-blue) 78%, #000); }
+.cw-seg.independent { background: var(--text-muted); }
+.cw-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px var(--sp-12); }
+.cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease; }
+.cw-person:hover { background: rgba(255, 255, 255, 0.05); }
+.cw-person:hover .mem-who b { color: var(--accent-blue); }
+.cw-role { margin-left: auto; flex: none; font-style: normal; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-amber); white-space: nowrap; }
+.cw-h4 { margin: var(--sp-10) 0 var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
+.cw-h4 em { font-style: normal; margin-left: 6px; }
+.cw-meet { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
+.cw-meet:hover { background: rgba(255, 255, 255, 0.04); }
+.cw-meet .mem-meet-time small { display: block; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.cw-meetings { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
+.cw-bills { list-style: none; margin: 0; padding: 0; }
+.cw-bills li { display: flex; align-items: baseline; gap: var(--sp-10); padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); font-size: var(--fs-md); color: var(--text-secondary); }
+.cw-subs { display: flex; flex-direction: column; gap: var(--sp-8); }
+.cw-sub { gap: 0; padding: 0; }
+.cw-sub-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-12); width: 100%; padding: var(--sp-10) var(--sp-12); background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-10); transition: background var(--dur-150) ease; }
+.cw-sub-head:hover { background: rgba(255, 255, 255, 0.04); }
+.cw-sub-name { display: flex; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+.cw-sub-name b { font-weight: 600; font-size: var(--fs-md); color: var(--text-primary); }
+.cw-sub-lead { font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; }
+.cw-sub-lead em { font-style: normal; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-amber); margin: 0 4px 0 10px; }
+.cw-sub-n { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-muted); }
+.cw-chev { color: var(--text-muted); transition: transform .34s var(--ease-emphasis); }
+.cw-sub.is-open .cw-chev { transform: rotate(180deg); }
+.cw-sub .mem-fold-in { padding: 0 var(--sp-8); }
+.cw-sub .mem-fold.is-open .mem-fold-in { padding-bottom: var(--sp-10); }
+@media (max-width: 640px) { .cw-sub-head { grid-template-columns: minmax(0, 1fr) auto auto; } .cw-sub-lead { display: none; } }
