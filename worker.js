@@ -5065,7 +5065,7 @@ async function handlePrivilegedResolutions(env) {
 // list written in the lib is used and `listSource` says so; `discovery` says what the lookup saw. A bill Congress.gov does not know is listed at stage 0 with
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
-async function handleAppropriations(env) {
+async function handleAppropriationsBase(env) {
   return kvCache(env, `appropriations-v8-${CURRENT_CONGRESS}`, 1800, async () => {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
@@ -5100,7 +5100,9 @@ async function handleAppropriations(env) {
       discovery.records = Object.keys(records).length;
       found = AP.discover(titled);
     } catch (e) { discovery.error = e.message; console.warn(`[house-floor] appropriations discovery: ${e.message}`); }
-    const set = found || { fiscalYear: AP.FALLBACK_YEAR, bills: AP.FALLBACK };
+    const set0 = found || { fiscalYear: AP.FALLBACK_YEAR, bills: AP.FALLBACK };
+    // bills the owner attached to a subcommittee by hand (the admin page) take that subcommittee's place; the answer is dropped when one is attached or cleared
+    const set = { ...set0, bills: AP.applyAttached(set0.bills, await loadAppropriationsAttached(env), CURRENT_CONGRESS) };
     const bills = await Promise.all(set.bills.map(async (b) => {
       const congress = found ? (b.congress || CURRENT_CONGRESS) : CURRENT_CONGRESS;
       const base = `https://api.congress.gov/v3/bill/${congress}/hr/${b.number}`;
@@ -5110,7 +5112,7 @@ async function handleAppropriations(env) {
       ]);
       const s = AP.stage(actions?.actions, bill?.laws, bill?.committeeReports);
       return {
-        id: `H.R. ${b.number}`, short: b.short, name: b.name, known: !!bill, title: bill?.title || null,
+        id: `H.R. ${b.number}`, short: b.short, name: b.name, attached: !!b.attached, known: !!bill, title: bill?.title || null,
         url: `https://www.congress.gov/bill/${congress}th-congress/house-bill/${b.number}`,
         ...s, latestAction: bill?.latestAction?.text || null, latestActionDate: bill?.latestAction?.actionDate || null,
       };
@@ -5154,6 +5156,71 @@ async function handleAppropriations(env) {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' },
     });
   });
+}
+
+// The panel's answer with the stages set by hand on the admin page applied (lib/appropriations.js `applyOverrides`). The overrides are applied HERE, after the kept answer, so a change
+// shows at the next load without waiting out the half hour the Congress.gov reading is kept. KV holds a small map under one key (written only when one is set or cleared).
+const APPROPS_OVERRIDES_KEY = 'approps-overrides-v1';
+async function loadAppropriationsOverrides(env) {
+  const mem = _mGet(APPROPS_OVERRIDES_KEY);
+  if (mem) return JSON.parse(mem);
+  let map = {};
+  try { const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(APPROPS_OVERRIDES_KEY) : null; if (raw) map = JSON.parse(raw); } catch { /* none kept */ }
+  if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
+  return map;
+}
+const APPROPS_ATTACHED_KEY = 'approps-attached-v1';
+async function loadAppropriationsAttached(env) {
+  const mem = _mGet(APPROPS_ATTACHED_KEY);
+  if (mem) return JSON.parse(mem);
+  let map = {};
+  try { const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(APPROPS_ATTACHED_KEY) : null; if (raw) map = JSON.parse(raw); } catch { /* none kept */ }
+  if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(map), 30_000);
+  return map;
+}
+async function handleAppropriations(env) {
+  const res = await handleAppropriationsBase(env);
+  if (!res.ok) return res;
+  try {
+    const data = await res.clone().json();
+    data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
+    return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
+  } catch { return res; }
+}
+// GET lists the stages and the attached bills; POST { action: 'set', id, stage } or { action: 'clear', id } changes a stage, { action: 'attach', short, id } or { action: 'unattach', short } a subcommittee's bill.
+// Admin only, like the schedule route (same tokens, same 404 for a stranger).
+async function handleAppropriationsOverrides(request, env) {
+  if (!scheduleAuthorized(request, env)) return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  // read strictly: a KV that cannot be read is not an empty map (a save would erase the others)
+  const readMap = async (key) => { const raw = await env.HLS_CACHE.get(key); const m = raw ? JSON.parse(raw) : {}; if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('not a map'); return m; };
+  let map, attached;
+  try { map = await readMap(APPROPS_OVERRIDES_KEY); attached = await readMap(APPROPS_ATTACHED_KEY); } catch { return say(503, { error: 'The saved settings could not be read just now. Nothing was changed.' }); }
+  if (request.method === 'GET') return say(200, { overrides: map, attached });
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const AP = globalThis.Appropriations;
+  const today = new Date().toISOString().slice(0, 10);
+  if (body && (body.action === 'attach' || body.action === 'unattach')) {
+    const { short, number, clear, error } = AP.cleanAttach(body);
+    if (error) return say(400, { error });
+    if (clear) delete attached[short]; else attached[short] = { number, at: today };
+    try { await env.HLS_CACHE.put(APPROPS_ATTACHED_KEY, JSON.stringify(attached)); } catch { return say(503, { error: 'The bill could not be attached just now. Nothing was changed.' }); }
+    _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(attached), 30_000);
+    // the kept answer holds the old list of bills: drop it so the next load reads the new one
+    const k = `appropriations-v8-${CURRENT_CONGRESS}`;
+    _mem.delete(k); try { await env.HLS_CACHE.delete(k); } catch { /* it expires */ }
+    return say(200, { overrides: map, attached });
+  }
+  const { id, stage, clear, error } = AP.cleanOverride(body);
+  if (error) return say(400, { error });
+  if (clear) delete map[id]; else map[id] = { stage, at: today };
+  try { await env.HLS_CACHE.put(APPROPS_OVERRIDES_KEY, JSON.stringify(map)); } catch { return say(503, { error: 'The stage could not be saved just now. Nothing was changed.' }); }
+  _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
+  return say(200, { overrides: map, attached });
 }
 
 // The appropriations markups of the House committee and its subcommittees (subcommittee approval, committee approval), read off the Clerk's committee repository
@@ -7755,6 +7822,8 @@ async function handleRequest(request, env) {
     return await handleBills(request, env);
   } else if (path === '/api/admin/schedule-additions' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleScheduleAdditions(request, env);
+  } else if (path === '/api/admin/approps-overrides' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAppropriationsOverrides(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {
     return await handleVotingDaysSource(request);
   } else if (path === '/api/whip-source' && request.method === 'GET') {
