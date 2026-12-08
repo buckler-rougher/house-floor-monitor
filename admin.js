@@ -248,8 +248,7 @@
         $('wn-add').textContent = 'Save changes'; $('wn-cancel').hidden = false; wnSay(''); drawWn();
         $('wn-title').focus();
       });
-      row.insertBefore(edit, row.lastElementChild);
-      row.lastElementChild.style.marginLeft = 'var(--sp-8)';
+      const btns = el('div', 'adm-btns'); btns.append(edit, row.lastElementChild); row.appendChild(btns);   // both buttons in one group, flush right whatever the text beside them
       box.appendChild(row);
     });
   };
