@@ -236,7 +236,7 @@
     wn.entries.forEach((e) => {
       const where = e.boards.length === 2 ? 'both sites' : e.boards[0] === 'house' ? 'House' : 'Senate';
       const when = e.date > today ? 'appears ' + nice(e.date) : 'since ' + nice(e.date);
-      const note = where + ', ' + when + (e.days ? ', gone after ' + e.days + ' legislative day' + (e.days === 1 ? '' : 's') : ', stays in the list');
+      const note = where + ', ' + when + (e.days ? ', top of the page for ' + e.days + ' legislative day' + (e.days === 1 ? '' : 's') : ', top of the page for 5 legislative days');
       const row = item(nice(e.date), e.title, note + '. ' + e.text, wn.editing === e.id ? 'Editing' : '', async () => {
         try { if (wn.editing === e.id) wnReset(); await wnSave(wn.entries.filter((x) => x.id !== e.id)); wnSay('Removed.', 'good'); } catch (err) { wnSay(err.message, 'bad'); }
       });

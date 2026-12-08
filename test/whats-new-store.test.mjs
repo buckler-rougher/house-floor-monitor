@@ -27,16 +27,11 @@ ok('angle brackets are dropped, the list is newest first, and a repeated id is m
   assert.deepStrictEqual(r.map((e) => e.title), ['bNew/b', 'Old', 'Old']);
   assert.strictEqual(new Set(r.map((e) => e.id)).size, 3);
 });
-ok('an entry with days is gone after that many session days; one without never expires', () => {
-  const now = Date.parse('2026-12-20T15:00:00Z');
-  const e = { date: '2026-12-08', days: 3 };
-  assert(!W.expired(e, 3, now) && W.expired(e, 4, now));
-  assert(!W.expired({ date: '2026-12-08' }, 99, now));
-  assert(!W.expired(e, null, Date.parse('2026-12-12T15:00:00Z')) && W.expired(e, null, Date.parse('2026-12-20T15:00:00Z')), 'calendar days stand in: 3 session days is 5 calendar days');
-});
-ok('the banner window follows the entry\'s days', () => {
+ok('the banner and dot window follows the entry\'s days (5 when blank)', () => {
   const E = [{ id: 'x', date: '2026-12-08', title: 'X', text: 'x', boards: ['house'], days: 2 }];
   const a = { board: 'house', seen: 'old', dismissed: null, now: Date.parse('2026-12-09T15:00:00Z'), entries: E };
   assert(W.decide({ ...a, sessionsSince: 2 }).showBanner && !W.decide({ ...a, sessionsSince: 3 }).showBanner);
+  const D = [{ ...E[0], days: null }];
+  assert(W.decide({ ...a, entries: D, sessionsSince: 5 }).showBanner && !W.decide({ ...a, entries: D, sessionsSince: 6 }).showBanner);
 });
 console.log(`\n${n} passed`);
