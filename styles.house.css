@@ -11732,7 +11732,11 @@ body.senate-call-quorum #floor-grid .legend-item:not(:has(.dot.present)) {
     font-size: 8px;
     padding: 0;
     opacity: 1;
+
+    padding-top: 6px;
 }
+
+.mtr-card .mtr-label { position: relative; top: 1px; }
 
 .panel-clerk-block {
     display: flex;
