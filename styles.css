@@ -14041,6 +14041,13 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 /* Members are links across the page: a name or a face that carries data-open-member opens that Member in the Members window */
 .has-members [data-open-member] { cursor: pointer; }
 .has-members [data-open-member]:hover .absentee-name, .has-members [data-open-member]:hover .lead-name { color: var(--accent-blue); }
+/* Leadership cards open their Member like the Missing Members rows: the same hover card (a faint fill and a hairline ring), eased */
+.has-members .lead-card[data-open-member] { border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
+.has-members .lead-card[data-open-member]:not(.is-big) { padding: var(--sp-8); margin: calc(-1 * var(--sp-8)); }
+.has-members .lead-card.is-big[data-open-member] { border-radius: var(--radius-12); }
+.has-members .lead-card[data-open-member]:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.has-members .lead-card.is-big[data-open-member]:hover { background: color-mix(in srgb, var(--bg-elevated) 100%, white 4%); }
+.has-members .lead-card[data-open-member]:hover .lead-name { color: var(--text-primary); }
 .has-members .pip-speaker[data-open-member] .pip-speaker-name { cursor: pointer; }
 .has-members .pip-speaker[data-open-member]:hover .pip-speaker-name { color: var(--accent-blue); }
 /* Committee cards sit in rows, every card in a row starting at the same line */
