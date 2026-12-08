@@ -12844,11 +12844,7 @@ body.senate-call-quorum #floor-grid .legend-item:not(:has(.dot.present)) {
     font-size: 8px;
     padding: 0;
     opacity: 1;
-    /* the "?" is a capital: in a line box it rides above the middle, so it is nudged down to sit in the circle's centre */
-    padding-top: 6px;
 }
-/* The label is capitals, which sit above the middle of their line box; without this the words ride higher than the status circle beside them. */
-.mtr-card .mtr-label { position: relative; top: 1px; }
 
 /* Inline pills on the joint meeting and joint session panels, the shape of the other modes' pills
    (.one-minute-pill, .special-order-pill, .privilege-pill) in each panel's own tag colour: plum for a joint
