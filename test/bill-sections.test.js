@@ -78,10 +78,8 @@ ok('committees: chips, the report on the FIRST chip only, and its date to the ri
   assert.ok(html.includes('is-senate'));
 });
 
-ok('reported but no committee named still shows one generic chip; no report, no date', () => {
-  const html = B.committees({ committees: [], report: 'Reported by Committee', reportDate: null, formatDate: (d) => d });
-  assert.ok(html.includes('committee-chip-name">Committee<'));
-  assert.ok(!html.includes('bill-modal-date'));
+ok('reported but no committee named shows no chip at all, never a generic "Committee"', () => {
+  assert.strictEqual(B.committees({ committees: [], report: 'Reported by Committee', reportDate: null, formatDate: (d) => d }), '');
 });
 
 ok('the summary is escaped plain text', () => {

@@ -5130,6 +5130,18 @@ function debateReplayLink(iso) {
     };
 }
 
+// The House Calendar bills with the committee that reported each (/api/calendar-committees), read once; a bill window whose own committee list has not arrived uses it instead of a generic "Committee" chip.
+let _calCommittees = null, _calCommitteesLoading = false;
+const _billKey = (id) => String(id || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function calendarCommittees(billId) {
+    if (!_calCommittees && !_calCommitteesLoading) {
+        _calCommitteesLoading = true;
+        fetch('https://api.evanhollander.org/house-floor/api/calendar-committees').then((r) => (r.ok ? r.json() : null)).then((d) => {
+            _calCommittees = new Map(((d && d.bills) || []).map((b) => [_billKey(b.id), b.committees || []]));
+        }).catch(() => {}).finally(() => { _calCommitteesLoading = false; });
+    }
+    return (_calCommittees && _calCommittees.get(_billKey(billId))) || [];
+}
 function openBillModal(billId, opts = {}) {
     let bill = findBillRecord(billId);
     if (!bill) {
@@ -5229,7 +5241,7 @@ function openBillModal(billId, opts = {}) {
     // Committee — the report vote is carried on the first chip itself as a green-ayes / red-nays
     // tally, so the committee and its vote read as one unit; the date sits to the right.
     const committeeHtml = BillSections.committees({
-        committees: bill.committees,
+        committees: (bill.committees && bill.committees.length) ? bill.committees : calendarCommittees(billId),   // no committee list yet: the one that reported it, from the House Calendar data the committee window reads
         report: bill.committeeReport,
         reportDate: bill.committeeReportDate,
         formatDate,
