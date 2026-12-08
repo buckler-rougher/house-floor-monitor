@@ -4589,7 +4589,15 @@ font-family: var(--font-mono);
 .bills-committee-drawer.is-open { grid-template-rows: 1fr; }
 .bills-committee-drawer-inner { overflow: hidden; min-height: 0; }
 .bills-committee-body { padding: var(--sp-12) var(--sp-32) var(--sp-4); }
-.bills-committee-opts { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.bills-committee-opts {
+    display: flex; flex-wrap: nowrap; gap: var(--sp-8);
+
+    overflow-x: auto; overflow-y: hidden; padding: 3px 3px var(--sp-8); margin: -3px;
+    scrollbar-width: thin; scrollbar-color: var(--border-color) transparent;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.bills-committee-opts > .bills-committee-opt { flex: none; }
 .bills-committee-opt {
     background: none;
     border: 0;
