@@ -5065,7 +5065,7 @@ async function handlePrivilegedResolutions(env) {
 // list written in the lib is used and `listSource` says so; `discovery` says what the lookup saw. A bill Congress.gov does not know is listed at stage 0 with
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
-async function handleAppropriations(env) {
+async function handleAppropriationsBase(env) {
   return kvCache(env, `appropriations-v8-${CURRENT_CONGRESS}`, 1800, async () => {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
@@ -5154,6 +5154,46 @@ async function handleAppropriations(env) {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' },
     });
   });
+}
+
+// The panel's answer with the stages set by hand on the admin page applied (lib/appropriations.js `applyOverrides`). The overrides are applied HERE, after the kept answer, so a change
+// shows at the next load without waiting out the half hour the Congress.gov reading is kept. KV holds a small map under one key (written only when one is set or cleared).
+const APPROPS_OVERRIDES_KEY = 'approps-overrides-v1';
+async function loadAppropriationsOverrides(env) {
+  const mem = _mGet(APPROPS_OVERRIDES_KEY);
+  if (mem) return JSON.parse(mem);
+  let map = {};
+  try { const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(APPROPS_OVERRIDES_KEY) : null; if (raw) map = JSON.parse(raw); } catch { /* none kept */ }
+  if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
+  return map;
+}
+async function handleAppropriations(env) {
+  const res = await handleAppropriationsBase(env);
+  if (!res.ok) return res;
+  try {
+    const data = await res.clone().json();
+    data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
+    return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
+  } catch { return res; }
+}
+// GET lists the overrides; POST { action: 'set', id, stage } or { action: 'clear', id } changes them. Admin only, like the schedule route (same tokens, same 404 for a stranger).
+async function handleAppropriationsOverrides(request, env) {
+  if (!scheduleAuthorized(request, env)) return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  // read strictly: a KV that cannot be read is not an empty map (a save would erase the others)
+  let map;
+  try { const raw = await env.HLS_CACHE.get(APPROPS_OVERRIDES_KEY); map = raw ? JSON.parse(raw) : {}; if (!map || typeof map !== 'object' || Array.isArray(map)) throw new Error('not a map'); } catch { return say(503, { error: 'The saved stages could not be read just now. Nothing was changed.' }); }
+  if (request.method === 'GET') return say(200, { overrides: map });
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const { id, stage, clear, error } = globalThis.Appropriations.cleanOverride(body);
+  if (error) return say(400, { error });
+  if (clear) delete map[id]; else map[id] = { stage, at: new Date().toISOString().slice(0, 10) };
+  try { await env.HLS_CACHE.put(APPROPS_OVERRIDES_KEY, JSON.stringify(map)); } catch { return say(503, { error: 'The stage could not be saved just now. Nothing was changed.' }); }
+  _mSet(APPROPS_OVERRIDES_KEY, JSON.stringify(map), 30_000);
+  return say(200, { overrides: map });
 }
 
 // The appropriations markups of the House committee and its subcommittees (subcommittee approval, committee approval), read off the Clerk's committee repository
@@ -7755,6 +7795,8 @@ async function handleRequest(request, env) {
     return await handleBills(request, env);
   } else if (path === '/api/admin/schedule-additions' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleScheduleAdditions(request, env);
+  } else if (path === '/api/admin/approps-overrides' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAppropriationsOverrides(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {
     return await handleVotingDaysSource(request);
   } else if (path === '/api/whip-source' && request.method === 'GET') {

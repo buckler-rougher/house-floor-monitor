@@ -36,7 +36,12 @@
         .adm-remove:hover { color: var(--accent-red); border-color: var(--accent-red); }
         .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
         .adm-note { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
-        @media (max-width: 640px) { .adm-body { padding: var(--sp-20) var(--sp-16); } .adm-row { grid-template-columns: 1fr; } }
+        .adm-ap { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-10) 0; border-top: 1px solid var(--border-color); font-size: var(--fs-sm); }
+        .adm-ap:first-of-type { border-top: 0; }
+        .adm-ap-name { display: block; font-weight: 500; }
+        .adm-ap small { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
+        .adm-ap .bills-sort-switcher { flex: 0 0 auto; }
+        @media (max-width: 640px) { .adm-ap { flex-wrap: wrap; } .adm-body { padding: var(--sp-20) var(--sp-16); } .adm-row { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -89,6 +94,18 @@
             <button type="submit" class="adm-add" id="add">Add</button>
             <p class="adm-note" id="demo" hidden>This is the staging site: it shows sample entries, and nothing here is saved.</p>
         </form>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="h-ap">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-ap">Appropriations stages</span>
+            <div class="panel-header-right"><span class="panel-source" id="ap-fy"></span></div>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">The panel reads each bill's stage from Congress.gov. If it is late or wrong, set the stage here and the panel shows it, marked "Set by hand", until you choose Auto again. It shows on both sites within a few minutes.</p>
+            <div id="ap"><p class="adm-empty">Loading…</p></div>
+            <p class="adm-say" id="ap-say" role="status"></p>
+        </div>
     </section>
 
     <section class="adm-panel" aria-labelledby="h-hand">
