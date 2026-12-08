@@ -13440,7 +13440,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .cw-seg b { font-weight: 600; }
 .cw-seg.republican { background: color-mix(in srgb, var(--accent-red) 78%, #000); }
 .cw-seg.democrat { background: color-mix(in srgb, var(--accent-blue) 78%, #000); }
-.cw-seg.independent { background: var(--text-muted); }
+.cw-seg.independent { background: color-mix(in srgb, var(--party-i) 78%, #000); }
 .cw-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2px var(--sp-12); }
 .cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease; }
