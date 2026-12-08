@@ -13798,8 +13798,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .mem-row { width: 100%; padding: 8px var(--sp-8); background: none; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 0; }
 .mem-row:hover { background: rgba(255, 255, 255, 0.04); }
 .mem-row.is-former { opacity: .62; }
-.mem-photo { display: block; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--bg-elevated); border: 1px solid var(--border-color); flex: none; }
-.mem-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mem-photo { display: block; width: 34px; height: 34px; border-radius: var(--radius-8); overflow: hidden; background: var(--bg-elevated); border: 1px solid var(--border-color); flex: none; }
+.mem-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .mem-photo.is-big { width: 64px; height: 64px; }
 .mem-who { display: flex; flex-direction: column; min-width: 0; }
 .mem-who b { font-weight: 600; font-size: var(--fs-lg); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
