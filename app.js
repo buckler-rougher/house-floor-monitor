@@ -6776,6 +6776,7 @@ function renderTodayInHouse(items) {
 // Asked for today only: a day with nothing on (a recess, a weekend) says so, and no other day is shown in its place. Titles, committees, times and rooms are the Clerk's own words;
 // a markup's title is the bills it takes up.
 let _committee = null;
+const _committeeExtra = new Map();   // event id -> a meeting on a day after the one the panel shows, with its date (MM/DD/YYYY), from the committee window's look ahead
 const _committeeDetail = {};        // event id -> /api/committee-event answer, or 'loading' / 'error'
 const COMMITTEE_SHOWN = 5;
 // Each meeting is a CARD, as a bill is: the time, the title, the committee and the room, and a chevron. Pressing it opens a window with everything the Clerk has on the meeting (witnesses and their
@@ -6850,7 +6851,8 @@ function committeeHeading(ev, x) {
     return t.slice(0, 150).replace(/\s+\S*$/, '') + '\u2026';
 }
 function committeeModalBodyHtml(ev, x) {
-    const day = _committee ? globalThis.BoardUtil.fmtIsoLong(`${_committee.date.slice(6)}-${_committee.date.slice(0, 2)}-${_committee.date.slice(3, 5)}`) : '';
+    const dd = ev.date || (_committee && _committee.date);   // an upcoming meeting carries its own date
+    const day = dd ? globalThis.BoardUtil.fmtIsoLong(`${dd.slice(6)}-${dd.slice(0, 2)}-${dd.slice(3, 5)}`) : '';
     const head = `
         <h2 class="cm-title" id="cm-title">${escapeHtml(committeeHeading(ev, x))}</h2>
         <div class="cm-meta">${committeeParts(ev.committee).sub ? `<span class="cm-meta-sub">${escapeHtml(committeeParts(ev.committee).sub)}</span>` : ''}<span>${escapeHtml(day)}</span><span class="cm-meta-time">${escapeHtml(ev.time)}</span><span class="cm-meta-room">${escapeHtml(ev.location)}</span></div>`;
@@ -6880,7 +6882,7 @@ function closeCommitteeModal() {
     if (trap) trap.release();
 }
 function openCommitteeModal(id) {
-    const ev = _committee && _committee.events.find((e) => e.id === id);
+    const ev = (_committee && _committee.events.find((e) => e.id === id)) || _committeeExtra.get(id);
     if (!ev) return;
     closeCommitteeModal();
     const ov = document.createElement('div');
@@ -11715,6 +11717,7 @@ if (globalThis.CommitteeWindow) CommitteeWindow.init({
         return out;
     },
     today: () => _committee,
+    known: (date, events) => events.forEach((e) => _committeeExtra.set(e.id, { ...e, date })),   // the days after today, so a meeting there opens the meeting window too
     day: (date) => fetch('https://api.evanhollander.org/house-floor/api/committee-meetings?date=' + encodeURIComponent(date)).then((r) => (r.ok ? r.json() : null)),
     bills: () => [].concat(billsData.ruleBills || [], billsData.suspensionBills || [], billsData.mayBeConsideredBills || [], billsData.alsoOnFloorBills || []),
 });
