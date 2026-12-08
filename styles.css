@@ -14653,7 +14653,8 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .cw-sub-name b { font-weight: 600; font-size: var(--fs-md); color: var(--text-primary); }
 .cw-sub-lead { font-size: var(--fs-sm); color: var(--text-secondary); white-space: nowrap; }
 .cw-sub-lead em { font-style: normal; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-amber); margin: 0 4px 0 10px; }
-.cw-sub-n { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-muted); }
+/* the member count is the site's count box (as the meeting window's Witnesses count) */
+.cw-sub-n { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; padding: 0 var(--sp-6); border-radius: var(--radius-4); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); }
 .cw-chev { color: var(--text-muted); transition: transform .34s var(--ease-emphasis); }
 .cw-sub.is-open .cw-chev { transform: rotate(180deg); }
 .cw-sub .mem-fold-in { padding: 0 var(--sp-8); }
