@@ -786,8 +786,16 @@ function syncVoteTimer(timerData) {
     // Only update openedAt during countdown — in overtime, DomeWatch repurposes
     // timestamp to mean "moment the clock hit 0", not "when the vote opened".
     // Preserving the last countdown value keeps the OPENED label correct.
+    // DomeWatch can hand a tally a timer whose timestamp was left over from an
+    // earlier vote (a live vote showed OPENED 09:50 AM at 6:42 PM). A clock that
+    // still has time on it was opened within the last 15 minutes or so, so a
+    // timestamp from further back, or from the future, is not this vote's open
+    // time: show no OPENED rather than a wrong one.
     if (newSeconds > 0) {
-        voteTimer.openedAt = timerData.timestamp || null;
+        const openedMs = timerData.timestamp ? new Date(timerData.timestamp).getTime() : NaN;
+        const age = Date.now() - openedMs;
+        voteTimer.openedAt = Number.isFinite(openedMs) && age >= -60000 && age <= 30 * 60000
+            ? timerData.timestamp : null;
     }
     if (!voteTimer.interval) {
         voteTimer.interval = setInterval(tickVoteTimer, 100);
