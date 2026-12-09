@@ -1,0 +1,45 @@
+# Records DomeWatch's vote clock (timestamped) so we can learn what `timer.timestamp` means, after the vote card showed OPENED 09:50 AM at 6:42 PM (8 December 2026).
+#
+# Needs the repository secret DOMEWATCH_API_KEY (the same key the Worker uses). It is never printed.
+# Each run listens for up to 5 hours 45 minutes (a job may run six). Three runs back to back cover a House day, 8:30 AM to about 1:45 AM Eastern in winter (13:30 to 06:45 UTC): they start at 13:30 and 19:20 UTC on weekdays and at 01:05 UTC on Tuesday to Saturday (the night of Monday to Friday).
+# Only the lines that change are kept, so a quiet floor writes almost nothing.
+#
+# READING IT AFTER A VOTE: Actions tab, "Log DomeWatch timer", open the run, download the artifact `domewatch-timer` (a text file, one JSON line per change; kept 30 days).
+# The same lines are in the run's own log. Start one by hand any time with "Run workflow".
+name: Log DomeWatch timer
+
+on:
+  schedule:
+    - cron: '30 13 * * 1-5'
+    - cron: '20 19 * * 1-5'
+    - cron: '5 1 * * 2-6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: log-domewatch-timer
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Record the timer
+        env:
+          DOMEWATCH_API_KEY: ${{ secrets.DOMEWATCH_API_KEY }}
+        run: node dev/log-domewatch-timer.mjs 345
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: domewatch-timer
+          path: domewatch-timer.log
+          retention-days: 30
+          if-no-files-found: ignore
