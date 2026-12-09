@@ -840,6 +840,7 @@ function tickVoteTimer() {
 }
 
 function clearVoteTimer() {
+    voteTimer.openedAt = null;   // the last vote's open time must not label the next one
     if (voteTimer.interval) {
         clearInterval(voteTimer.interval);
         voteTimer.interval = null;
@@ -1161,7 +1162,7 @@ function startSSEStreaming() {
         // Fallback for any unnamed default messages
         eventSource.onmessage = (event) => {
             try {
-                const data = JSON.parse(event.data);
+                const data = withoutTestVote(JSON.parse(event.data));
                 // Map REST-style shape if present
                 floorData = {
                     ...floorData,
@@ -1212,7 +1213,25 @@ function startSSEStreaming() {
 // Fetch DomeWatch Floor Data (fallback)
 // Process a floor state payload — called by both the SSE event: floor handler
 // and the fallback fetchFloorData() REST fetch. All transition logic lives here.
+// DomeWatch's own test votes ("JOURNAL - K 342 This is a test vote.") sit in its feed as an open vote, sometimes for hours. The tally stream already drops them; the floor poll did not, so a
+// debate showed the test vote's title, its stale clock (and its leftover timestamp as OPENED) and the vote mode. A test vote is no vote: nothing of it reaches the page.
+const isTestVoteRoll = (rc) => /test vote/i.test(rc?.question || '');
+function withoutTestVote(data) {
+    if (!data || !isTestVoteRoll(data.roll_call || data.votes?.roll_call)) return data;
+    const inVote = data.now?.value === 'vote' || data.now?.value === 'voting';
+    const prior = floorData.currentStatus;
+    const priorInVote = prior?.value === 'vote' || prior?.value === 'voting';
+    return {
+        ...data,
+        now: inVote ? (prior && !priorInVote ? prior : { value: 'unknown', text: 'Unknown' }) : data.now,
+        roll_call: null,
+        timer: null,
+        votes: { ...(data.votes || {}), counts: null, roll_call: null, timer: null },
+    };
+}
+
 function applyFloorData(data) {
+    data = withoutTestVote(data);
     lastFloorPollAt = Date.now();
 
     if (!data || data.error) {
