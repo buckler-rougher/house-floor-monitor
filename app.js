@@ -3082,7 +3082,11 @@ function renderVoteTimeline(items) {
     // Then look back up to 90 minutes to find bills that appeared in the
     // previous notice but were dropped once they completed — that way a
     // follow-up "1 vote" notice doesn't erase already-voted items.
-    const seriesItems = items.filter(isVoteSeriesNotice);
+    // Titled notices ("Floor Update – N Votes") carry the series' own list. A notice that only announces votes in a sentence
+    // (prose) lists what is still to come: it never reorders or replaces the titled list, it is added after it.
+    const titled = items.filter(item => VOTE_SERIES_RE.test(item.title));
+    const proseOnly = items.filter(item => !VOTE_SERIES_RE.test(item.title) && isVoteSeriesNotice(item));
+    const seriesItems = titled.length ? titled : proseOnly;
     if (!seriesItems.length) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
         hideSubHeader();
@@ -3103,7 +3107,7 @@ function renderVoteTimeline(items) {
     // amdtSponsorKey/amdtNum instead) get an analogous composite key.
     const voteKey = v => v.billId ? `${v.billId}::${v.action ?? ''}`
         : v.amdtBillId ? `amdt::${v.amdtBillId}::${v.amdtSponsorKey ?? ''}::${v.amdtNum ?? (v.amdtEnBlocNums || []).join(',')}`
-        : null;
+        : `text::${String(v.text || '').toLowerCase().replace(/\s+/g, ' ').trim()}`;   // no bill (a motion to adjourn, a quorum call): kept by its words
     const currentKeySet = new Set(currentVotes.map(voteKey).filter(Boolean));
 
     // Scan older notices within 90 min for votes since completed & dropped
@@ -3124,7 +3128,28 @@ function renderVoteTimeline(items) {
     }
 
     // Completed (older) votes come first in the timeline; current/pending after
-    const votes = [...completedVotes, ...currentVotes];
+    let votes = [...completedVotes, ...currentVotes];
+    // The votes a prose notice announces, after the titled list's own. A bill's plain row there (no action) gives way to the announced action rows
+    // for that bill, in its place; announced votes already in the list are not added twice.
+    const prose = titled.length ? proseOnly.find(it => it.publishedAt && Date.now() - new Date(it.publishedAt).getTime() < 6 * 3600000) : null;
+    if (prose) {
+        const announced = parseProseVoteItems(prose.body);
+        const hasKey = new Set(votes.map(voteKey));
+        const byBill = new Map();
+        for (const a of announced) if (a.action) (byBill.get(a.billId) || byBill.set(a.billId, []).get(a.billId)).push(a);
+        const merged = [];
+        for (const v of votes) {
+            const rows = v.billId && !v.action ? byBill.get(v.billId) : null;
+            if (rows) { for (const r of rows) if (!hasKey.has(voteKey(r))) { merged.push(r); hasKey.add(voteKey(r)); } continue; }
+            merged.push(v);
+        }
+        for (const a of announced) {
+            const k = voteKey(a);
+            if (hasKey.has(k) || (!a.action && merged.some(v => v.billId === a.billId))) continue;
+            merged.push(a); hasKey.add(k);
+        }
+        votes = merged;
+    }
     if (votes.length === 0) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'The notice lists no votes', text: 'When it names them, they will appear here in order.' });
         hideSubHeader();
