@@ -389,6 +389,9 @@ let rollLogCurrentRoll = null; // roll number we're currently tracking
 // moves on: the "skip the active roll" guards below would skip it forever. Only trust
 // rollCall.number as "active" when the floor status itself says a vote is underway —
 // matching the same currentStatus check worker.js's maybeWriteRollLog already uses.
+// A roll-log entry the Worker has not yet replaced with the Clerk's final roll call is only the last tally seen while the vote was open (it read 211–211 and "failed" for a
+// previous question that passed). It decides nothing for ten minutes; after that, the Clerk has either replaced it or is not going to.
+const isProvisionalRoll = (e) => !!e && e.provisional === true && Date.now() - new Date(e.updatedAt || 0).getTime() < 10 * 60 * 1000;
 function isFloorVoteInProgress() {
     const status = floorData?.currentStatus?.value || floorData?.now?.value;
     return status === 'vote' || status === 'voting';
@@ -2624,6 +2627,7 @@ function getVoteTlStatusDetail(billId, action = null) {
     let anyMatchedRoll = null; // roll number of a resolved entry for this bill (any action) — used for the PQ fallback below
     for (const entry of rollLog) {
         if (activeRoll && String(entry.roll) === activeRoll) continue; // Skip active roll
+        if (isProvisionalRoll(entry)) continue;   // not final yet: the row stays pending
         const qNorm = extractBillNormFromText(entry.question);
         const bNorm = extractBillNormFromText(entry.bill);
         if (qNorm !== billNorm && bNorm !== billNorm) continue;
@@ -2655,7 +2659,7 @@ function getVoteTlStatusDetail(billId, action = null) {
     if (action === 'previous question' && anyMatchedRoll != null) {
         const pqRoll = String(Number(anyMatchedRoll) - 1);
         const pqEntry = rollLog.find(e => String(e.roll) === pqRoll && /previous\s+question/i.test(e.question || ''));
-        if (pqEntry) {
+        if (pqEntry && !isProvisionalRoll(pqEntry)) {
             const yeas = pqEntry.totals?.yeas || 0;
             const nays = pqEntry.totals?.nays || 0;
             if (yeas + nays > 0) return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
