@@ -2278,6 +2278,47 @@ function setWhipFilter(type) {
 // Matches "Floor Update – N Votes – …" notice titles.
 const VOTE_SERIES_RE = /floor\s+update\s*[–\-]\s*\d+\s*votes?/i;
 
+// A floor update that announces the next votes in a sentence, with no "N Votes" title and no list:
+// "...another series of votes on the motion to recommit and passage of H.R. 11245, passage of S. 4668,
+// and adoption of H.Con.Res. 126. These will be the last votes of the day." Without this the Vote Series
+// panel kept showing the earlier series and never the votes still to come.
+const PROSE_SERIES_RE = /\b(?:another|next|final|last)\s+series\s+of\s+votes?\b|\bseries\s+of\s+votes?\b/i;
+function parseProseVoteItems(htmlBody) {
+    const text = String(htmlBody || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const start = text.search(PROSE_SERIES_RE);
+    if (start < 0) return [];
+    let seg = text.slice(start);
+    const end = seg.search(/\bthese\s+will\s+be\b|\bthe\s+last\s+votes\b/i);
+    if (end > 0) seg = seg.slice(0, end);
+    const re = /(H\.\s*J\.\s*Res\.|H\.\s*Con\.\s*Res\.|H\.\s*Res\.|H\.\s*R\.|S\.\s*J\.\s*Res\.|S\.\s*Con\.\s*Res\.|S\.\s*Res\.|S\.)\s*(\d+)/gi;
+    const out = [], seen = new Set();
+    let last = 0, m;
+    while ((m = re.exec(seg)) !== null) {
+        const before = seg.slice(last, m.index).toLowerCase();
+        last = m.index + m[0].length;
+        const billId = `${m[1].replace(/\s+/g, '')} ${m[2]}`;
+        const actions = [];
+        if (/recommit/.test(before)) actions.push('motion to recommit');
+        if (/previous\s+question/.test(before)) actions.push('previous question');
+        if (/passage/.test(before)) actions.push('passage');
+        else if (/adopt|agree/.test(before)) actions.push('adoption');
+        if (!actions.length) actions.push(null);
+        for (const action of actions) {
+            const k = `${billId}::${action ?? ''}`;
+            if (seen.has(k)) continue;
+            seen.add(k);
+            out.push({ text: '', billId, duration: null, action });
+        }
+    }
+    return out;
+}
+// A floor notice counts as a series announcement by its title, or by announcing a series of votes in its words
+const isVoteSeriesNotice = (item) => VOTE_SERIES_RE.test(item.title) ||
+    ((item.noticeType || 'floor') === 'floor' && parseProseVoteItems(item.body).length > 0);
+const parseSeriesItems = (item) => VOTE_SERIES_RE.test(item.title)
+    ? parseVoteItemsFromHtml(item.body)
+    : parseProseVoteItems(item.body);
+
 // Parse vote items from a Whip notice body HTML.
 // The Whip's format is inconsistent: first vote often appears in a plain <p>,
 // subsequent votes in <ol><li>. Scan ALL <p> and <li> elements and keep only
@@ -3041,7 +3082,7 @@ function renderVoteTimeline(items) {
     // Then look back up to 90 minutes to find bills that appeared in the
     // previous notice but were dropped once they completed — that way a
     // follow-up "1 vote" notice doesn't erase already-voted items.
-    const seriesItems = items.filter(item => VOTE_SERIES_RE.test(item.title));
+    const seriesItems = items.filter(isVoteSeriesNotice);
     if (!seriesItems.length) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
         hideSubHeader();
@@ -3049,7 +3090,7 @@ function renderVoteTimeline(items) {
     }
     const currentItem = seriesItems[0]; // newest-first from Firestore
 
-    const currentVotes = parseVoteItemsFromHtml(currentItem.body);
+    const currentVotes = parseSeriesItems(currentItem);
     // Dedup key must include the action, not just the bill — a single bill can have
     // several distinct vote-series entries (e.g. Motion to Recommit AND Final Passage
     // both on H.R. 8800). Keying by billId alone meant that once ANY entry for a bill
@@ -3073,7 +3114,7 @@ function renderVoteTimeline(items) {
         const prev = seriesItems[i];
         if (!prev.publishedAt) continue;
         if (baseTime - new Date(prev.publishedAt).getTime() > LOOKBACK_MS) break;
-        for (const vote of parseVoteItemsFromHtml(prev.body)) {
+        for (const vote of parseSeriesItems(prev)) {
             const key = voteKey(vote);
             if (key && !currentKeySet.has(key)) {
                 completedVotes.push(vote);
