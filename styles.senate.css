@@ -5830,14 +5830,16 @@ font-family: var(--font-mono);
     .panel-header.panel-header { padding-top: 12px; padding-bottom: 13px; row-gap: 2px; }
     .panel-header.panel-header .panel-source { margin-top: 0; }
     .party-breakdown-panel .panel-header { row-gap: 2px; }
-    .morning-hour-section-header, .prayer-section-header, .speaker-section-header, .pledge-section-header, .debate-tags-row { box-sizing: border-box; height: 68px; padding: 12px 16px 13px; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 2px 8px; position: relative; }
+    .morning-hour-section-header, .prayer-section-header, .speaker-section-header, .pledge-section-header { box-sizing: border-box; height: 68px; padding: 12px 16px 13px; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 2px 8px; position: relative; }
+    .debate-tags-row { box-sizing: border-box; padding: 12px 16px 18px; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 6px 8px; position: relative; border-bottom: 0; background: linear-gradient(var(--border-color), var(--border-color)) 0 67px / 100% 1px no-repeat, linear-gradient(var(--bg-elevated), var(--bg-elevated)) 0 0 / 100% 67px no-repeat; }
     .morning-hour-section-header::before, .prayer-section-header::before, .speaker-section-header::before, .pledge-section-header::before, .debate-tags-row::before { order: 0; flex: 0 0 100%; line-height: 20px; }
     .debate-tags-row::before { flex-basis: calc(100% - 22px); }
     .morning-hour-header-right, .prayer-header-right, .speaker-header-right, .pledge-header-right { order: 1; flex: 0 0 100%; margin: 0; min-width: 0; min-height: 20px; line-height: 20px; justify-content: flex-start; }
     .morning-hour-header-right .panel-source, .prayer-header-right .panel-source, .speaker-header-right .panel-source, .pledge-header-right .panel-source { margin: 0; }
-    .debate-tags-row > .debate-source { order: 1; flex: 0 0 100%; margin: 0; }
-    .morning-hour-section-header > :not([class$="-header-right"]), .prayer-section-header > :not([class$="-header-right"]), .speaker-section-header > :not([class$="-header-right"]), .pledge-section-header > :not([class$="-header-right"]), .debate-tags-row > :not(.debate-source) { order: 2; margin-top: var(--sp-20); }
-    .morning-hour-section-header + *, .prayer-section-header + *, .speaker-section-header + *, .pledge-section-header + *, .debate-tags-row + * { margin-top: 48px; }
+    .debate-tags-row > .debate-source { order: 1; flex: 0 0 100%; margin: 0 0 14px; }
+    .morning-hour-section-header > :not([class$="-header-right"]), .prayer-section-header > :not([class$="-header-right"]), .speaker-section-header > :not([class$="-header-right"]), .pledge-section-header > :not([class$="-header-right"]) { order: 2; margin-top: var(--sp-20); }
+    .debate-tags-row > :not(.debate-source) { order: 2; }
+    .morning-hour-section-header + *, .prayer-section-header + *, .speaker-section-header + *, .pledge-section-header + * { margin-top: 48px; }
     .panel-header .panel-source { display: flex; align-items: baseline; gap: 0.3em; max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; }
     .panel-header .panel-source > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .quorum-panel .quorum-indicator, .approps-panel #approps-summary { position: absolute; top: calc(100% + var(--sp-8)); display: flex; align-items: center; gap: var(--sp-8); margin: 0; order: 0; }
