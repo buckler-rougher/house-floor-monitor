@@ -2586,13 +2586,16 @@ function getVoteTlStatusDetail(billId, action = null) {
         const qNorm = extractBillNormFromText(activeQ);
         const lNorm = extractBillNormFromText(activeRC.bill?.legisNum || '');
         const billMatches = qNorm === billNorm || lNorm === billNorm;
-        if (billMatches && questionMatchesAction(activeQ, action)) return { status: 'active', source: 'active' };
+        // A rule's plain row (no action named) is its adoption: it is not the vote on the floor while that is the previous question on the rule.
+        const plainRuleDuringPQ = !action && hresNum && /previous\s+question/i.test(activeQ);
+        if (billMatches && !plainRuleDuringPQ && questionMatchesAction(activeQ, action)) return { status: 'active', source: 'active' };
 
         // PQ votes often omit the H.Res. number from the question text entirely.
         // If the question matches a PQ pattern and this item's action is 'previous
         // question', treat it as active — the question type alone is sufficient since
         // there can only be one PQ vote at a time.
-        if (!billMatches && action === 'previous question' && /previous\s+question/i.test(activeQ)) {
+        // Only when the live roll names no measure at all: with one named (H RES 1692), a Previous Question row for another rule (1691, 1693) is not the vote on the floor.
+        if (!billMatches && !qNorm && !lNorm && action === 'previous question' && /previous\s+question/i.test(activeQ)) {
             return { status: 'active', source: 'active' };
         }
     }
@@ -2976,6 +2979,8 @@ function voteTlLabelAndDesc(billId, whipText, action) {
             .replace(/\s*following this vote.*$/is, '')
             .trim();
     }
+
+    desc = desc.replace(/^[–\-]\s*/, '');   // the Whip's "– Democrats are urged…" lead-in dash
 
     // If the action qualifier already covers the motion type (e.g. "Motion to Recommit"),
     // skip the motionKeywords scan — avoids duplicating it in both label and desc.
