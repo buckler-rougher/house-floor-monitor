@@ -2716,9 +2716,36 @@ function resolveVoteSeriesStatuses(votes) {
     });
 }
 
+// The roll that has just closed for this row but is still PROVISIONAL (the last tally the poll saw; the Clerk's final roll call replaces it a minute or two later). The row cannot say passed or
+// failed from it (a one-vote change after 0:00 once turned a 212-211 pass into FAILED 211-211), but the tally itself is still worth showing right away, marked as unconfirmed.
+function provisionalRollFor(billId, action) {
+    if (!billId) return null;
+    const rlNorm = normalizeBillIdForRules(billId);
+    const activeRoll = getActiveRollNumber();
+    const live = (e) => !(activeRoll && String(e.roll) === activeRoll) && isProvisionalRoll(e) && ((e.totals?.yeas || 0) + (e.totals?.nays || 0)) > 0;
+    for (const e of rollLog) {
+        if (!live(e)) continue;
+        const qNorm = extractBillNormFromText(e.question), bNorm = extractBillNormFromText(e.bill);
+        if ((qNorm === rlNorm || bNorm === rlNorm) && questionMatchesAction(e.question || '', action)) return e;
+    }
+    // a previous question the Clerk and DomeWatch give no measure: it is the roll just before the rule's own vote
+    if (action === 'previous question') {
+        for (const sub of rollLog) {
+            const qNorm = extractBillNormFromText(sub.question), bNorm = extractBillNormFromText(sub.bill);
+            if ((qNorm !== rlNorm && bNorm !== rlNorm) || /previous\s+question/i.test(sub.question || '')) continue;
+            const pq = rollLog.find((e) => String(e.roll) === String(Number(sub.roll) - 1) && /previous\s+question/i.test(e.question || ''));
+            if (pq && live(pq)) return pq;
+        }
+    }
+    return null;
+}
+
 // Format a vote result badge string for a completed/active circle.
 function voteTlResultText(billId, status, action = null) {
-    if (status === 'pending') return '';
+    if (status === 'pending') {
+        const p = provisionalRollFor(billId, action);
+        return p ? `${p.totals.yeas}–${p.totals.nays} · CONFIRMING` : '';
+    }
     if (status === 'active') {
         // Live DomeWatch counts nest the running tally under .totals (with .blue/.red
         // holding the party splits) — the same shape getVoteTlAbsences reads just below

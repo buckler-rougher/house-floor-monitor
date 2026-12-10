@@ -19,7 +19,9 @@ const make = new Function('BillId', `
   ${extractFunction('getActiveRollNumber')}
   ${extractConst('isProvisionalRoll')}
   ${extractFunction('getVoteTlStatusDetail')}
-  return { status: getVoteTlStatusDetail, set(s) { if ('floorData' in s) floorData = s.floorData; if ('rollLog' in s) rollLog = s.rollLog; }, specialRulesMap, billDataMap };`)(BillId);
+  ${extractFunction('provisionalRollFor')}
+  ${extractFunction('voteTlResultText')}
+  return { resultText: voteTlResultText, status: getVoteTlStatusDetail, set(s) { if ('floorData' in s) floorData = s.floorData; if ('rollLog' in s) rollLog = s.rollLog; }, specialRulesMap, billDataMap };`)(BillId);
 
 const st = (billId, action) => make.status(billId, action).status;
 const now = () => new Date().toISOString();
@@ -91,6 +93,14 @@ ok('REMAINING RISK, pinned: a provisional tally older than ten minutes (the Cler
 ok('an entry with no provisional flag (a roll saved before this change) is final as it was', () => {
   make.set({ rollLog: [entry('500', PQ, null, 220, 200)] });
   assert.strictEqual(st('H.Res. 1692', 'previous question'), 'passed');
+});
+
+ok('a just-closed vote shows its last tally at once, marked CONFIRMING, never PASSED or FAILED, until the Clerk\'s roll replaces it', () => {
+  make.set({ rollLog: [entry('500', PQ, null, 211, 211, { provisional: true })] });
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211–211 · CONFIRMING');
+  assert.strictEqual(make.resultText('H.Res. 1693', 'pending', 'previous question'), '', 'another rule\'s row shows nothing');
+  make.set({ rollLog: [entry('500', PQ, null, 212, 211, { provisional: false })] });
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '');
 });
 
 console.log(`${n} passed`);
