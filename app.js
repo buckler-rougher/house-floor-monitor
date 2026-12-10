@@ -3107,7 +3107,7 @@ function renderVoteTimeline(items) {
     // amdtSponsorKey/amdtNum instead) get an analogous composite key.
     const voteKey = v => v.billId ? `${v.billId}::${v.action ?? ''}`
         : v.amdtBillId ? `amdt::${v.amdtBillId}::${v.amdtSponsorKey ?? ''}::${v.amdtNum ?? (v.amdtEnBlocNums || []).join(',')}`
-        : `text::${String(v.text || '').toLowerCase().replace(/\s+/g, ' ').trim()}`;   // no bill (a motion to adjourn, a quorum call): kept by its words
+        : null;   // no bill (a motion to adjourn, a quorum call): never carried over from an older notice, it belongs to that notice's own series
     const currentKeySet = new Set(currentVotes.map(voteKey).filter(Boolean));
 
     // Scan older notices within 90 min for votes since completed & dropped
