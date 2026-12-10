@@ -1,0 +1,44 @@
+# Archives the Whip's floor notices and every House roll call as they were published, onto the `feed-archive` branch (never main), so a Vote Series bug can be replayed from the day's REAL inputs
+# (10 December 2026: five bugs in a day, each fixed from a screenshot because the sandbox that fixes them cannot reach these feeds). See dev/archive-feeds.mjs.
+# To turn a day into a test: check out feed-archive into a folder, then `node dev/promote-day.mjs <folder> YYYY-MM-DD`.
+# GitHub's scheduler may start a run late or skip one; the archive only ever adds, so a missed run costs nothing but a later copy (a roll the Clerk posts is kept until the list pages it off, about 60 rolls).
+name: Archive feeds
+
+on:
+  schedule:
+    - cron: '*/10 13-23 * * 1-5'
+    - cron: '*/10 0-6 * * 2-6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-feeds
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Get the archive branch (it is created empty the first time)
+        run: |
+          if git ls-remote --exit-code --heads origin feed-archive >/dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch feed-archive "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" archive
+          else
+            mkdir archive && git -C archive init --quiet -b feed-archive && git -C archive remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          fi
+      - name: Fetch what is new
+        run: node dev/archive-feeds.mjs archive
+      - name: Commit and push
+        run: |
+          cd archive
+          git add -A
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="feed archive" -c user.email="actions@users.noreply.github.com" commit --quiet -m "archive $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet origin HEAD:feed-archive
