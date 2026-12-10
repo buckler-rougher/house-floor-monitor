@@ -2535,7 +2535,9 @@ const ACTION_QUESTION_PATTERNS = {
 };
 
 function questionMatchesAction(question, action) {
-    if (!action) return true; // no action context — allow any match
+    // A row with no action named is the measure's own vote, never a motion on it: the previous question, a motion to recommit or to table is a roll call of its own, and its tally on
+    // the measure's plain row (the rule's adoption showing the previous question's 212–210) is a wrong total.
+    if (!action) return !/previous\s+question|motion\s+to\s+(?:re)?commit|motion\s+to\s+table|motion\s+to\s+refer|motion\s+to\s+discharge/i.test(question || '');
     const patterns = ACTION_QUESTION_PATTERNS[action.toLowerCase()];
     if (!patterns) return true; // unknown action — don't filter
     return patterns.some(re => re.test(question));
@@ -2588,9 +2590,10 @@ function getVoteTlStatusDetail(billId, action = null) {
         // fixed in voteTlResultText/getVoteTlAbsences.
         const qNorm = extractBillNormFromText(activeQ);
         const lNorm = extractBillNormFromText(activeRC.bill?.legisNum || '');
-        const billMatches = qNorm === billNorm || lNorm === billNorm;
+        // The question's own measure wins over the bill field, which DomeWatch can leave on the previous vote's measure (a 317–16 tally on HRes 1693's row)
+        const billMatches = qNorm ? qNorm === billNorm : lNorm === billNorm;
         // A rule's plain row (no action named) is its adoption: it is not the vote on the floor while that is the previous question on the rule.
-        const plainRuleDuringPQ = !action && hresNum && /previous\s+question/i.test(activeQ);
+        const plainRuleDuringPQ = !action && hresNum && (/previous\s+question/i.test(activeQ) || !/agree|resolution|adopt|rule/i.test(activeQ));   // a rule's own row is its adoption ("On Agreeing to the Resolution"), nothing else
         if (billMatches && !plainRuleDuringPQ && questionMatchesAction(activeQ, action)) return { status: 'active', source: 'active' };
 
         // PQ votes often omit the H.Res. number from the question text entirely.
