@@ -3076,16 +3076,9 @@ function parseVoteSeriesMeta(currentItem, allVotes) {
     return { isLive, approxStart, totalMin, endTime };
 }
 
-// Render the full vote-series timeline from the latest matching notice.
-function renderVoteTimeline(items) {
-    const body = document.getElementById('vote-series-body');
-    const subHeader = document.getElementById('vote-series-sub-header');
-    const subStatus = document.getElementById('vote-series-sub-status');
-    const subTiming = document.getElementById('vote-series-sub-timing');
-    if (!body) return;
-
-    const hideSubHeader = () => { if (subHeader) subHeader.hidden = true; };
-
+// Which notice is the series, and which votes it lists, in order. Pure (no page, no clock but Date.now() for a notice with no time), so test/vote-series-select.test.js can run it on the day's real notices.
+// Returns null when no notice announces a series.
+function selectVoteSeries(items) {
     // Always use the MOST RECENT matching notice as the authoritative list
     // (stale high-vote-count notices from earlier series must not win).
     // Then look back up to 90 minutes to find bills that appeared in the
@@ -3094,11 +3087,7 @@ function renderVoteTimeline(items) {
     // ONE series at a time: the newest notice that announces votes, whether by a "Floor Update – N Votes" title or in a sentence (prose), is the series. An
     // earlier series' votes are not carried into it (12 rows once the day's earlier series were all merged in).
     const seriesItems = items.filter(isVoteSeriesNotice);
-    if (!seriesItems.length) {
-        body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
-        hideSubHeader();
-        return;
-    }
+    if (!seriesItems.length) return null;
     const currentItem = seriesItems[0]; // newest-first from Firestore
 
     const currentVotes = parseSeriesItems(currentItem);
@@ -3137,7 +3126,26 @@ function renderVoteTimeline(items) {
     }
 
     // Completed (older) votes come first in the timeline; current/pending after
-    const votes = [...completedVotes, ...currentVotes];
+    return { currentItem, votes: [...completedVotes, ...currentVotes] };
+}
+
+// Render the full vote-series timeline from the latest matching notice.
+function renderVoteTimeline(items) {
+    const body = document.getElementById('vote-series-body');
+    const subHeader = document.getElementById('vote-series-sub-header');
+    const subStatus = document.getElementById('vote-series-sub-status');
+    const subTiming = document.getElementById('vote-series-sub-timing');
+    if (!body) return;
+
+    const hideSubHeader = () => { if (subHeader) subHeader.hidden = true; };
+
+    const selected = selectVoteSeries(items);
+    if (!selected) {
+        body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
+        hideSubHeader();
+        return;
+    }
+    const { currentItem, votes } = selected;
     if (votes.length === 0) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'The notice lists no votes', text: 'When it names them, they will appear here in order.' });
         hideSubHeader();

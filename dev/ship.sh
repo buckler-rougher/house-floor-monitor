@@ -17,8 +17,9 @@
 # Steps, in order:
 #   1. the CSP hashes (an inline script that changed needs its new hash, or the page loses the script)
 #   2. the generated stylesheets (styles.house.css and styles.senate.css are built from styles.css)
-#   3. the whole test suite, which includes test/syntax.test.js (every script the pages load must parse) and the roll-call replay against the official roll
-#   4. commit, then push, then (with --pr) the pull request
+#   3. the ?v= version stamp on every script and stylesheet the pages load (a hash of its content, so a changed app.js can never be served stale from a browser cache)
+#   4. the whole test suite, which includes test/syntax.test.js (every script the pages load must parse) and the roll-call replay against the official roll
+#   5. commit, then push, then (with --pr) the pull request
 # It does not poll the deploy. Reload the live page once and look at what you changed.
 set -euo pipefail
 
@@ -79,13 +80,14 @@ fi
 
 say "mode: $mode   branch: $branch$([ "$dry" = 1 ] && echo '   (DRY RUN: nothing will be pushed)')"
 
-say "1/4 CSP hashes";            node dev/csp-hashes.mjs > /dev/null
-say "2/4 generated stylesheets"; npm run css > /dev/null
-say "3/4 tests"
+say "1/5 CSP hashes";            node dev/csp-hashes.mjs > /dev/null
+say "2/5 generated stylesheets"; npm run css > /dev/null
+say "3/5 asset version stamps";  node dev/stamp-versions.mjs > /dev/null   # last, after every edit to a script or stylesheet: a stale ?v= means readers keep the old file (10 Dec 2026)
+say "4/5 tests"
 npm test > /tmp/ship-test.out 2>&1 || { tail -30 /tmp/ship-test.out; echo "TESTS FAILED: nothing was committed or pushed." >&2; exit 1; }
 tail -1 /tmp/ship-test.out
 
-say "4/4 commit and push"
+say "5/5 commit and push"
 if [ "$mode" = pr ] && [ "$branch" = "$default" ]; then
   slug="$(printf '%s' "$msg" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//' | cut -c1-40)"
   newbranch="ship/${slug}-$(date +%m%d-%H%M)"
