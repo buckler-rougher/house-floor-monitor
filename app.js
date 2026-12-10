@@ -3082,11 +3082,9 @@ function renderVoteTimeline(items) {
     // Then look back up to 90 minutes to find bills that appeared in the
     // previous notice but were dropped once they completed — that way a
     // follow-up "1 vote" notice doesn't erase already-voted items.
-    // Titled notices ("Floor Update – N Votes") carry the series' own list. A notice that only announces votes in a sentence
-    // (prose) lists what is still to come: it never reorders or replaces the titled list, it is added after it.
-    const titled = items.filter(item => VOTE_SERIES_RE.test(item.title));
-    const proseOnly = items.filter(item => !VOTE_SERIES_RE.test(item.title) && isVoteSeriesNotice(item));
-    const seriesItems = titled.length ? titled : proseOnly;
+    // ONE series at a time: the newest notice that announces votes, whether by a "Floor Update – N Votes" title or in a sentence (prose), is the series. An
+    // earlier series' votes are not carried into it (12 rows once the day's earlier series were all merged in).
+    const seriesItems = items.filter(isVoteSeriesNotice);
     if (!seriesItems.length) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
         hideSubHeader();
@@ -3110,17 +3108,19 @@ function renderVoteTimeline(items) {
         : null;   // no bill (a motion to adjourn, a quorum call): never carried over from an older notice, it belongs to that notice's own series
     const currentKeySet = new Set(currentVotes.map(voteKey).filter(Boolean));
 
-    // Scan older notices within 90 min for votes since completed & dropped
+    // A titled notice's own count ("Floor Update – 5 Votes") says how many votes the series has. When the notice lists fewer (the ones already taken are
+    // dropped from it), the missing ones are taken from the earlier titled notices of this series, never more than the shortfall, within 90 minutes.
     const LOOKBACK_MS = 90 * 60 * 1000;
     const baseTime = currentItem.publishedAt ? new Date(currentItem.publishedAt).getTime() : Date.now();
+    const declared = VOTE_SERIES_RE.test(currentItem.title) ? Number((currentItem.title.match(/(\d+)\s*votes?/i) || [])[1]) || 0 : 0;
     const completedVotes = [];
-    for (let i = 1; i < seriesItems.length; i++) {
+    for (let i = 1; i < seriesItems.length && declared > currentVotes.length + completedVotes.length; i++) {
         const prev = seriesItems[i];
-        if (!prev.publishedAt) continue;
+        if (!VOTE_SERIES_RE.test(prev.title) || !prev.publishedAt) continue;
         if (baseTime - new Date(prev.publishedAt).getTime() > LOOKBACK_MS) break;
         for (const vote of parseSeriesItems(prev)) {
             const key = voteKey(vote);
-            if (key && !currentKeySet.has(key)) {
+            if (key && !currentKeySet.has(key) && declared > currentVotes.length + completedVotes.length) {
                 completedVotes.push(vote);
                 currentKeySet.add(key);
             }
@@ -3128,28 +3128,7 @@ function renderVoteTimeline(items) {
     }
 
     // Completed (older) votes come first in the timeline; current/pending after
-    let votes = [...completedVotes, ...currentVotes];
-    // The votes a prose notice announces, after the titled list's own. A bill's plain row there (no action) gives way to the announced action rows
-    // for that bill, in its place; announced votes already in the list are not added twice.
-    const prose = titled.length ? proseOnly.find(it => it.publishedAt && Date.now() - new Date(it.publishedAt).getTime() < 6 * 3600000) : null;
-    if (prose) {
-        const announced = parseProseVoteItems(prose.body);
-        const hasKey = new Set(votes.map(voteKey));
-        const byBill = new Map();
-        for (const a of announced) if (a.action) (byBill.get(a.billId) || byBill.set(a.billId, []).get(a.billId)).push(a);
-        const merged = [];
-        for (const v of votes) {
-            const rows = v.billId && !v.action ? byBill.get(v.billId) : null;
-            if (rows) { for (const r of rows) if (!hasKey.has(voteKey(r))) { merged.push(r); hasKey.add(voteKey(r)); } continue; }
-            merged.push(v);
-        }
-        for (const a of announced) {
-            const k = voteKey(a);
-            if (hasKey.has(k) || (!a.action && merged.some(v => v.billId === a.billId))) continue;
-            merged.push(a); hasKey.add(k);
-        }
-        votes = merged;
-    }
+    const votes = [...completedVotes, ...currentVotes];
     if (votes.length === 0) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'The notice lists no votes', text: 'When it names them, they will appear here in order.' });
         hideSubHeader();
