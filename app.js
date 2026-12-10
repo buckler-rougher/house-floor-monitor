@@ -391,7 +391,38 @@ let rollLogCurrentRoll = null; // roll number we're currently tracking
 // matching the same currentStatus check worker.js's maybeWriteRollLog already uses.
 // A roll-log entry the Worker has not yet replaced with the Clerk's final roll call is only the last tally seen while the vote was open (it read 211–211 and "failed" for a
 // previous question that passed). It decides nothing for ten minutes; after that, the Clerk has either replaced it or is not going to.
-const isProvisionalRoll = (e) => !!e && e.provisional === true && Date.now() - new Date(e.updatedAt || 0).getTime() < 10 * 60 * 1000;
+const isProvisionalRoll = (e) => !!e && e.provisional === true && Date.now() - new Date(e.updatedAt || 0).getTime() < 60 * 60 * 1000;
+// The page does not wait for the Worker to swap in the Clerk's final roll call: while a provisional entry is on hand it asks for today's rolls (the Clerk's own files, through the
+// Worker's /api/house-rolls, cached two minutes) every 45 seconds and takes each one's final totals and result by roll number. A vote that moved after 0:00 (211–211 became 212–211) is then right
+// within about the time the Clerk takes to post it.
+let _provisionalTimer = null, _provisionalBusy = false;
+async function reconcileProvisionalRolls() {
+    const pending = rollLog.filter(isProvisionalRoll);
+    if (!pending.length) { if (_provisionalTimer) { clearInterval(_provisionalTimer); _provisionalTimer = null; } return; }
+    if (_provisionalBusy) return;
+    _provisionalBusy = true;
+    try {
+        const day = eastern(new Date(), { year: 'numeric', month: '2-digit', day: '2-digit' });
+        const d = await fetch('https://api.evanhollander.org/house-floor/api/house-rolls?date=' + encodeURIComponent(day)).then((r) => (r.ok ? r.json() : null));
+        let changed = false;
+        for (const r of (d && d.rolls) || []) {
+            const e = pending.find((x) => String(x.roll) === String(r.roll).replace(/^0+/, ''));
+            if (!e || !r.result) continue;
+            const c = (x) => ({ yeas: x?.yeas || 0, nays: x?.nays || 0, present: x?.present || 0, notVoting: x?.notVoting || 0 });
+            const t = r.totals || {}, dm = (r.parties || {}).D || {}, rp = (r.parties || {}).R || {};
+            e.totals = c(t); e.dem = c(dm); e.rep = c(rp);
+            e.ind = { yeas: 0, nays: 0, present: 0, notVoting: Math.max((t.notVoting || 0) - (dm.notVoting || 0) - (rp.notVoting || 0), 0) };
+            e.result = r.result; e.provisional = false; changed = true;
+        }
+        if (changed) { applyRollLogToBills(rollLog, getActiveRollNumber()); updateVoteTimelineStatus(); }
+    } catch (err) { /* try again on the next tick */ }
+    finally { _provisionalBusy = false; }
+}
+function watchProvisionalRolls() {
+    if (!rollLog.some(isProvisionalRoll)) return;
+    if (!_provisionalTimer) _provisionalTimer = setInterval(reconcileProvisionalRolls, 45000);
+    reconcileProvisionalRolls();
+}
 function isFloorVoteInProgress() {
     const status = floorData?.currentStatus?.value || floorData?.now?.value;
     return status === 'vote' || status === 'voting';
@@ -427,6 +458,7 @@ function applyRollLogData(entries) {
     }
     applyRollLogToBills(rollLog, activeRoll);
     updateVoteTimelineStatus(); // refresh absence badges with newly loaded data
+    watchProvisionalRolls();
 }
 
 // Cold-DO fallback only (see the SSE 'connected' listener) — one combined request
