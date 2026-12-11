@@ -3051,6 +3051,8 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
 }
 .vote-tl-badges .vote-tl-info { margin-left: var(--sp-2, 2px); }
 .vote-tl-info:focus { outline: none; }
+.vote-tl-warn { color: var(--party-r); border-color: var(--party-r); }
+.vote-tl-warn:hover, .vote-tl-warn:focus { color: var(--party-r); border-color: var(--party-r); background: color-mix(in srgb, var(--party-r) 14%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--party-r) 55%, transparent); }
 .vote-tl-info:focus::after { opacity: 1; }
 .vote-tl-absences .absent-d { color: var(--party-d); }
 .vote-tl-absences .absent-r { color: var(--party-r); }

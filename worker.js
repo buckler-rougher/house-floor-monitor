@@ -6273,7 +6273,7 @@ function parseProceedingsTallies(items) {
 }
 function withClerkTally(entry, t) {
   if (!entry || !t) return entry;
-  return { ...entry, totals: { ...entry.totals, yeas: t.yeas, nays: t.nays }, result: t.result || entry.result || null, tallySource: 'clerk-proceedings', provisional: false, updatedAt: new Date().toISOString() };
+  return { ...entry, totals: { ...entry.totals, yeas: t.yeas, nays: t.nays }, dwTotals: entry.dwTotals || { yeas: entry.totals?.yeas ?? 0, nays: entry.totals?.nays ?? 0 }, result: t.result || entry.result || null, tallySource: 'clerk-proceedings', provisional: false, updatedAt: new Date().toISOString() };
 }
 // Put a roll's tally from the proceedings into the saved roll-log entry, if the entry is saved already (a roll still open, or not yet settled, takes it when it is saved).
 async function patchRollLogEntry(t, env) {
