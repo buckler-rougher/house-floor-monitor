@@ -2907,6 +2907,11 @@ function updateVoteTimelineStatus() {
             span.innerHTML = absHtml;
             badges.appendChild(span);
         }
+        // the (?) on the counts: there when the row has a result or absences, gone when it has neither
+        const infoBtn = item.querySelector('.vote-tl-info');
+        const badgesEl = item.querySelector('.vote-tl-badges');
+        if ((text || absHtml) && !infoBtn && badgesEl) badgesEl.insertAdjacentHTML('beforeend', helpButtonHtml('vote-series-data', 'Where these counts come from', 'vote-tl-info'));
+        else if (!(text || absHtml) && infoBtn) infoBtn.remove();
     });
     // Once every vote has a terminal result the series is over — hide immediately
     // rather than waiting for the next full re-render (matches renderVoteTimeline).
@@ -3244,6 +3249,7 @@ function renderVoteTimeline(items) {
                         ${duration ? `<span class="vote-tl-duration">${escapeHtml(duration)}</span>` : ''}
                         ${resultText ? `<span class="vote-tl-result ${status}">${escapeHtml(resultText)}</span>` : ''}
                         ${absHtml ? `<span class="vote-tl-absences">${absHtml}</span>` : ''}
+                        ${resultText || absHtml ? helpButtonHtml('vote-series-data', 'Where these counts come from', 'vote-tl-info') : ''}
                     </div>` : ''}
                 </div>
             </div>`;
