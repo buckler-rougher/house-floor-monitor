@@ -11,6 +11,8 @@ import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/
 import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
 // Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
 import { cleanBillOverride } from './lib/bill-overrides.mjs';
+// A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
+import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions — see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -7854,6 +7856,42 @@ async function handleAdminBillOverrides(request, env) {
   return say(200, { overrides: map });
 }
 
+// ── Panel notices ────────────────────────────────────────────────────────────
+// One KV key holding a small map ({ 'house:bills': { text, at } }), written only when a notice is set or cleared. GET /api/panel-notices is public (both sites show them); the admin route changes them.
+const PANEL_NOTICES_KEY = 'panel-notices-v1';
+async function readPanelNotices(env) {
+  const mem = _mGet(PANEL_NOTICES_KEY);
+  if (mem) return JSON.parse(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(PANEL_NOTICES_KEY) : null;
+  let map = raw ? JSON.parse(raw) : {};
+  if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  _mSet(PANEL_NOTICES_KEY, JSON.stringify(map), 30_000);
+  return map;
+}
+async function handlePanelNotices(request, env) {
+  let notices = {};
+  try { notices = await readPanelNotices(env); } catch { /* none */ }
+  return new Response(JSON.stringify({ notices }), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+}
+async function handleAdminPanelNotices(request, env) {
+  // the staging Worker (STAGING=1, memory KV, serving only the staging sites) takes these without the token, so the notices can be tried on the staging sites; the real Worker always needs it
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  let map;
+  try { const raw = await env.HLS_CACHE.get(PANEL_NOTICES_KEY); map = raw ? JSON.parse(raw) : {}; if (!map || typeof map !== 'object' || Array.isArray(map)) throw new Error('not a map'); } catch { return say(503, { error: 'The saved notices could not be read just now. Nothing was changed.' }); }
+  if (request.method === 'GET') return say(200, { notices: map });
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const c = cleanPanelNotice(body, new Date().toISOString().slice(0, 10));
+  if (c.error) return say(400, { error: c.error });
+  if (c.clear) delete map[c.key]; else map[c.key] = { text: c.text, ...(c.from ? { from: c.from } : {}), ...(c.to ? { to: c.to } : {}), at: c.at };
+  const value = JSON.stringify(map);
+  try { await env.HLS_CACHE.put(PANEL_NOTICES_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
+  _mSet(PANEL_NOTICES_KEY, value, 30_000);
+  return say(200, { notices: map });
+}
+
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
 // "secret not set" from "secret set but rejected (403)" from "API down" —
@@ -8025,6 +8063,10 @@ async function handleRequest(request, env) {
     return await handleAdminWhatsNew(request, env);
   } else if (path === '/api/admin/bill-overrides' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminBillOverrides(request, env);
+  } else if (path === '/api/admin/panel-notices' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminPanelNotices(request, env);
+  } else if (path === '/api/panel-notices' && request.method === 'GET') {
+    return await handlePanelNotices(request, env);
   } else if (path === '/api/bill-overrides' && request.method === 'GET') {
     return await handleBillOverrides(request, env);
   } else if (path === '/api/whats-new' && request.method === 'GET') {
@@ -8343,11 +8385,13 @@ function countingKv(kv, route) {
   });
 }
 
+// the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
+let _stagingKv = null;
 export default {
   async fetch(request, env, ctx) {
     _ctx = ctx || null;
     // STAGING (wrangler.toml [env.staging]) has no KV namespace, so nothing it does can spend the account's 1,000 daily KV writes: a Map stands in, per isolate, and the code above it needs no change.
-    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: globalThis.MemoryKv() };
+    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: (_stagingKv ||= globalThis.MemoryKv()) };
     env = { ...env, HLS_CACHE: countingKv(env?.HLS_CACHE, new URL(request.url).pathname.replace(/\d+/g, '#').slice(0, 60)) };
     // A handler that throws (every cached route does when its upstream fails and nothing is held) used to
     // escape here, and Cloudflare answers that with its own error page, which carries no CORS headers: the

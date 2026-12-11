@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="/styles.house.css?v=2e9b223ba8">
+    <link rel="stylesheet" href="/styles.house.css?v=1ccd8bf01c">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
@@ -135,6 +135,49 @@
             </form>
             <div id="ap"><p class="adm-empty">Loading…</p></div>
             <p class="adm-say" id="ap-say" role="status"></p>
+        </div>
+    </section>
+
+    <section class="adm-panel" aria-labelledby="h-pn">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-pn">Panel notices</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">A line of text under a panel's heading, for when a panel needs a word about itself. It shows on the site within a couple of minutes and stays until you clear it. (On the staging site this saves to the staging sites only, and is forgotten when the staging Worker restarts.)</p>
+            <form class="adm-form" id="pn-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <span class="suggest-label" id="pn-s-l">SITE</span>
+                        <div class="bills-sort-switcher" id="pn-s" role="group" aria-labelledby="pn-s-l">
+                            <button type="button" class="bills-sort-btn active" data-v="house" aria-pressed="true">House</button>
+                            <button type="button" class="bills-sort-btn" data-v="senate" aria-pressed="false">Senate</button>
+                        </div>
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-panel">PANEL</label>
+                        <select class="suggest-input" id="pn-panel"></select>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-text">NOTICE</label>
+                        <textarea class="suggest-textarea" id="pn-text" rows="3" autocomplete="off"></textarea>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-from">STARTS <span class="suggest-opt">(optional)</span></label>
+                        <input class="suggest-input" id="pn-from" type="date">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-to">ENDS <span class="suggest-opt">(optional, the last day it shows)</span></label>
+                        <input class="suggest-input" id="pn-to" type="date">
+                    </div>
+                </div>
+                <p class="adm-say" id="pn-say" role="status"></p>
+                <button type="submit" class="adm-add" id="pn-add">Show notice</button>
+            </form>
+            <div id="pn"></div>
         </div>
     </section>
 
