@@ -1,4 +1,4 @@
-# Records DomeWatch's vote clock (timestamped) so we can learn what `timer.timestamp` means, after the vote card showed OPENED 09:50 AM at 6:42 PM (8 December 2026).
+# Records DomeWatch's vote clock and tally (timestamped) so we can learn what `timer.timestamp` means, after the vote card showed OPENED 09:50 AM at 6:42 PM (8 December 2026).
 #
 # Needs the repository secret DOMEWATCH_API_KEY (the same key the Worker uses). It is never printed.
 # Each run listens for up to 5 hours 45 minutes (a job may run six). Three runs back to back cover a House day, 8:30 AM to about 1:45 AM Eastern in winter (13:30 to 06:45 UTC): they start at 13:30 and 19:20 UTC on weekdays and at 01:05 UTC on Tuesday to Saturday (the night of Monday to Friday).
