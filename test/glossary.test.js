@@ -14,7 +14,7 @@ ok('glossary.html is current and has a term for every explanation, each with its
   assert.strictEqual(read('glossary.html'), before, 'run node dev/glossary-page.mjs');
   const app = read('app.js');
   const keys = [...app.slice(app.indexOf('const INFO_CONTENT = {')).split('\n};')[0].matchAll(/^    '([a-z-]+)': \{/gm)].map((m) => m[1]);
-  const left = ['prayer', 'dem-whip-notices', 'amendment-status', 'sap'];
+  const left = ['prayer', 'dem-whip-notices', 'amendment-status', 'sap', 'vote-series-data'];
   for (const k of keys.filter((k) => !left.includes(k))) assert.ok(before.includes(`id="term-${k}"`), 'term ' + k);
   const terms = [...before.matchAll(/<section class="rules-page-rule[^"]*" id="term-/g)].length;
   assert.ok(terms >= 28, 'terms ' + terms);

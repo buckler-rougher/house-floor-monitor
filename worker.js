@@ -6256,6 +6256,42 @@ function buildRollLogEntry(data) {
   };
 }
 
+// The Clerk's floor proceedings (the feed the page already polls every 5 seconds) state each recorded vote's tally within about a minute of the vote, in the middle of a series:
+// "On passage Passed by the Yeas and Nays: 214 - 208 <a ... rollnumber=311>". That is the House's own count, so it decides a roll's Yeas, Nays and result; DomeWatch (a few seconds
+// behind the chamber, and cut short when the clock hits 0:00) supplies the party splits and who has not voted. Rolls the feed has no tally for (a voice vote, an unfinished one) give none.
+function parseProceedingsTallies(items) {
+  const out = [];
+  for (const it of items || []) {
+    const text = String(it.description || it.title || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    const roll = (text.match(/rollnumber=(\d+)/i) || text.match(/Roll no\.?\s*(\d+)/i) || [])[1];
+    const tally = text.match(/(?:Yeas and Nays|recorded vote)[^:<]*:(?:\s*\([^)]*\):)?\s*(\d+)\s*-\s*(\d+)/i);
+    if (!roll || !tally) continue;
+    const res = (text.match(/\b(Passed|Agreed to|Failed|Rejected|Not agreed to|Disagreed to|Lost)\b/i) || [])[1] || null;
+    out.push({ roll: String(Number(roll)), yeas: Number(tally[1]), nays: Number(tally[2]), result: res });
+  }
+  return out;
+}
+function withClerkTally(entry, t) {
+  if (!entry || !t) return entry;
+  return { ...entry, totals: { ...entry.totals, yeas: t.yeas, nays: t.nays }, result: t.result || entry.result || null, tallySource: 'clerk-proceedings', provisional: false, updatedAt: new Date().toISOString() };
+}
+// Put a roll's tally from the proceedings into the saved roll-log entry, if the entry is saved already (a roll still open, or not yet settled, takes it when it is saved).
+async function patchRollLogEntry(t, env) {
+  if (!env?.HLS_CACHE) return;
+  try {
+    const key = rollLogKey();
+    const existing = await env.HLS_CACHE.get(key, 'json');
+    const entries = existing?.entries || [];
+    const idx = entries.findIndex(e => String(e.roll) === t.roll);
+    if (idx < 0) return;
+    const cur = entries[idx];
+    if (cur.tallySource === 'clerk-proceedings' && cur.totals?.yeas === t.yeas && cur.totals?.nays === t.nays) return;
+    entries[idx] = withClerkTally(cur, t);
+    await env.HLS_CACHE.put(key, JSON.stringify({ entries }), { expirationTtl: 7 * 24 * 3600 });
+    _mSet('roll-log-assembled', '', 0);
+  } catch (e) { console.error('[roll-log] clerk tally patch failed:', e?.message || e); }
+}
+
 // Write a single roll-log entry to KV. Called exactly once per closed roll — see
 // DomeWatchStreamCoordinator.trackRollLogTransition, which buffers the latest snapshot
 // of the currently-active roll in memory on every 10s poll tick (no KV I/O at all) and
@@ -8445,6 +8481,7 @@ export class DomeWatchStreamCoordinator {
           const result = await resp.json();
           if (result.items?.length) {
             await this.broadcast(`event: proceedings\ndata: ${JSON.stringify({ items: result.items })}\n\n`);
+            this.applyProceedingsTallies(result.items).catch(() => {});
           }
         }
       } catch { /* non-critical */ }
@@ -8453,6 +8490,18 @@ export class DomeWatchStreamCoordinator {
       }
     };
     this.proceedingsTimeout = setTimeout(poll, 0); // run immediately
+  }
+
+  // A roll's tally in the Clerk's proceedings is the House's own count: remember it (a roll that settles later takes it) and put it into a roll already saved. Only a tally that is
+  // new or has changed does any work, so a quiet feed costs nothing.
+  async applyProceedingsTallies(items) {
+    this._clerkTallies = this._clerkTallies || {};
+    for (const t of parseProceedingsTallies(items)) {
+      const seen = this._clerkTallies[t.roll];
+      if (seen && seen.yeas === t.yeas && seen.nays === t.nays) continue;
+      this._clerkTallies[t.roll] = t;
+      await patchRollLogEntry(t, this.env);
+    }
   }
 
   // Polls the DomeWatch floor REST endpoint and broadcasts as event: floor.
@@ -8512,7 +8561,8 @@ export class DomeWatchStreamCoordinator {
     const prev = this._lastActiveRollSnapshot;
 
     const settle = async (entry) => {
-      await writeRollLogEntry({ ...entry, provisional: false }, this.env);
+      const t = this._clerkTallies && this._clerkTallies[String(entry.roll)];
+      await writeRollLogEntry(t ? withClerkTally(entry, t) : { ...entry, provisional: false }, this.env);
       this._lastActiveRollSnapshot = null;
     };
 
