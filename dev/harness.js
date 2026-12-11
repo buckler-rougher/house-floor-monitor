@@ -317,6 +317,17 @@
         // ?rehearsal=http://localhost:3466/captions.vtt: the day's caption file is the growing one dev/live-rehearsal.mjs serves
         const reh = new URLSearchParams(location.search).get('rehearsal');
         if (reh && name === 'replay-day.json') { try { body = JSON.stringify({ ...JSON.parse(body), vtt: reh }); } catch { /* not JSON */ } }
+        // ?mismatch: every other closed vote in the roll log carries the Clerk's count one vote above what DomeWatch had, so the (!) beside the counts can be seen
+        if (new URLSearchParams(location.search).has('mismatch') && name === 'cold-start-bundle.json') {
+          try {
+            const b = JSON.parse(body);
+            (b.rollLog || []).forEach((e, i) => {
+              e.tallySource = 'clerk-proceedings';
+              e.dwTotals = { yeas: (e.totals?.yeas || 0) - (i % 2 === 0 ? 1 : 0), nays: e.totals?.nays || 0 };
+            });
+            body = JSON.stringify(b);
+          } catch { /* not JSON */ }
+        }
         served++;
         return reply(body, name.endsWith('.csv') ? 'text/csv' : 'application/json');
       } catch (e) {
