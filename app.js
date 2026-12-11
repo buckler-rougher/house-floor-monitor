@@ -2741,10 +2741,18 @@ function provisionalRollFor(billId, action) {
 }
 
 // Format a vote result badge string for a completed/active circle.
+// The last tally each row showed while its vote was on the floor, kept for the seconds after the vote closes: the Worker saves a roll only once DomeWatch's tally has stopped moving (about 30 seconds),
+// and until then the row would have no tally at all. It is shown marked CONFIRMING, never as PASSED or FAILED, and dropped after three minutes or once the roll is saved.
+const heldLiveTallies = new Map();
+const HELD_TALLY_MS = 3 * 60 * 1000;
 function voteTlResultText(billId, status, action = null) {
+    const heldKey = `${billId}::${action ?? ''}`;
     if (status === 'pending') {
         const p = provisionalRollFor(billId, action);
-        return p ? `${p.totals.yeas}–${p.totals.nays} · CONFIRMING` : '';
+        if (p) return `${p.totals.yeas}–${p.totals.nays} · CONFIRMING`;
+        const h = heldLiveTallies.get(heldKey);
+        if (h && Date.now() - h.at < HELD_TALLY_MS && !rollLog.some(e => String(e.roll) === h.roll)) return `${h.yeas}–${h.nays} · CONFIRMING`;
+        return '';
     }
     if (status === 'active') {
         // Live DomeWatch counts nest the running tally under .totals (with .blue/.red
@@ -2755,6 +2763,8 @@ function voteTlResultText(billId, status, action = null) {
         const totals = floorData.voteCounts?.totals;
         if (totals) {
             const iv = v => Math.max(parseInt(v) || 0, 0);
+            const roll = getActiveRollNumber();
+            if (roll) heldLiveTallies.set(heldKey, { yeas: iv(totals.yeas), nays: iv(totals.nays), roll, at: Date.now() });
             return `VOTING ${iv(totals.yeas)}–${iv(totals.nays)}`;
         }
         return 'VOTING';

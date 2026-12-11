@@ -20,8 +20,10 @@ const make = new Function('BillId', `
   ${extractConst('isProvisionalRoll')}
   ${extractFunction('getVoteTlStatusDetail')}
   ${extractFunction('provisionalRollFor')}
+  ${extractConst('heldLiveTallies')}
+  ${extractConst('HELD_TALLY_MS')}
   ${extractFunction('voteTlResultText')}
-  return { resultText: voteTlResultText, status: getVoteTlStatusDetail, set(s) { if ('floorData' in s) floorData = s.floorData; if ('rollLog' in s) rollLog = s.rollLog; }, specialRulesMap, billDataMap };`)(BillId);
+  return { held: heldLiveTallies, resultText: voteTlResultText, status: getVoteTlStatusDetail, set(s) { if ('floorData' in s) floorData = s.floorData; if ('rollLog' in s) rollLog = s.rollLog; }, specialRulesMap, billDataMap };`)(BillId);
 
 const st = (billId, action) => make.status(billId, action).status;
 const now = () => new Date().toISOString();
@@ -30,7 +32,7 @@ const entry = (roll, question, bill, yeas, nays, extra = {}) => ({ roll, questio
 const live = (question, legisNum) => ({ currentStatus: { value: 'vote' }, rollCall: { number: '501', question, bill: legisNum ? { legisNum } : {} } });
 const PQ = 'On Ordering the Previous Question on H. Res. 1692';   // DomeWatch often names the rule here; when it does not, the roll is found by adjacency (below)
 let n = 0;
-const ok = (name, fn) => { make.set({ floorData: {}, rollLog: [] }); make.specialRulesMap.clear(); make.billDataMap.clear(); fn(); n++; console.log('ok  ' + name); };
+const ok = (name, fn) => { make.held.clear(); make.set({ floorData: {}, rollLog: [] }); make.specialRulesMap.clear(); make.billDataMap.clear(); fn(); n++; console.log('ok  ' + name); };
 
 ok('PR 111: with the previous question on H Res 1692 live, only the 1692 PQ row is active, not the 1691 and 1693 PQ rows, not 1692\'s own adoption row', () => {
   make.set({ floorData: live('On Ordering the Previous Question', 'H RES 1692') });
@@ -100,6 +102,24 @@ ok('a just-closed vote shows its last tally at once, marked CONFIRMING, never PA
   assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211–211 · CONFIRMING');
   assert.strictEqual(make.resultText('H.Res. 1693', 'pending', 'previous question'), '', 'another rule\'s row shows nothing');
   make.set({ rollLog: [entry('500', PQ, null, 212, 211, { provisional: false })] });
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '');
+});
+
+ok('the gap after the vote closes: the last live tally stays on the row, CONFIRMING, until the roll is saved, and is never PASSED or FAILED', () => {
+  make.set({ floorData: { ...live('On Ordering the Previous Question', 'H RES 1692'), voteCounts: { totals: { yeas: 211, nays: 211 } } } });
+  assert.strictEqual(make.resultText('H.Res. 1692', make.status('H.Res. 1692', 'previous question') && 'active', 'previous question'), 'VOTING 211–211');
+  // the vote closes: the floor no longer says "vote", the roll is not saved yet
+  make.set({ floorData: {}, rollLog: [] });
+  assert.strictEqual(st('H.Res. 1692', 'previous question'), 'pending');
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211–211 · CONFIRMING');
+  assert.strictEqual(make.resultText('H.Res. 1693', 'pending', 'previous question'), '', 'another row has none');
+  // the Worker saves it with its settled tally: the row is decided from that
+  make.set({ rollLog: [{ ...entry('501', PQ, null, 212, 211, { provisional: false }) }] });
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '', 'held tally dropped once the roll is saved');
+});
+
+ok('a held tally expires after three minutes', () => {
+  make.held.set('H.Res. 1692::previous question', { yeas: 211, nays: 211, roll: '501', at: Date.now() - 4 * 60000 });
   assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '');
 });
 

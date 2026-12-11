@@ -38,6 +38,8 @@ const panel = new Function('BillId', 'resolveAmendmentVoteEntry', `
   ${extractFunction('getVoteTlStatusDetail')}
   ${extractFunction('resolveVoteSeriesStatuses')}
   ${extractFunction('provisionalRollFor')}
+  ${extractConst('heldLiveTallies')}
+  ${extractConst('HELD_TALLY_MS')}
   ${extractFunction('voteTlResultText')}
   ${extractConst('PROSE_SERIES_RE')}
   ${extractFunction('parseProseVoteItems')}
