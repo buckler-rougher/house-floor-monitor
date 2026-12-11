@@ -8529,18 +8529,31 @@ export class DomeWatchStreamCoordinator {
     const isActive = (status === 'vote' || status === 'voting') && !!roll;
     const prev = this._lastActiveRollSnapshot;
 
+    const settle = async (entry) => {
+      await writeRollLogEntry({ ...entry, provisional: false }, this.env);
+      reconcileRollFromClerk({ ...entry, provisional: false }, this.env);
+      this._lastActiveRollSnapshot = null;
+    };
+
     if (isActive) {
       if (prev && prev.roll !== roll) {
         // A different roll became active — the one we were tracking just closed.
-        await writeRollLogEntry(prev.entry, this.env);
-        reconcileRollFromClerk(prev.entry, this.env);
+        await settle(prev.entry);
       }
-      this._lastActiveRollSnapshot = { roll, entry: buildRollLogEntry(data) };
+      this._lastActiveRollSnapshot = { roll, entry: buildRollLogEntry(data), key: null, quiet: 0 };
     } else if (prev) {
-      // No longer an active vote — write the last snapshot we buffered for it.
-      await writeRollLogEntry(prev.entry, this.env);
-      reconcileRollFromClerk(prev.entry, this.env);
-      this._lastActiveRollSnapshot = null;
+      // The vote is over. DomeWatch keeps the closed roll's tally in its feed, and a vote can still change in the last seconds (211-211 became 212-211 after the clock hit
+      // 0:00, between two of our polls), so the result is the last tally DomeWatch shows for this roll once it has stopped moving for two polls, not the last one seen
+      // while the vote was open. The Clerk's own file posts only after the whole series, too late to be the source.
+      const same = roll !== null && String(roll) === String(prev.roll);
+      const entry = same ? buildRollLogEntry(data) : null;
+      const total = entry ? entry.totals.yeas + entry.totals.nays : 0;
+      if (!entry || !total) { await settle(prev.entry); return; }
+      const key = JSON.stringify(entry.totals) + JSON.stringify(entry.dem) + JSON.stringify(entry.rep);
+      const prevKey = prev.key ?? JSON.stringify(prev.entry.totals) + JSON.stringify(prev.entry.dem) + JSON.stringify(prev.entry.rep);
+      const quiet = key === prevKey ? prev.quiet + 1 : 0;
+      this._lastActiveRollSnapshot = { roll: prev.roll, entry, key, quiet, polls: (prev.polls || 0) + 1 };
+      if (quiet >= 2 || this._lastActiveRollSnapshot.polls >= 12) await settle(entry);
     }
   }
 
