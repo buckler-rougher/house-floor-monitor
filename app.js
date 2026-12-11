@@ -3471,7 +3471,7 @@ function renderVoteRecsPrefs() {
 
     body.innerHTML = `
         <div class="vrec-follow-whip-row">
-            <span class="vrec-pref-label">Dem Whip</span>
+            <span class="vrec-pref-label vrec-whip-label" aria-label="Democratic Whip"><span class="vrec-whip-short">Dem Whip</span><span class="vrec-whip-full" aria-hidden="true">Democratic Whip</span></span>
             <div class="bills-sort-switcher" data-pref-key="followWhip">
                 <button class="bills-sort-btn${fwCls('null')}"   data-pref-val="null"   data-act="setVrecPref" data-args='["followWhip",null]' >—</button>
                 <button class="bills-sort-btn${fwCls('follow')}" data-pref-val="follow" data-act="setVrecPref" data-args='["followWhip","follow"]' >Follow</button>

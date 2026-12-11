@@ -3247,6 +3247,18 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
   border-bottom: 1px solid var(--border-color);
 }
 
+/* "Democratic Whip" when the row has room beside the Follow/Oppose switcher,
+   "Dem Whip" otherwise. The row is the container, so the choice follows the
+   panel's width, not the window's. The 420px threshold leaves a wide margin
+   (full label ~135px + gap + switcher ~190px) so a wider fallback font can't
+   make it collide. */
+.vrec-follow-whip-row { container-type: inline-size; }
+.vrec-whip-full { display: none; }
+@container (min-width: 420px) {
+  .vrec-whip-short { display: none; }
+  .vrec-whip-full { display: inline; }
+}
+
 /* One card per vote. */
 .vrec-body {
   flex: 1 1 auto;
