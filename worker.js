@@ -5177,7 +5177,16 @@ async function handleAppropriationsBase(env) {
     let funding = null, fundingChecked = false, fundingYearNow = null;
     try {
       const FD = globalThis.FundingDeadline;
-      const laws = await call(`https://api.congress.gov/v3/law/${CURRENT_CONGRESS}?limit=250`);
+      // Congress.gov cuts a big laws answer off part way (about 24 KB), so the list is read 25 at a time, stopping once the year's resolution is found
+      const td0 = getTodayDateET();
+      const wantFy = FD.fiscalYear(`${td0.slice(0, 4)}-${td0.slice(4, 6)}-${td0.slice(6, 8)}`);
+      let laws = { bills: [] };
+      for (let offset = 0; offset < 500; offset += 25) {
+        const page = await call(`https://api.congress.gov/v3/law/${CURRENT_CONGRESS}?limit=25&offset=${offset}`);
+        if (!page || !Array.isArray(page.bills)) { laws = null; break; }
+        laws.bills.push(...page.bills);
+        if (FD.pick(laws.bills, wantFy) || page.bills.length < 25) break;
+      }
       // the year running TODAY, not the list's year: the list moves on to next year's bills in spring while this year is still on its resolution
       const td = getTodayDateET();
       const fundingFy = FD.fiscalYear(`${td.slice(0, 4)}-${td.slice(4, 6)}-${td.slice(6, 8)}`);
