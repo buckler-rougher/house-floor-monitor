@@ -3049,6 +3049,11 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
   padding: 3px 8px 1px;
   border-radius: 4px;
 }
+.vote-tl-badges .vote-tl-info { margin-left: var(--sp-2, 2px); }
+.vote-tl-info:focus { outline: none; }
+.vote-tl-badges .vote-tl-warn { color: var(--accent-red); border-color: var(--accent-red); }
+.vote-tl-badges .vote-tl-warn:hover, .vote-tl-badges .vote-tl-warn:focus { color: var(--accent-red); border-color: var(--accent-red); background: color-mix(in srgb, var(--accent-red) 14%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent-red) 55%, transparent); }
+.vote-tl-info:focus::after { opacity: 1; }
 .vote-tl-absences .absent-d { color: var(--party-d); }
 .vote-tl-absences .absent-r { color: var(--party-r); }
 .vote-tl-absences .absent-i { color: var(--party-i); }

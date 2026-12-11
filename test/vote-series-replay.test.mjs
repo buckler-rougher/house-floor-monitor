@@ -9,7 +9,8 @@
 // For each step the day is replayed as the House lived it: the first k rolls closed, roll k on the floor, the later ones not yet taken. The EXPECTED answer for a row is worked out from the
 // Clerk's file alone (the roll whose measure is the row's and whose question is the row's action), never from app.js:
 //   its roll closed  -> PASSED/FAILED with that roll's tally   its roll on the floor -> active (and the only active row)   not yet taken -> pending, no tally at all
-// plus the late change: a roll whose last tally the poll saw (`lateChanges`) is shown as that tally, CONFIRMING, never PASSED or FAILED, until the Clerk's roll replaces it.
+// plus the late change (`lateChanges`: the tally seen as the vote closed, before the last vote came in): while the saved entry is still marked provisional it shows as that tally, CONFIRMING,
+// never PASSED or FAILED; once the entry is settled with the House's own count (212-211) it shows PASSED 212-211. (How the Worker settles an entry is test/roll-log-settle.test.mjs.)
 import assert from 'node:assert';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
