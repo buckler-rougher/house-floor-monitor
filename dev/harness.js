@@ -272,6 +272,14 @@
           return JSON.stringify({ ...base, items });
         } catch (e) { /* fall through to the single-fixture path */ }
       }
+      // ?mismatch needs a Vote Series on the board, and the base bundle's notices are too old to show: borrow the demo's (a series with three closed votes), stamped to now
+      if (!demo && name === 'cold-start-bundle.json' && new URLSearchParams(location.search).has('mismatch')) {
+        try {
+          const r = await fetch(BASE + 'demo/cold-start-bundle.json', { cache: 'no-store' });
+          const t = r.ok ? await r.text() : '';
+          if (usable(t)) return dated(t);
+        } catch (e) { /* fall through to the base bundle */ }
+      }
       for (const url of [demoModeUrl(name), fixtureUrl(name), demo && mode ? `${BASE}modes/${mode}/${name}` : null]) {
         if (!url) continue;
         const r = await fetch(url, { cache: 'no-store' });
@@ -317,7 +325,7 @@
         // ?rehearsal=http://localhost:3466/captions.vtt: the day's caption file is the growing one dev/live-rehearsal.mjs serves
         const reh = new URLSearchParams(location.search).get('rehearsal');
         if (reh && name === 'replay-day.json') { try { body = JSON.stringify({ ...JSON.parse(body), vtt: reh }); } catch { /* not JSON */ } }
-        // ?mismatch: every other closed vote in the roll log carries the Clerk's count one vote above what DomeWatch had, so the (!) beside the counts can be seen
+        // ?mismatch: every other closed vote in the roll log (a series borrowed from the demo, so the panel has rows) carries the Clerk's count one vote above what DomeWatch had, so the (!) beside the counts can be seen
         if (new URLSearchParams(location.search).has('mismatch') && name === 'cold-start-bundle.json') {
           try {
             const b = JSON.parse(body);
