@@ -6256,22 +6256,40 @@ function buildRollLogEntry(data) {
   };
 }
 
-// Replace a provisional roll-log entry with the Clerk's own roll call file once it is posted (a minute or two after the vote closes), the only source of the final result.
-// Tries every 30 seconds for ten minutes. Entries still provisional after that are read as they are (the page does this too).
-async function reconcileRollFromClerk(entry, env, tries = 20) {
+// The Clerk's floor proceedings (the feed the page already polls every 5 seconds) state each recorded vote's tally within about a minute of the vote, in the middle of a series:
+// "On passage Passed by the Yeas and Nays: 214 - 208 <a ... rollnumber=311>". That is the House's own count, so it decides a roll's Yeas, Nays and result; DomeWatch (a few seconds
+// behind the chamber, and cut short when the clock hits 0:00) supplies the party splits and who has not voted. Rolls the feed has no tally for (a voice vote, an unfinished one) give none.
+function parseProceedingsTallies(items) {
+  const out = [];
+  for (const it of items || []) {
+    const text = String(it.description || it.title || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    const roll = (text.match(/rollnumber=(\d+)/i) || text.match(/Roll no\.?\s*(\d+)/i) || [])[1];
+    const tally = text.match(/(?:Yeas and Nays|recorded vote)[^:<]*:(?:\s*\([^)]*\):)?\s*(\d+)\s*-\s*(\d+)/i);
+    if (!roll || !tally) continue;
+    const res = (text.match(/\b(Passed|Agreed to|Failed|Rejected|Not agreed to|Disagreed to|Lost)\b/i) || [])[1] || null;
+    out.push({ roll: String(Number(roll)), yeas: Number(tally[1]), nays: Number(tally[2]), result: res });
+  }
+  return out;
+}
+function withClerkTally(entry, t) {
+  if (!entry || !t) return entry;
+  return { ...entry, totals: { ...entry.totals, yeas: t.yeas, nays: t.nays }, dwTotals: entry.dwTotals || { yeas: entry.totals?.yeas ?? 0, nays: entry.totals?.nays ?? 0 }, result: t.result || entry.result || null, tallySource: 'clerk-proceedings', provisional: false, updatedAt: new Date().toISOString() };
+}
+// Put a roll's tally from the proceedings into the saved roll-log entry, if the entry is saved already (a roll still open, or not yet settled, takes it when it is saved).
+async function patchRollLogEntry(t, env) {
+  if (!env?.HLS_CACHE) return;
   try {
-    initRuntimeGlobals(env);
-    const year = new Date().getFullYear();
-    const roll = globalThis.ClerkVotes.parseRoll(await fetchRSSFeed(`https://clerk.house.gov/evs/${year}/roll${String(entry.roll).padStart(3, '0')}.xml`));
-    if (roll && roll.result && String(roll.roll).replace(/^0+/, '') === String(entry.roll)) {
-      const c = (x) => ({ yeas: x?.yeas || 0, nays: x?.nays || 0, present: x?.present || 0, notVoting: x?.notVoting || 0 });
-      const t = roll.totals, d = roll.parties.D || {}, r = roll.parties.R || {};
-      const ind = Math.max((t.notVoting || 0) - (d.notVoting || 0) - (r.notVoting || 0), 0);
-      await writeRollLogEntry({ ...entry, totals: c(t), dem: c(d), rep: c(r), ind: { yeas: 0, nays: 0, present: 0, notVoting: ind }, result: roll.result, provisional: false, updatedAt: new Date().toISOString() }, env);
-      return;
-    }
-  } catch (e) { /* not posted yet */ }
-  if (tries > 1) setTimeout(() => reconcileRollFromClerk(entry, env, tries - 1), 30000);
+    const key = rollLogKey();
+    const existing = await env.HLS_CACHE.get(key, 'json');
+    const entries = existing?.entries || [];
+    const idx = entries.findIndex(e => String(e.roll) === t.roll);
+    if (idx < 0) return;
+    const cur = entries[idx];
+    if (cur.tallySource === 'clerk-proceedings' && cur.totals?.yeas === t.yeas && cur.totals?.nays === t.nays) return;
+    entries[idx] = withClerkTally(cur, t);
+    await env.HLS_CACHE.put(key, JSON.stringify({ entries }), { expirationTtl: 7 * 24 * 3600 });
+    _mSet('roll-log-assembled', '', 0);
+  } catch (e) { console.error('[roll-log] clerk tally patch failed:', e?.message || e); }
 }
 
 // Write a single roll-log entry to KV. Called exactly once per closed roll — see
@@ -8463,6 +8481,7 @@ export class DomeWatchStreamCoordinator {
           const result = await resp.json();
           if (result.items?.length) {
             await this.broadcast(`event: proceedings\ndata: ${JSON.stringify({ items: result.items })}\n\n`);
+            this.applyProceedingsTallies(result.items).catch(() => {});
           }
         }
       } catch { /* non-critical */ }
@@ -8471,6 +8490,18 @@ export class DomeWatchStreamCoordinator {
       }
     };
     this.proceedingsTimeout = setTimeout(poll, 0); // run immediately
+  }
+
+  // A roll's tally in the Clerk's proceedings is the House's own count: remember it (a roll that settles later takes it) and put it into a roll already saved. Only a tally that is
+  // new or has changed does any work, so a quiet feed costs nothing.
+  async applyProceedingsTallies(items) {
+    this._clerkTallies = this._clerkTallies || {};
+    for (const t of parseProceedingsTallies(items)) {
+      const seen = this._clerkTallies[t.roll];
+      if (seen && seen.yeas === t.yeas && seen.nays === t.nays) continue;
+      this._clerkTallies[t.roll] = t;
+      await patchRollLogEntry(t, this.env);
+    }
   }
 
   // Polls the DomeWatch floor REST endpoint and broadcasts as event: floor.
@@ -8529,18 +8560,31 @@ export class DomeWatchStreamCoordinator {
     const isActive = (status === 'vote' || status === 'voting') && !!roll;
     const prev = this._lastActiveRollSnapshot;
 
+    const settle = async (entry) => {
+      const t = this._clerkTallies && this._clerkTallies[String(entry.roll)];
+      await writeRollLogEntry(t ? withClerkTally(entry, t) : { ...entry, provisional: false }, this.env);
+      this._lastActiveRollSnapshot = null;
+    };
+
     if (isActive) {
       if (prev && prev.roll !== roll) {
         // A different roll became active — the one we were tracking just closed.
-        await writeRollLogEntry(prev.entry, this.env);
-        reconcileRollFromClerk(prev.entry, this.env);
+        await settle(prev.entry);
       }
-      this._lastActiveRollSnapshot = { roll, entry: buildRollLogEntry(data) };
+      this._lastActiveRollSnapshot = { roll, entry: buildRollLogEntry(data), key: null, quiet: 0 };
     } else if (prev) {
-      // No longer an active vote — write the last snapshot we buffered for it.
-      await writeRollLogEntry(prev.entry, this.env);
-      reconcileRollFromClerk(prev.entry, this.env);
-      this._lastActiveRollSnapshot = null;
+      // The vote is over. DomeWatch keeps the closed roll's tally in its feed, and a vote can still change in the last seconds (211-211 became 212-211 after the clock hit
+      // 0:00, between two of our polls), so the result is the last tally DomeWatch shows for this roll once it has stopped moving for two polls, not the last one seen
+      // while the vote was open. The Clerk's own file posts only after the whole series, too late to be the source.
+      const same = roll !== null && String(roll) === String(prev.roll);
+      const entry = same ? buildRollLogEntry(data) : null;
+      const total = entry ? entry.totals.yeas + entry.totals.nays : 0;
+      if (!entry || !total) { await settle(prev.entry); return; }
+      const key = JSON.stringify(entry.totals) + JSON.stringify(entry.dem) + JSON.stringify(entry.rep);
+      const prevKey = prev.key ?? JSON.stringify(prev.entry.totals) + JSON.stringify(prev.entry.dem) + JSON.stringify(prev.entry.rep);
+      const quiet = key === prevKey ? prev.quiet + 1 : 0;
+      this._lastActiveRollSnapshot = { roll: prev.roll, entry, key, quiet, polls: (prev.polls || 0) + 1 };
+      if (quiet >= 2 || this._lastActiveRollSnapshot.polls >= 12) await settle(entry);
     }
   }
 

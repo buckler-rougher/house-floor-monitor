@@ -26,6 +26,7 @@ npm run dev                 # http://localhost:3456
 | `/?fixtures&mode=prayer` | …and drive the app into one floor mode |
 | `/dev/screens.html` | all 23 modes on one page + snapshot capture |
 | `/?fixtures&freeze=0` | fixtures, but with a live clock |
+| `/?fixtures&mismatch` | …and every other closed vote in the roll log has the Clerk's count one above DomeWatch's, to show the (!) beside the Vote Series counts |
 
 Mode names are in `fixtures/modes/index.json`. `?mode=` also works without
 `?fixtures` (it just calls the existing `window.lockMode`), but then the panels
