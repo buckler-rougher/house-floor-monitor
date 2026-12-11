@@ -10933,7 +10933,7 @@ function voteTlInfoHtml(mismatch = 0) {
     const tip = escapeHtml(VOTE_TL_INFO_TIP);
     let html = `<span class="whip-info-tip vote-tl-info" tabindex="0" role="img" aria-label="Where these counts come from" data-tooltip="${tip}">?</span>`;
     if (mismatch > 0) {
-        const warn = escapeHtml(`The absence count here is off. A Member voted just as this vote closed: the House Clerk counted ${mismatch} more ${mismatch === 1 ? 'vote' : 'votes'} than DomeWatch had, so the absences from DomeWatch are too high by ${mismatch}.`);
+        const warn = escapeHtml("Final tallies are sourced from the House Clerk's proceedings. They differ from the absences, which are sourced from DomeWatch and are wrong here because a Member voted at the same time as the vote closed.");
         html += `<span class="whip-info-tip vote-tl-info vote-tl-warn" tabindex="0" role="img" aria-label="Absence count is off" data-tooltip="${warn}">!</span>`;
     }
     return html;
