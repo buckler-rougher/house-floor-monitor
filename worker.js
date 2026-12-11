@@ -8387,11 +8387,35 @@ function countingKv(kv, route) {
 
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
+// The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
+const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices)-v\d+$/;
+function stagingKv(env) {
+  const mem = (_stagingKv ||= globalThis.MemoryKv());
+  const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
+  const call = (key, init) => stub().fetch('https://kv.internal/?kv=' + encodeURIComponent(key), init);
+  const keep = (k) => STAGING_PERSISTED.test(String(k)) && env.DOMEWATCH_STREAM_COORDINATOR;
+  return {
+    ...mem,
+    async get(key, type) {
+      if (!keep(key)) return mem.get(key, type);
+      const r = await call(key, { method: 'GET' });
+      if (r.status !== 200) return null;
+      const t = await r.text();
+      return (type === 'json' || (type && type.type === 'json')) ? JSON.parse(t) : t;
+    },
+    async put(key, value, opts) {
+      if (!keep(key)) return mem.put(key, value, opts);
+      await call(key, { method: 'PUT', body: typeof value === 'string' ? value : String(value) });
+    },
+    async delete(key) { if (!keep(key)) return mem.delete(key); await call(key, { method: 'DELETE' }); },
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     _ctx = ctx || null;
     // STAGING (wrangler.toml [env.staging]) has no KV namespace, so nothing it does can spend the account's 1,000 daily KV writes: a Map stands in, per isolate, and the code above it needs no change.
-    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: (_stagingKv ||= globalThis.MemoryKv()) };
+    if (env && env.STAGING === '1' && !env.HLS_CACHE) env = { ...env, HLS_CACHE: stagingKv(env) };
     env = { ...env, HLS_CACHE: countingKv(env?.HLS_CACHE, new URL(request.url).pathname.replace(/\d+/g, '#').slice(0, 60)) };
     // A handler that throws (every cached route does when its upstream fails and nothing is held) used to
     // escape here, and Cloudflare answers that with its own error page, which carries no CORS headers: the
@@ -8838,6 +8862,17 @@ export class DomeWatchStreamCoordinator {
           ...cors
         }
       });
+    }
+
+    // STAGING ONLY: the admin-set values (notices, What's new, overrides) live in this object's own storage so they survive a redeploy; see stagingKv()
+    if (url.searchParams.has('kv') && this.env?.STAGING === '1') {
+      const key = url.searchParams.get('kv');
+      if (request.method === 'GET') {
+        const v = await this.state.storage.get(key);
+        return new Response(v == null ? null : String(v), { status: v == null ? 404 : 200 });
+      }
+      if (request.method === 'PUT') { await this.state.storage.put(key, await request.text()); return new Response(null, { status: 204 }); }
+      if (request.method === 'DELETE') { await this.state.storage.delete(key); return new Response(null, { status: 204 }); }
     }
 
     // Ping endpoint — browser POSTs here every 45s to prove it's still alive.
