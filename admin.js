@@ -212,6 +212,7 @@
       row.append(top, fold);
       box.appendChild(row);
     });
+    box.scrollTop = keep;   // an edit or removal redraws the list; stay where you were
   };
   (async () => {
     try { await apLoad(); drawAp(); drawFd(); } catch { $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
@@ -230,7 +231,7 @@
   };
   const wnSave = async (list) => { wn.entries = STAGING ? list : await wnCall('POST', { entries: list }); drawWn(); };
   const drawWn = () => {
-    const box = $('wn'); box.textContent = '';
+    const box = $('wn'), keep = box.scrollTop; box.textContent = '';
     if (!wn.entries.length) { box.appendChild(el('p', 'adm-empty', 'Nothing is listed.')); return; }
     const today = iso(new Date());
     wn.entries.forEach((e) => {
