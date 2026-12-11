@@ -17,6 +17,8 @@ set -euo pipefail
 cmd="${1:-}"; shift || true
 remote="${STAGING_REMOTE:-origin}"; sb="${STAGING_BRANCH:-staging}"; main="${STAGING_MAIN:-main}"
 top="$(git rev-parse --show-toplevel)"
+# a machine with no git identity (CI, a fresh sandbox) still has to be able to write merge commits
+git config user.email >/dev/null 2>&1 || { export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-staging}" GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-staging@localhost}" GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-staging}" GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-staging@localhost}"; }
 say() { echo "== $*" >&2; }
 
 regen() {  # rebuild the generated files in the current worktree; commit if they changed
@@ -31,6 +33,7 @@ regen() {  # rebuild the generated files in the current worktree; commit if they
 merge_in() {
   local ref="$1" label="$2"
   if git merge -q --no-ff -m "Staging: $label" "$ref" >/dev/null 2>&1; then return 0; fi
+  [ -n "$(git diff --name-only --diff-filter=U)" ] || { echo "merge of $label failed for a reason other than a conflict:" >&2; git merge -q --no-ff -m "x" "$ref" >&2 || true; git merge --abort 2>/dev/null; CONFLICT_FILES=" (see message above)"; return 1; }
   local gen='^(styles\.house\.css|styles\.senate\.css|[^/]*\.html|dev/[^/]*-page\.mjs)$' bad="" f
   for f in $(git diff --name-only --diff-filter=U); do
     if [[ "$f" =~ ^styles\.(house|senate)\.css$ ]]; then git checkout -q --ours -- "$f" && git add "$f"
