@@ -6256,24 +6256,6 @@ function buildRollLogEntry(data) {
   };
 }
 
-// Replace a provisional roll-log entry with the Clerk's own roll call file once it is posted (a minute or two after the vote closes), the only source of the final result.
-// Tries every 30 seconds for ten minutes. Entries still provisional after that are read as they are (the page does this too).
-async function reconcileRollFromClerk(entry, env, tries = 20) {
-  try {
-    initRuntimeGlobals(env);
-    const year = new Date().getFullYear();
-    const roll = globalThis.ClerkVotes.parseRoll(await fetchRSSFeed(`https://clerk.house.gov/evs/${year}/roll${String(entry.roll).padStart(3, '0')}.xml`));
-    if (roll && roll.result && String(roll.roll).replace(/^0+/, '') === String(entry.roll)) {
-      const c = (x) => ({ yeas: x?.yeas || 0, nays: x?.nays || 0, present: x?.present || 0, notVoting: x?.notVoting || 0 });
-      const t = roll.totals, d = roll.parties.D || {}, r = roll.parties.R || {};
-      const ind = Math.max((t.notVoting || 0) - (d.notVoting || 0) - (r.notVoting || 0), 0);
-      await writeRollLogEntry({ ...entry, totals: c(t), dem: c(d), rep: c(r), ind: { yeas: 0, nays: 0, present: 0, notVoting: ind }, result: roll.result, provisional: false, updatedAt: new Date().toISOString() }, env);
-      return;
-    }
-  } catch (e) { /* not posted yet */ }
-  if (tries > 1) setTimeout(() => reconcileRollFromClerk(entry, env, tries - 1), 30000);
-}
-
 // Write a single roll-log entry to KV. Called exactly once per closed roll — see
 // DomeWatchStreamCoordinator.trackRollLogTransition, which buffers the latest snapshot
 // of the currently-active roll in memory on every 10s poll tick (no KV I/O at all) and
@@ -8531,7 +8513,6 @@ export class DomeWatchStreamCoordinator {
 
     const settle = async (entry) => {
       await writeRollLogEntry({ ...entry, provisional: false }, this.env);
-      reconcileRollFromClerk({ ...entry, provisional: false }, this.env);
       this._lastActiveRollSnapshot = null;
     };
 
