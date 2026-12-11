@@ -1,0 +1,144 @@
+{
+ "_comment": "RECONSTRUCTED day, not archived: the notices behind the 10 Dec 2026 incidents rebuilt from screenshots (see test/vote-series-2026-12-10.json), plus a rules series with three rules, each a previous question and its adoption. Roll numbers and tallies are invented but every roll has a distinct tally so a row showing another roll's numbers is caught. Replace with the real day: node dev/promote-day.mjs (see dev/archive-feeds.mjs).",
+ "day": "2026-12-10",
+ "notices": [
+  {
+   "id": "titled-rules-1300",
+   "title": "Floor Update \u2013 6 Votes",
+   "noticeType": "floor",
+   "publishedAt": "2026-12-10T18:00:00.000Z",
+   "body": "<p>The House is now taking the following votes:</p><ol><li><span style=\"color:rgb(66,125,255);\"><strong>Motion on Ordering the Previous Question (H.Res. 1691)</strong> \u2013 Democrats are urged to vote no on the Previous Question. \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.Res. 1691</strong> \u2013 Rule providing for consideration of H.R. 11300 \u2013 Example Act 0 \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>Motion on Ordering the Previous Question (H.Res. 1692)</strong> \u2013 Democrats are urged to vote no on the Previous Question. \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.Res. 1692</strong> \u2013 Rule providing for consideration of H.R. 11301 \u2013 Example Act 1 \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>Motion on Ordering the Previous Question (H.Res. 1693)</strong> \u2013 Democrats are urged to vote no on the Previous Question. \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.Res. 1693</strong> \u2013 Rule providing for consideration of H.R. 11302 \u2013 Example Act 2 \u2013 <strong><u>VOTE NO</u></strong> \u2013 <u>5 minutes</u></span></li></ol>"
+  },
+  {
+   "id": "prose-1229",
+   "title": "Floor Update",
+   "noticeType": "floor",
+   "publishedAt": "2026-12-10T17:29:12.000Z",
+   "body": "<p>The House is in recess subject to the call of the Chair. Members should expect another series of votes on the motion to recommit and passage of H.R. 11245, passage of S. 4668, and adoption of H.Con.Res. 126. These will be the last votes of the day.</p>"
+  },
+  {
+   "id": "titled-1110",
+   "title": "Floor Update \u2013 3 Votes",
+   "noticeType": "floor",
+   "publishedAt": "2026-12-10T16:10:29.000Z",
+   "body": "<p>The House is now taking the following votes:</p><ol><li><span style=\"color:rgb(66,125,255);\"><strong>Republican Motion to Adjourn</strong> \u2013 <u>2 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11270</strong> \u2013 Example Act (Rep. Smith \u2013 Judiciary) \u2013 <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11244</strong> \u2013 Sample Act (Rep. Jones \u2013 Energy and Commerce) \u2013 <u>5 minutes</u></span></li></ol>"
+  },
+  {
+   "id": "titled-0930",
+   "title": "Floor Update \u2013 5 Votes",
+   "noticeType": "floor",
+   "publishedAt": "2026-12-10T14:30:00.000Z",
+   "body": "<p>The House is now taking the following votes:</p><ol><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11201</strong> \u2013 Earlier Act One \u2013 <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11202</strong> \u2013 Earlier Act Two \u2013 <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11203</strong> \u2013 Earlier Act Three \u2013 <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11204</strong> \u2013 Earlier Act Four \u2013 <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11205</strong> \u2013 Earlier Act Five \u2013 <u>5 minutes</u></span></li></ol>"
+  }
+ ],
+ "lateChanges": {
+  "502": {
+   "yeas": 211,
+   "nays": 211
+  }
+ },
+ "rolls": [
+  {
+   "roll": "500",
+   "legis": "H RES 1691",
+   "question": "On Ordering the Previous Question",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/10/2026",
+   "time": "1:60 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 212,
+    "nays": 210,
+    "present": 0,
+    "notVoting": 11
+   },
+   "parties": {}
+  },
+  {
+   "roll": "501",
+   "legis": "H RES 1691",
+   "question": "On Agreeing to the Resolution",
+   "type": "YEA-AND-NAY",
+   "result": "Agreed to",
+   "date": "12/10/2026",
+   "time": "1:61 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 214,
+    "nays": 209,
+    "present": 0,
+    "notVoting": 10
+   },
+   "parties": {}
+  },
+  {
+   "roll": "502",
+   "legis": "H RES 1692",
+   "question": "On Ordering the Previous Question",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/10/2026",
+   "time": "1:62 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 212,
+    "nays": 211,
+    "present": 0,
+    "notVoting": 10
+   },
+   "parties": {}
+  },
+  {
+   "roll": "503",
+   "legis": "H RES 1692",
+   "question": "On Agreeing to the Resolution",
+   "type": "YEA-AND-NAY",
+   "result": "Agreed to",
+   "date": "12/10/2026",
+   "time": "1:63 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 216,
+    "nays": 207,
+    "present": 0,
+    "notVoting": 10
+   },
+   "parties": {}
+  },
+  {
+   "roll": "504",
+   "legis": "H RES 1693",
+   "question": "On Ordering the Previous Question",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/10/2026",
+   "time": "1:64 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 213,
+    "nays": 208,
+    "present": 0,
+    "notVoting": 12
+   },
+   "parties": {}
+  },
+  {
+   "roll": "505",
+   "legis": "H RES 1693",
+   "question": "On Agreeing to the Resolution",
+   "type": "YEA-AND-NAY",
+   "result": "Agreed to",
+   "date": "12/10/2026",
+   "time": "1:65 PM",
+   "desc": "",
+   "totals": {
+    "yeas": 217,
+    "nays": 206,
+    "present": 0,
+    "notVoting": 10
+   },
+   "parties": {}
+  }
+ ]
+}

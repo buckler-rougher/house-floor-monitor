@@ -1,0 +1,26 @@
+{
+  "_comment": "The Whip notices behind the Vote Series panel incidents of 10 December 2026, newest first. RECONSTRUCTED, not verbatim: the cloud sandbox cannot reach the DomeWatch feed, so these are rebuilt from what the panel showed (the 11:10 AM screenshot: Motion to Adjourn, H.R. 11270, H.R. 11244) and from the sentence quoted in PR 107 (the 12:29 PM prose notice). Replace the bodies with the verbatim text from the feed if it is ever pulled; the assertions in test/vote-series-select.test.js only depend on the bills, the actions and the notice titles.",
+  "items": [
+    {
+      "id": "prose-1229",
+      "title": "Floor Update",
+      "noticeType": "floor",
+      "publishedAt": "2026-12-10T17:29:12.000Z",
+      "body": "<p>The House is in recess subject to the call of the Chair. Members should expect another series of votes on the motion to recommit and passage of H.R. 11245, passage of S. 4668, and adoption of H.Con.Res. 126. These will be the last votes of the day.</p>"
+    },
+    {
+      "id": "titled-1110",
+      "title": "Floor Update – 3 Votes",
+      "noticeType": "floor",
+      "publishedAt": "2026-12-10T16:10:29.000Z",
+      "body": "<p>The House is now taking the following votes:</p><ol><li><span style=\"color:rgb(66,125,255);\"><strong>Republican Motion to Adjourn</strong> – <u>2 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11270</strong> – Example Act (Rep. Smith – Judiciary) – <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11244</strong> – Sample Act (Rep. Jones – Energy and Commerce) – <u>5 minutes</u></span></li></ol>"
+    },
+    {
+      "id": "titled-0930",
+      "title": "Floor Update – 5 Votes",
+      "noticeType": "floor",
+      "publishedAt": "2026-12-10T14:30:00.000Z",
+      "body": "<p>The House is now taking the following votes:</p><ol><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11201</strong> – Earlier Act One – <u>15 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11202</strong> – Earlier Act Two – <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11203</strong> – Earlier Act Three – <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11204</strong> – Earlier Act Four – <u>5 minutes</u></span></li><li><span style=\"color:rgb(66,125,255);\"><strong>H.R. 11205</strong> – Earlier Act Five – <u>5 minutes</u></span></li></ol>"
+    }
+  ]
+}
