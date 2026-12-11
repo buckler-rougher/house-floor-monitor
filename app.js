@@ -2911,10 +2911,17 @@ function updateVoteTimelineStatus() {
         const badgesEl = item.querySelector('.vote-tl-badges');
         const mismatch = (text || absHtml) ? getVoteTlMismatch(billId, status, action) : -1;
         if (badgesEl && badgesEl.dataset.infoSig !== String(mismatch)) {
-            badgesEl.querySelectorAll('.vote-tl-info').forEach(el => el.remove());
-            if (mismatch >= 0) badgesEl.insertAdjacentHTML('beforeend', voteTlInfoHtml(mismatch));
+            badgesEl.querySelectorAll('.vote-tl-info, .vote-tl-warn').forEach(el => el.remove());
+            if (mismatch >= 0) badgesEl.insertAdjacentHTML('beforeend', voteTlInfoHtml());
+            if (mismatch > 0) {
+                const resEl = badgesEl.querySelector('.vote-tl-result');
+                if (resEl) resEl.insertAdjacentHTML('afterend', voteTlWarnHtml(mismatch));
+            }
             badgesEl.dataset.infoSig = String(mismatch);
         }
+        // the (?) stays last, even when the absence badge was added after it
+        const infoEl = badgesEl && badgesEl.querySelector('.vote-tl-info');
+        if (infoEl && infoEl.nextElementSibling) badgesEl.appendChild(infoEl);
     });
     // Once every vote has a terminal result the series is over — hide immediately
     // rather than waiting for the next full re-render (matches renderVoteTimeline).
@@ -3251,8 +3258,9 @@ function renderVoteTimeline(items) {
                     ${hasBadges ? `<div class="vote-tl-badges" data-info-sig="${resultText || absHtml ? getVoteTlMismatch(billId, status, action) : -1}">
                         ${duration ? `<span class="vote-tl-duration">${escapeHtml(duration)}</span>` : ''}
                         ${resultText ? `<span class="vote-tl-result ${status}">${escapeHtml(resultText)}</span>` : ''}
+                        ${resultText ? voteTlWarnHtml(getVoteTlMismatch(billId, status, action)) : ''}
                         ${absHtml ? `<span class="vote-tl-absences">${absHtml}</span>` : ''}
-                        ${resultText || absHtml ? voteTlInfoHtml(getVoteTlMismatch(billId, status, action)) : ''}
+                        ${resultText || absHtml ? voteTlInfoHtml() : ''}
                     </div>` : ''}
                 </div>
             </div>`;
@@ -10929,14 +10937,14 @@ function questionHelpKey(question) {
     return hit && (InfoPopup.has(hit[1]) || inFixtures()) ? hit[1] : null;
 }
 const VOTE_TL_INFO_TIP = "Final tallies are sourced from the House Clerk's proceedings. They may differ from the absences, which are sourced from DomeWatch and can sometimes be wrong if a Member votes at the same time as the vote closes.";
-function voteTlInfoHtml(mismatch = 0) {
-    const tip = escapeHtml(VOTE_TL_INFO_TIP);
-    let html = `<span class="whip-info-tip vote-tl-info" tabindex="0" role="img" aria-label="Where these counts come from" data-tooltip="${tip}">?</span>`;
-    if (mismatch > 0) {
-        const warn = escapeHtml("Final tallies are sourced from the House Clerk's proceedings. They differ from the absences, which are sourced from DomeWatch and are wrong here because a Member voted at the same time as the vote closed.");
-        html += `<span class="whip-info-tip vote-tl-info vote-tl-warn" tabindex="0" role="img" aria-label="Absence count is off" data-tooltip="${warn}">!</span>`;
-    }
-    return html;
+function voteTlInfoHtml() {
+    return `<span class="whip-info-tip vote-tl-info" tabindex="0" role="img" aria-label="Where these counts come from" data-tooltip="${escapeHtml(VOTE_TL_INFO_TIP)}">?</span>`;
+}
+// The red ! between the result count and the absence count, drawn only when the two sources disagree.
+function voteTlWarnHtml(mismatch = 0) {
+    if (!(mismatch > 0)) return '';
+    const warn = escapeHtml("Final tallies are sourced from the House Clerk's proceedings. They differ from the absences, which are sourced from DomeWatch and are wrong here because a Member voted at the same time as the vote closed.");
+    return `<span class="whip-info-tip vote-tl-warn" tabindex="0" role="img" aria-label="Absence count is off" data-tooltip="${warn}">!</span>`;
 }
 // How many more votes the Clerk counted than DomeWatch had when this vote closed (0 when they agree or the Clerk's count isn't in yet).
 function getVoteTlMismatch(billId, status, action = null) {
