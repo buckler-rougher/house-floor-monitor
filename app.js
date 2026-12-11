@@ -3330,7 +3330,7 @@ function whipRecTagHtml(billId) {
     const title = `House Democratic Whip recommends voting ${rec.recommendation}` +
         (conf ? ` (${conf} confidence)` : '') + ' — source: DomeWatch';
     return `<span class="whip-tag" title="${title}">` +
-        `<span class="whip-tag-label">DEM WHIP</span>` +
+        `<span class="whip-tag-label" aria-label="Democratic Whip"><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span></span>` +
         `<span class="whip-tag-rec whip-${dir}">${rec.recommendation}</span>` +
         `</span>`;
 }

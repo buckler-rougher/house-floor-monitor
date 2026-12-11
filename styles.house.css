@@ -2966,6 +2966,22 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
   .vrec-whip-full { display: inline; }
 }
 
+.whip-full { display: none; }
+.bill-id-row { container-type: inline-size; }
+@container (min-width: 440px) {
+    .bill-id-row .whip-short { display: none; }
+    .bill-id-row .whip-full { display: inline; }
+}
+.whip-updates-panel .panel-header { container-type: inline-size; }
+@container (min-width: 560px) {
+    .whip-updates-panel .panel-header .whip-short { display: none; }
+    .whip-updates-panel .panel-header .whip-full { display: inline; }
+}
+@media (min-width: 720px) {
+    .bill-modal-header .whip-short { display: none; }
+    .bill-modal-header .whip-full { display: inline; }
+}
+
 .vrec-body {
   flex: 1 1 auto;
   min-height: 0;

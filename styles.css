@@ -3259,6 +3259,25 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
   .vrec-whip-full { display: inline; }
 }
 
+/* "Democratic Whip" in full where there is room, "Dem Whip" where there is not. Each place picks by the width of its own container (a bill card's id row, the
+   notices panel's header, the Vote Recs preferences row), so it follows the panel and not the window. Thresholds are set well above the measured need so a
+   wider fallback font cannot make it collide. The bill modal's header has no container of its own, so it goes by the window. */
+.whip-full { display: none; }
+.bill-id-row { container-type: inline-size; }
+@container (min-width: 440px) {
+    .bill-id-row .whip-short { display: none; }
+    .bill-id-row .whip-full { display: inline; }
+}
+.whip-updates-panel .panel-header { container-type: inline-size; }
+@container (min-width: 560px) {
+    .whip-updates-panel .panel-header .whip-short { display: none; }
+    .whip-updates-panel .panel-header .whip-full { display: inline; }
+}
+@media (min-width: 720px) {
+    .bill-modal-header .whip-short { display: none; }
+    .bill-modal-header .whip-full { display: inline; }
+}
+
 /* One card per vote. */
 .vrec-body {
   flex: 1 1 auto;
