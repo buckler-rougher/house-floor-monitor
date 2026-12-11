@@ -22,10 +22,15 @@ let last = '';
 function handle(event, raw) {
   let d; try { d = JSON.parse(raw); } catch { return; }
   const v = d.vote || d;
-  const timer = v.timer ?? d.timer;
-  if (!timer) return;
+  const timer = v.timer ?? d.timer ?? null;
+  // the tally too (9 December 2026 onward): a vote closed 211-211 on the page and 212-211 in the end, and the only way to learn whether DomeWatch ever showed the 212 (and when, against the clock) is to record it
+  const counts = v.counts ?? d.votes?.counts ?? d.counts ?? null;
+  const t = counts?.totals;
+  const tally = t ? { yea: t.yeas, nay: t.nays, pres: t.present, nv: t.not_voting, D: counts.blue ? [counts.blue.yeas, counts.blue.nays, counts.blue.not_voting] : null, R: counts.red ? [counts.red.yeas, counts.red.nays, counts.red.not_voting] : null } : null;
+  if (!timer && !tally) return;
   const rc = v.roll_call || d.roll_call || {};
-  const line = JSON.stringify({ at: new Date().toISOString(), event, roll: rc.number ?? null, question: String(rc.question || '').slice(0, 70), timer });
+  const status = d.now?.value ?? v.now?.value ?? null;
+  const line = JSON.stringify({ at: new Date().toISOString(), event, roll: rc.number ?? null, question: String(rc.question || '').slice(0, 70), status, tally, timer });
   const body = line.replace(/^\{"at":"[^"]*",/, '');   // drop our own stamp to compare
   if (body === last) return;
   last = body;
