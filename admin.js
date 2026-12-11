@@ -319,4 +319,75 @@
     } catch (err) { boSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => { try { if (!STAGING) bo.map = await boCall('GET'); } catch (err) { boSay(err.message, 'bad'); } drawBo(); })();
+  // ── Panel notices ───────────────────────────────────────────────────────────
+  // The panels to choose from are read off the two pages themselves (each panel with a heading and an id), so a new panel shows up here without a change to this file.
+  const PN_SAVE = '/admin/api/notices';
+  const pn = { map: {}, site: 'house', panels: { house: [], senate: [] } };
+  const pnSay = (text, kind) => { const x = $('pn-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const pnCall = async (method, body) => {
+    const r = await fetch(PN_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j.notices || {};
+  };
+  const titleCase = (s) => String(s).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const readPanels = async (url) => {
+    const doc = new DOMParser().parseFromString(await (await fetch(url)).text(), 'text/html');
+    const out = [];
+    doc.querySelectorAll('.panel-header').forEach((hd) => {
+      const p = hd.parentElement;
+      const id = p && (p.id || (p.classList.contains('vote-display') ? 'happening-now' : ''));
+      const label = hd.querySelector('.panel-label');
+      if (!id || !label || !label.textContent.trim() || out.some((o) => o.id === id)) return;
+      out.push({ id, label: titleCase(label.textContent.trim()) });
+    });
+    return out;
+  };
+  const panelName = (key) => { const [s, id] = key.split(':'); const f = (pn.panels[s] || []).find((x) => x.id === id); return (s === 'house' ? 'House' : 'Senate') + ': ' + (f ? f.label : id); };
+  const fillPanels = () => {
+    const sel = $('pn-panel'); sel.textContent = '';
+    (pn.panels[pn.site] || []).forEach((p) => { const o = el('option', null, p.label); o.value = p.id; sel.appendChild(o); });
+  };
+  const drawPn = () => {
+    const box = $('pn'); box.textContent = '';
+    const keys = Object.keys(pn.map);
+    if (!keys.length) { box.appendChild(el('p', 'adm-empty', 'No panel has a notice.')); return; }
+    keys.forEach((k) => {
+      const o = pn.map[k];
+      const row = item(panelName(k), o.text, (o.from || o.to ? (o.from ? 'From ' + nice(o.from) : '') + (o.from && o.to ? ' ' : '') + (o.to ? 'to ' + nice(o.to) : '') : o.at ? 'Set ' + nice(o.at) : ''), '', async () => {
+        try { pn.map = await pnCall('POST', { action: 'clear', key: k }); drawPn(); pnSay('Cleared.', 'good'); } catch (err) { pnSay(err.message, 'bad'); }
+      });
+      const rm = row.lastElementChild; rm.textContent = 'Clear'; rm.classList.remove('adm-danger');
+      const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
+      edit.addEventListener('click', () => {
+        const [s, id] = k.split(':');
+        pn.site = s; pick($('pn-s'), s, 'v'); fillPanels(); $('pn-panel').value = id; $('pn-text').value = o.text; $('pn-from').value = o.from || ''; $('pn-to').value = o.to || ''; grow(); $('pn-text').focus();
+      });
+      const btns = el('div', 'adm-btns'); btns.append(edit, rm); row.appendChild(btns);
+      box.appendChild(row);
+    });
+  };
+  // the box grows with what is typed, so all of it can be seen
+  const grow = () => { const t = $('pn-text'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  $('pn-text').addEventListener('input', grow);
+  $('pn-s').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; pn.site = b.dataset.v; pick($('pn-s'), pn.site, 'v'); fillPanels(); });
+  $('pn-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); pnSay('');
+    const id = $('pn-panel').value, text = $('pn-text').value.trim();
+    if (!id || !text) { pnSay('A panel and some text are needed.', 'bad'); return; }
+    const key = pn.site + ':' + id;
+    const btn = $('pn-add'); btn.disabled = true;
+    try {
+      pn.map = await pnCall('POST', { action: 'set', key, text, from: $('pn-from').value, to: $('pn-to').value });
+      $('pn-text').value = ''; $('pn-from').value = ''; $('pn-to').value = ''; grow(); drawPn(); pnSay('Shown. It appears under the heading within a couple of minutes.', 'good');
+    } catch (err) { pnSay(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  (async () => {
+    try { pn.panels.house = await readPanels('/index.html'); } catch { /* an empty list says so below */ }
+    try { pn.panels.senate = await readPanels('/senate.html'); } catch { /* the same */ }
+    fillPanels();
+    try { pn.map = await pnCall('GET'); } catch (err) { pnSay(err.message, 'bad'); }
+    drawPn();
+  })();
 })();
