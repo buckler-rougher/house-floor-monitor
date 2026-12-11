@@ -35,6 +35,9 @@
         .adm-remove { flex: 0 0 auto; font: inherit; font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); background: none; border: 1px solid var(--border-color); border-radius: var(--radius-6); padding: 4px 10px; cursor: pointer; }
         .adm-remove:hover { color: var(--text-primary); border-color: var(--text-muted); }   /* neutral: Edit, Show, Cancel, and the rest are not dangerous */
         .adm-remove.adm-danger:hover { color: var(--accent-red); border-color: var(--accent-red); }   /* red is for Remove only */
+        #wn { max-height: 24rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; margin-bottom: var(--sp-16); border-bottom: 1px solid var(--border-color); }   /* the list scrolls inside itself so a long run of entries never pushes the form off the screen */
+        #wn .adm-item { padding-right: var(--sp-8); }
+        @media (max-width: 640px) { #wn { max-height: 20rem; } #wn .adm-item { flex-wrap: wrap; } #wn .adm-item > div:first-child { min-width: 0; flex: 1 1 100%; overflow-wrap: anywhere; } }
         .adm-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
         .adm-form { display: grid; gap: var(--sp-16); }   /* a form inside a body: the same rhythm between rows as the body's own */
         .adm-field .suggest-input { box-sizing: border-box; height: 2.5rem; resize: none; }   /* one height for text, date, and number fields; none of them is a textarea */
