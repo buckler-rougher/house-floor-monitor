@@ -250,8 +250,10 @@
         $('wn-title').focus();
       });
       const btns = el('div', 'adm-btns'); btns.append(edit, row.lastElementChild); row.appendChild(btns);   // both buttons in one group, flush right whatever the text beside them
+      row.dataset.key = e.id || e.title;   // ClampList counts rows by their key
       box.appendChild(row);
     });
+    if (!box._clamp) ClampList.mount(box, { keep: 2 });
   };
   const wnReset = () => {
     wn.editing = null;
