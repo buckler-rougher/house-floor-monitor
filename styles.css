@@ -14690,3 +14690,18 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 
 /* the Members window's meeting link turns its title blue on hover; a meeting row here is a card, whose hover is the fill and ring alone */
 .cw-meet:hover .mem-meet-what b { color: var(--text-primary); }
+
+/* THE COUNT BOX. One look for "how many are under this label": the number, in mono, semibold, centred in a small faint rounded square, 24px, as wide as it needs to be only when it holds three digits (the meeting window's Witnesses count, the Calendar's). It is a class (.count-box) on a heading's number, and the same look is given to the counts that are their own element (a tab's, a filter's, a Senate stage's, a pipeline column's). Where a flex parent already spaces its children (a filter button), the box adds no margin of its own. */
+:is(em, span, b).count-box,
+.debate-amendments-count,
+.bill-amendments-count,
+.bills-tracked-filter-count,
+.bills-committee-count,
+.nom-count,
+.pipe-count {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-4); vertical-align: middle;
+  font-family: var(--font-mono); font-style: normal; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; line-height: 1;
+  border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); opacity: 1; margin-left: var(--sp-6);
+}
+.bills-tracked-filter-count, .bills-committee-count { margin-left: 0; }
+.count-box:empty, .debate-amendments-count:empty, .bill-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
