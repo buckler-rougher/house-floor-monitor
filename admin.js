@@ -355,19 +355,22 @@
     if (!keys.length) { box.appendChild(el('p', 'adm-empty', 'No panel has a notice.')); return; }
     keys.forEach((k) => {
       const o = pn.map[k];
-      const row = item(panelName(k), o.text, o.at ? 'Since ' + nice(o.at) : '', '', async () => {
+      const row = item(panelName(k), o.text, (o.from || o.to ? (o.from ? 'From ' + nice(o.from) : '') + (o.from && o.to ? ' ' : '') + (o.to ? 'to ' + nice(o.to) : '') : o.at ? 'Set ' + nice(o.at) : ''), '', async () => {
         try { pn.map = await pnCall('POST', { action: 'clear', key: k }); drawPn(); pnSay('Cleared.', 'good'); } catch (err) { pnSay(err.message, 'bad'); }
       });
       const rm = row.lastElementChild; rm.textContent = 'Clear'; rm.classList.remove('adm-danger');
       const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
       edit.addEventListener('click', () => {
         const [s, id] = k.split(':');
-        pn.site = s; pick($('pn-s'), s, 'v'); fillPanels(); $('pn-panel').value = id; $('pn-text').value = o.text; $('pn-text').focus();
+        pn.site = s; pick($('pn-s'), s, 'v'); fillPanels(); $('pn-panel').value = id; $('pn-text').value = o.text; $('pn-from').value = o.from || ''; $('pn-to').value = o.to || ''; grow(); $('pn-text').focus();
       });
       const btns = el('div', 'adm-btns'); btns.append(edit, rm); row.appendChild(btns);
       box.appendChild(row);
     });
   };
+  // the box grows with what is typed, so all of it can be seen
+  const grow = () => { const t = $('pn-text'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  $('pn-text').addEventListener('input', grow);
   $('pn-s').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; pn.site = b.dataset.v; pick($('pn-s'), pn.site, 'v'); fillPanels(); });
   $('pn-form').addEventListener('submit', async (ev) => {
     ev.preventDefault(); pnSay('');
@@ -376,8 +379,8 @@
     const key = pn.site + ':' + id;
     const btn = $('pn-add'); btn.disabled = true;
     try {
-      pn.map = await pnCall('POST', { action: 'set', key, text });
-      $('pn-text').value = ''; drawPn(); pnSay('Shown. It appears under the heading within a couple of minutes.', 'good');
+      pn.map = await pnCall('POST', { action: 'set', key, text, from: $('pn-from').value, to: $('pn-to').value });
+      $('pn-text').value = ''; $('pn-from').value = ''; $('pn-to').value = ''; grow(); drawPn(); pnSay('Shown. It appears under the heading within a couple of minutes.', 'good');
     } catch (err) { pnSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => {

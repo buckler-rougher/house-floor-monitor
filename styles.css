@@ -11796,10 +11796,12 @@ html.replay-mode .weather-panel { display: none; }
 }
 
 /* PANEL NOTICES (lib/panel-notices.js): a line under a panel's heading, set on the admin page. Opens and closes by easing the height and the fade. */
-.panel-notice { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--dur-300) var(--ease-emphasis), opacity var(--dur-300) var(--ease-emphasis); border-bottom: 1px solid transparent; }
+/* the notice continues the header band (same background), its text under the heading's own text (lib/panel-notices.js sets --notice-left and --notice-right from the header), growing in height with the text */
+.panel-notice { display: grid; grid-template-rows: 0fr; opacity: 0; background: var(--bg-elevated); transition: grid-template-rows var(--dur-300) var(--ease-emphasis), opacity var(--dur-300) var(--ease-emphasis); border-bottom: 1px solid transparent; }
 .panel-notice.open { grid-template-rows: 1fr; opacity: 1; border-bottom-color: var(--border-color); }
+.panel-header:has(+ .panel-notice.open) { border-bottom-color: transparent; border-radius: var(--radius-8) var(--radius-8) 0 0; }
 .panel-notice-in { min-height: 0; overflow: hidden; }
-.panel-notice-in p { margin: 0; padding: var(--sp-10) var(--sp-32); font-family: var(--font-sans); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-secondary); }
+.panel-notice-in p { margin: 0; padding: 0 var(--notice-right, var(--sp-32)) var(--sp-14) var(--notice-left, var(--sp-32)); font-family: var(--font-sans); font-size: var(--fs-sm); line-height: 1.55; color: var(--text-secondary); white-space: pre-line; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .panel-notice { transition: none; } }
 }  /* end @layer app */
 

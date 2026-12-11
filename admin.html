@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="/styles.house.css?v=45e131c20d">
+    <link rel="stylesheet" href="/styles.house.css?v=cc203924d5">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
@@ -160,8 +160,18 @@
                 </div>
                 <div class="adm-row">
                     <div class="adm-field">
-                        <label class="suggest-label" for="pn-text">NOTICE <span class="suggest-opt">(240 characters at most)</span></label>
-                        <textarea class="suggest-textarea" id="pn-text" rows="3" maxlength="240" autocomplete="off"></textarea>
+                        <label class="suggest-label" for="pn-text">NOTICE</label>
+                        <textarea class="suggest-textarea" id="pn-text" rows="3" autocomplete="off"></textarea>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-from">STARTS <span class="suggest-opt">(optional)</span></label>
+                        <input class="suggest-input" id="pn-from" type="date">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="pn-to">ENDS <span class="suggest-opt">(optional, the last day it shows)</span></label>
+                        <input class="suggest-input" id="pn-to" type="date">
                     </div>
                 </div>
                 <p class="adm-say" id="pn-say" role="status"></p>

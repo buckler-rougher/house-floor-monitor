@@ -7885,7 +7885,7 @@ async function handleAdminPanelNotices(request, env) {
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const c = cleanPanelNotice(body, new Date().toISOString().slice(0, 10));
   if (c.error) return say(400, { error: c.error });
-  if (c.clear) delete map[c.key]; else map[c.key] = { text: c.text, at: c.at };
+  if (c.clear) delete map[c.key]; else map[c.key] = { text: c.text, ...(c.from ? { from: c.from } : {}), ...(c.to ? { to: c.to } : {}), at: c.at };
   const value = JSON.stringify(map);
   try { await env.HLS_CACHE.put(PANEL_NOTICES_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
   _mSet(PANEL_NOTICES_KEY, value, 30_000);
