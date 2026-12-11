@@ -4771,7 +4771,7 @@ function updateBillsDisplay() {
         trackedFilterBtn.classList.toggle('active', billsTrackedFilterOn);
         trackedFilterBtn.querySelector('.bills-tracked-filter-count')?.remove();
         if (trackedBillIds.size > 0) {
-            trackedFilterBtn.insertAdjacentHTML('beforeend', `<span class="bills-tracked-filter-count">(${trackedBillIds.size})</span>`);
+            trackedFilterBtn.insertAdjacentHTML('beforeend', `<span class="bills-tracked-filter-count count-box">${trackedBillIds.size}</span>`);
         }
     }
 
