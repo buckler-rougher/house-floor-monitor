@@ -6,6 +6,7 @@
 #   dev/ship.sh --merge-pr=N              check pull request N, show what it will merge, ask you to confirm, wait for the required checks, merge (the merge is the deploy)
 #   dev/ship.sh --merge-pr=N --yes        the same without the prompt, for a caller with no keyboard; the person who owns the repo has to have said to merge N
 #   dev/ship.sh --staging "message"       check and commit, then put it on the `staging` branch to try it on the staging sites first
+#   dev/ship.sh --staging-list            show what is on staging right now (one line per branch)
 #   dev/ship.sh --direct "message"        push to the current branch as it is (an emergency revert on main; the ruleset lets an admin through)
 #   add --dry-run to --pr, --staging or --direct: run every check, say what would happen, change nothing on GitHub
 #
@@ -29,6 +30,7 @@ for a in "$@"; do
     --pr) mode=pr ;;
     --staging) mode=staging ;;
     --direct) mode=direct ;;
+    --staging-list) exec "$(git rev-parse --show-toplevel)/dev/staging.sh" list ;;
     --merge-pr=*) mergepr="${a#--merge-pr=}"; mode=mergepr ;;
     --yes) yes=1 ;;
     --dry-run) dry=1 ;;
@@ -36,7 +38,7 @@ for a in "$@"; do
     *) msg="$a" ;;
   esac
 done
-usage() { sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '3,11p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [ -n "$msg" ] || [ -n "$mergepr" ] || usage
 cd "$(git rev-parse --show-toplevel)"
 branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -90,7 +92,7 @@ tail -1 /tmp/ship-test.out
 say "5/5 commit and push"
 if [ "$mode" = pr ] && [ "$branch" = "$default" ]; then
   slug="$(printf '%s' "$msg" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//' | cut -c1-40)"
-  newbranch="ship/${slug}-$(date +%m%d-%H%M)"
+  newbranch="$([ "$mode" = staging ] && echo stage || echo ship)/${slug}-$(date +%m%d-%H%M)"
   say "new branch: $newbranch"
   run git checkout -q -b "$newbranch"
   branch="$newbranch"
@@ -126,7 +128,8 @@ fi
 case "$mode" in
   direct|branch) run git push -u origin HEAD ;;
   staging)
-    run git push --force origin HEAD:refs/heads/staging   # staging is a scratch branch: it is rebuilt from whatever is being tried
+    # never a force push (11 Dec 2026: it wiped other threads' work). dev/staging.sh merges this branch onto the latest staging and retries if someone else pushed first.
+    if [ "$dry" = 1 ]; then echo "   [dry run] dev/staging.sh add $branch"; else dev/staging.sh add "$branch"; fi
     echo "on staging: https://house-floor-staging.evanhollander.org  https://senate-floor-staging.evanhollander.org/senate  (give the builds a minute or two)" ;;
   pr)
     run git push -u origin HEAD
