@@ -5218,6 +5218,16 @@ async function handleAppropriationsBase(env) {
         if (got) funding = { ...got, fiscalYear: fundingFy, law: lawNumber, bill: `${String(cr.type).toUpperCase()}. ${cr.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: cr.title, enacted: cr.latestAction?.actionDate || null };
       }
     } catch (e) { discovery.fundingError = e.message; console.warn(`[house-floor] funding deadline: ${e.message}`); }
+    // a lookup that failed keeps the last funding read (or the seed) rather than dropping the band
+    try {
+      const FDk = globalThis.FundingDeadline, KEEP = 'funding-last-v1';
+      let kept = null;
+      try { kept = JSON.parse((env?.HLS_CACHE && await env.HLS_CACHE.get(KEEP)) || 'null'); } catch { kept = null; }
+      const k = FDk.keep(funding, fundingChecked, kept, fundingYearNow);
+      if (funding && funding.through && env?.HLS_CACHE) { try { await env.HLS_CACHE.put(KEEP, JSON.stringify(funding)); } catch { /* next time */ } }
+      if (k.stale) discovery.fundingStale = true;
+      funding = k.funding;
+    } catch { /* leave as read */ }
     return new Response(JSON.stringify({ at: Date.now(), fiscalYear: set.fiscalYear, listSource: found ? 'Congress.gov committee bills (reported original measures)' : 'written list (discovery found nothing)', discovery, funding, fundingChecked, fundingYear: fundingYearNow, stages: AP.STAGES, bills }), {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' },
     });
