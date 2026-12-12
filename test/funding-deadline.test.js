@@ -196,4 +196,8 @@ ok('pickPending: a resolution presented to the President counts (Congress.gov pr
   const hr1520 = { type: 'HR', number: '1520', title: 'Further Continuing Appropriations, Legislative Branch, Military Construction and Veterans Affairs, and Extensions Act, 2027', latestAction: { text: 'Presented to President.', actionDate: '2026-12-11' } };
   assert.strictEqual(FD.pickPending([hr1520], 2027, '2026-12-11').number, '1520');
 });
+ok('expires: a housekeeping heading such as STATEMENT OF APPROPRIATIONS is not a program', () => {
+  const text = 'SEC. 101. STATEMENT OF APPROPRIATIONS. Amounts through March 19, 2027. SEC. 104. PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION. Amended by striking ``December 31, 2026\'\' and inserting ``March 19, 2027\'\'. ';
+  assert.deepStrictEqual(FD.expires(text, '2027-03-19'), ['PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION']);
+});
 console.log(`\n${n} passed`);
