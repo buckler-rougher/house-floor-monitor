@@ -2132,6 +2132,8 @@
   flex-direction: column;
   gap: var(--sp-8);
 }
+  .bill-id-row { container-type: inline-size; }
+  .whip-updates-panel .panel-header { container-type: inline-size; }
   .vrec-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -7845,3 +7847,9 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
 .mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.debate-amendments-count, .nom-count, .pipe-count {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-4); vertical-align: middle;
+  font-family: var(--font-mono); font-style: normal; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; line-height: 1;
+  border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); opacity: 1; margin-left: var(--sp-6);
+}
+.debate-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }

@@ -2741,10 +2741,18 @@ function provisionalRollFor(billId, action) {
 }
 
 // Format a vote result badge string for a completed/active circle.
+// The last tally each row showed while its vote was on the floor, kept for the seconds after the vote closes: the Worker saves a roll only once DomeWatch's tally has stopped moving (about 30 seconds),
+// and until then the row would have no tally at all. It is shown marked CONFIRMING, never as PASSED or FAILED, and dropped after three minutes or once the roll is saved.
+const heldLiveTallies = new Map();
+const HELD_TALLY_MS = 3 * 60 * 1000;
 function voteTlResultText(billId, status, action = null) {
+    const heldKey = `${billId}::${action ?? ''}`;
     if (status === 'pending') {
         const p = provisionalRollFor(billId, action);
-        return p ? `${p.totals.yeas}–${p.totals.nays} · CONFIRMING` : '';
+        if (p) return `${p.totals.yeas}–${p.totals.nays} · CONFIRMING`;
+        const h = heldLiveTallies.get(heldKey);
+        if (h && Date.now() - h.at < HELD_TALLY_MS && !rollLog.some(e => String(e.roll) === h.roll)) return `${h.yeas}–${h.nays} · CONFIRMING`;
+        return '';
     }
     if (status === 'active') {
         // Live DomeWatch counts nest the running tally under .totals (with .blue/.red
@@ -2755,6 +2763,8 @@ function voteTlResultText(billId, status, action = null) {
         const totals = floorData.voteCounts?.totals;
         if (totals) {
             const iv = v => Math.max(parseInt(v) || 0, 0);
+            const roll = getActiveRollNumber();
+            if (roll) heldLiveTallies.set(heldKey, { yeas: iv(totals.yeas), nays: iv(totals.nays), roll, at: Date.now() });
             return `VOTING ${iv(totals.yeas)}–${iv(totals.nays)}`;
         }
         return 'VOTING';
@@ -3320,7 +3330,7 @@ function whipRecTagHtml(billId) {
     const title = `House Democratic Whip recommends voting ${rec.recommendation}` +
         (conf ? ` (${conf} confidence)` : '') + ' — source: DomeWatch';
     return `<span class="whip-tag" title="${title}">` +
-        `<span class="whip-tag-label">DEM WHIP</span>` +
+        `<span class="whip-tag-label" aria-label="Democratic Whip"><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span></span>` +
         `<span class="whip-tag-rec whip-${dir}">${rec.recommendation}</span>` +
         `</span>`;
 }
@@ -3471,7 +3481,7 @@ function renderVoteRecsPrefs() {
 
     body.innerHTML = `
         <div class="vrec-follow-whip-row">
-            <span class="vrec-pref-label">Dem Whip</span>
+            <span class="vrec-pref-label vrec-whip-label" aria-label="Democratic Whip"><span class="vrec-whip-short">Dem Whip</span><span class="vrec-whip-full" aria-hidden="true">Democratic Whip</span></span>
             <div class="bills-sort-switcher" data-pref-key="followWhip">
                 <button class="bills-sort-btn${fwCls('null')}"   data-pref-val="null"   data-act="setVrecPref" data-args='["followWhip",null]' >—</button>
                 <button class="bills-sort-btn${fwCls('follow')}" data-pref-val="follow" data-act="setVrecPref" data-args='["followWhip","follow"]' >Follow</button>
@@ -4761,7 +4771,7 @@ function updateBillsDisplay() {
         trackedFilterBtn.classList.toggle('active', billsTrackedFilterOn);
         trackedFilterBtn.querySelector('.bills-tracked-filter-count')?.remove();
         if (trackedBillIds.size > 0) {
-            trackedFilterBtn.insertAdjacentHTML('beforeend', `<span class="bills-tracked-filter-count">(${trackedBillIds.size})</span>`);
+            trackedFilterBtn.insertAdjacentHTML('beforeend', `<span class="bills-tracked-filter-count count-box">${trackedBillIds.size}</span>`);
         }
     }
 

@@ -2959,6 +2959,29 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
   border-bottom: 1px solid var(--border-color);
 }
 
+.vrec-follow-whip-row { container-type: inline-size; }
+.vrec-whip-full { display: none; }
+@container (min-width: 420px) {
+  .vrec-whip-short { display: none; }
+  .vrec-whip-full { display: inline; }
+}
+
+.whip-full { display: none; }
+.bill-id-row { container-type: inline-size; }
+@container (min-width: 440px) {
+    .bill-id-row .whip-short { display: none; }
+    .bill-id-row .whip-full { display: inline; }
+}
+.whip-updates-panel .panel-header { container-type: inline-size; }
+@container (min-width: 560px) {
+    .whip-updates-panel .panel-header .whip-short { display: none; }
+    .whip-updates-panel .panel-header .whip-full { display: inline; }
+}
+@media (min-width: 720px) {
+    .bill-modal-header .whip-short { display: none; }
+    .bill-modal-header .whip-full { display: inline; }
+}
+
 .vrec-body {
   flex: 1 1 auto;
   min-height: 0;
@@ -13493,3 +13516,17 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .mem-body .cw-bills .mem-roll-t small, .mem-body .mem-floor .mem-roll-t small { display: block; margin-top: var(--sp-6); }
 
 .cw-meet:hover .mem-meet-what b { color: var(--text-primary); }
+
+:is(em, span, b).count-box,
+.debate-amendments-count,
+.bill-amendments-count,
+.bills-tracked-filter-count,
+.bills-committee-count,
+.nom-count,
+.pipe-count {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-4); vertical-align: middle;
+  font-family: var(--font-mono); font-style: normal; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; line-height: 1;
+  border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); opacity: 1; margin-left: var(--sp-6);
+}
+.bills-tracked-filter-count, .bills-committee-count { margin-left: 0; }
+.count-box:empty, .debate-amendments-count:empty, .bill-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
