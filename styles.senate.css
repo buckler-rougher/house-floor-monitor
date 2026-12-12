@@ -2452,7 +2452,7 @@
     font-weight: 600;
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    text-transform: uppercase;
+    text-transform: none;
 }
   .absentee-content {
   padding: var(--sp-16) var(--sp-24);
@@ -4692,7 +4692,7 @@ font-family: var(--font-mono);
     color: var(--text-muted);
     font-family: var(--font-mono);
     letter-spacing: var(--track-wide);
-    text-transform: uppercase;
+    text-transform: none;
     opacity: 0.8;
 }
   .vote-timer-value.active {
@@ -6560,7 +6560,7 @@ font-family: var(--font-mono);
   .wn-list { display: flex; flex-direction: column; }
   .wn-entry { display: grid; grid-template-columns: 96px 1fr; gap: var(--sp-14); padding: var(--sp-14) 0; border-top: 1px solid var(--table-rule); }
   .wn-entry:first-child { border-top: 0; }
-  .wn-date { padding-top: 2px; font-family: var(--font-mono); font-size: var(--fs-sm); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+  .wn-date { padding-top: 2px; font-family: var(--font-mono); font-size: var(--fs-sm); letter-spacing: var(--track-wide); text-transform: none; color: var(--text-muted); }
   .wn-title { display: flex; align-items: center; gap: var(--sp-8); font-size: var(--fs-xl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--sp-4); }
   .wn-text { margin: 0; font-size: var(--fs-lg); line-height: 1.5; color: var(--text-secondary); }
   .wn-entry.is-new .wn-title::after { content: 'New'; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 14%, transparent); }
@@ -7848,7 +7848,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
 .committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
-.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: none; color: var(--text-muted); }
 .debate-amendments-count, .nom-count, .pipe-count {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-4); vertical-align: middle;
   font-family: var(--font-mono); font-style: normal; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; line-height: 1;
