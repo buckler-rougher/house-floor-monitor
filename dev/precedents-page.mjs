@@ -152,7 +152,7 @@ ${SITE_FOOTER}
     <script defer src="lib/site-footer.js?v=034a3531a9"></script>
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
-    <script defer src="lib/search-field.js?v=4723884e8c"></script>
+    <script defer src="lib/search-field.js?v=c70b0c45d4"></script>
     <script defer src="lib/empty-state.js?v=414b7f0749"></script>
     <script defer src="lib/precedents-search.js?v=657fb31815"></script>
     <script defer src="lib/precedents-page.js?v=5012726c25"></script>
