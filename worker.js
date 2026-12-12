@@ -5219,7 +5219,7 @@ async function handleAppropriationsBase(env) {
       if (cr) {
         const lawNumber = cr.laws[0].number, type = String(cr.type).toLowerCase();
         const got = await readCr(type, cr.number, `funding-deadline-v2-${lawNumber}`);
-        if (got) funding = { ...got, fiscalYear: fundingFy, law: lawNumber, bill: `${String(cr.type).toUpperCase()}. ${cr.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: cr.title, enacted: cr.latestAction?.actionDate || null };
+        if (got) funding = { ...got, fiscalYear: fundingFy, law: lawNumber, bill: `${String(cr.type).toUpperCase()}. ${cr.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: cr.title, url: FD.billUrl(cr.type, cr.number, CURRENT_CONGRESS), enacted: cr.latestAction?.actionDate || null };
       }
       // Congress.gov's list of laws trails the signing (a resolution signed on the last day may not be in it for a day or more), and the resolution in it has by then ended. So once the
       // date read has passed (or none was read), look at the bills updated since for a newer continuing resolution that became law, and read its text the same way.
@@ -5232,7 +5232,7 @@ async function handleAppropriationsBase(env) {
           if (newer) {
             const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
             if (got && (!funding || got.through > funding.through)) {
-              funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, enacted: newer.latestAction?.actionDate || null };
+              funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, url: FD.billUrl(newer.type, newer.number, CURRENT_CONGRESS), enacted: newer.latestAction?.actionDate || null };
               fundingChecked = false;
             }
           }

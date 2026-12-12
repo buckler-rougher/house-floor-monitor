@@ -6182,6 +6182,8 @@ font-family: var(--font-mono);
   .cr-vd { color: var(--text-muted); white-space: nowrap; }
   .cr-law { display: flex; align-items: baseline; gap: var(--sp-8); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
   .cr-pl { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); flex: none; }
+  a.cr-pl.ext { color: var(--accent-blue); text-decoration: none; }
+  a.cr-pl.ext:hover { text-decoration: underline; }
   .cr-law-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .cr-clock { flex: none; display: flex; align-items: center; gap: var(--sp-8); color: var(--text-primary); }
   .cr-dial { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; }

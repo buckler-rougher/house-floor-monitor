@@ -194,4 +194,10 @@ ok('expires: a housekeeping heading such as STATEMENT OF APPROPRIATIONS is not a
   const text = 'SEC. 101. STATEMENT OF APPROPRIATIONS. Amounts through March 19, 2027. SEC. 104. PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION. Amended by striking ``December 31, 2026\'\' and inserting ``March 19, 2027\'\'. ';
   assert.deepStrictEqual(FD.expires(text, '2027-03-19'), ['PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION']);
 });
+ok('billUrl: the Congress.gov page of the resolution, from the law list\'s own type and number', () => {
+  assert.strictEqual(FD.billUrl('HR', '1520', 119), 'https://www.congress.gov/bill/119th-congress/house-bill/1520');
+  assert.strictEqual(FD.billUrl('HJRES', '12', 119), 'https://www.congress.gov/bill/119th-congress/house-joint-resolution/12');
+  assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
+  assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
+});
 console.log(`\n${n} passed`);
