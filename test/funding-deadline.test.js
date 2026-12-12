@@ -186,4 +186,14 @@ ok('billUrl: the Congress.gov page of the enacted resolution, from the law list\
   assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
   assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
 });
+ok('parse: a resolution that amends section 106(3) instead of restating it (H.R. 1520, Further Continuing Appropriations Act, 2027, text as printed by Congress.gov)', () => {
+  const real = 'DIVISION A--FURTHER CONTINUING APPROPRIATIONS ACT, 2027 Sec. 101. Division A of the Continuing Appropriations and Extensions Act, 2027 (Public Law 119-103) is amended-- (1) by striking the date specified in section 106(3) and inserting ``March 19, 2027\'\'; (2) in section 130, by inserting ```22-D-5';
+  assert.strictEqual(FD.parse(real), '2027-03-19');
+  assert.strictEqual(FD.parse('<p>(1) by striking the date specified in section 106(3) and inserting &ldquo;January 30, 2027&rdquo;;</p>'.replace(/&ldquo;/g, '\u201c')), '2027-01-30');
+  assert.strictEqual(FD.parse('(1) by striking the date specified in section 130 and inserting ``March 19, 2027\'\'.'), null, 'only section 106(3) is the funding date');
+});
+ok('pickPending: a resolution presented to the President counts (Congress.gov prints the enrolled text and lists the law a day or more later)', () => {
+  const hr1520 = { type: 'HR', number: '1520', title: 'Further Continuing Appropriations, Legislative Branch, Military Construction and Veterans Affairs, and Extensions Act, 2027', latestAction: { text: 'Presented to President.', actionDate: '2026-12-11' } };
+  assert.strictEqual(FD.pickPending([hr1520], 2027, '2026-12-11').number, '1520');
+});
 console.log(`\n${n} passed`);
