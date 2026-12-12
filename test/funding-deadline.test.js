@@ -151,16 +151,18 @@ ok('votingDaysLeft counts scheduled days from today through the date, once each,
 });
 ok('keep: a failed lookup keeps the last funding (or the seed) so the band never vanishes; a lookup that read the list and found nothing is trusted', () => {
   const live = { through: '2026-12-11', fiscalYear: 2027, law: '119-103' };
-  assert.strictEqual(FD.keep(live, false, null, 2027).funding.through, '2026-12-11');
-  assert.strictEqual(FD.keep(live, false, null, 2027).stale, false);
+  assert.strictEqual(FD.keep(live, false, null, 2027).funding.through, '2027-03-19', 'a lookup that still returns the 11 Dec stopgap does not beat the known newer one');
+  const newer = { through: '2027-04-30', fiscalYear: 2027 };
+  assert.strictEqual(FD.keep(newer, false, null, 2027).funding.through, '2027-04-30');
+  assert.strictEqual(FD.keep(newer, false, null, 2027).stale, false);
   const seeded = FD.keep(null, false, null, 2027);
-  assert.strictEqual(seeded.funding.through, '2026-12-11');
+  assert.strictEqual(seeded.funding.through, '2027-03-19');
   assert.strictEqual(seeded.stale, true);
-  assert.strictEqual(FD.keep(null, false, { through: '2027-01-30', fiscalYear: 2027 }, 2027).funding.through, '2027-01-30');
+  assert.strictEqual(FD.keep(null, false, { through: '2026-12-11', fiscalYear: 2027 }, 2027).funding.through, '2027-03-19', 'an older read never beats the seed');
   assert.strictEqual(FD.keep(null, true, null, 2027).funding, null, 'the list was read and holds no resolution');
   assert.strictEqual(FD.keep(null, false, null, 2028).funding, null, 'another year is never claimed');
   // and the band that results is shown, after the date as a lapse
-  assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-12', unfunded: 9 }).kind, 'lapse');
+  assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-12', unfunded: 9 }).kind, 'cr', 'the 11 Dec stopgap was followed by one through 19 Mar');
   assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-05', unfunded: 9 }).kind, 'cr');
 });
 console.log(`\n${n} passed`);
