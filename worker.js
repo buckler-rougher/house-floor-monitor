@@ -5123,7 +5123,7 @@ async function handlePrivilegedResolutions(env) {
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
 async function handleAppropriationsBase(env) {
-  return kvCache(env, `appropriations-v9-${CURRENT_CONGRESS}`, 1800, async () => {
+  return kvCache(env, `appropriations-v11-${CURRENT_CONGRESS}`, 1800, async () => {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
     const call = async (url) => {
@@ -5134,6 +5134,7 @@ async function handleAppropriationsBase(env) {
     const discovery = { listed: 0, originals: 0, records: 0 };
     const records = {};   // `${congress}-${number}` -> the bill record, kept for the chosen set
     let found = null;
+    const committeeItems = [];   // every bill the House Appropriations Committee list returned, kept for the pending-resolution check below
     try {
       const since = new Date(Date.now() - 430 * 86400000).toISOString().slice(0, 19) + 'Z';
       const originals = [];
@@ -5143,6 +5144,7 @@ async function handleAppropriationsBase(env) {
         if (!json) break;
         const got = AP.itemsOf(json);
         discovery.listed += got.length;
+        committeeItems.push(...got);
         originals.push(...got.filter((i) => String(i.type).toUpperCase() === 'HR' && /original measure/i.test(i.relationshipType || '') && [CURRENT_CONGRESS, CURRENT_CONGRESS - 1].includes(Number(i.congress))));
         next = json.pagination?.next || null;
       }
@@ -5227,10 +5229,26 @@ async function handleAppropriationsBase(env) {
       {   // always: a resolution signed before the old date runs out replaces it too
         try {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
-          const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
-          const newer = FD.pickPending(recent?.bills, fundingFy, funding && funding.through);
+          // the bills updated since, newest first, 250 a page, until one qualifies (a busy week is a thousand bills: a resolution acted on a day ago is well down the list)
+          const recent = { bills: [] };
+          for (let page = 0, found = false; page < 8 && !found; page++) {
+            const r = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=250&offset=${page * 250}`);
+            if (!r || !Array.isArray(r.bills)) break;
+            recent.bills.push(...r.bills);
+            found = !!FD.pickPending(r.bills, fundingFy, funding && funding.through);
+            if (r.bills.length < 250) break;
+          }
+          // the recently updated bills are too many to page through (a resolution acted on a day ago falls outside the first 50), so the vehicle is also looked for among the House
+          // Appropriations Committee's own bills updated since: the resolution passed as an amendment to one of them
+          const cand = committeeItems.filter((i) => String(i.type).toUpperCase() === 'HR' && Number(i.congress) === CURRENT_CONGRESS && String(i.updateDate || '') >= since)
+            .sort((a, b) => String(b.updateDate).localeCompare(String(a.updateDate))).slice(0, 8);
+          const viaCommittee = (await Promise.all(cand.map(async (i) => {
+            const rec = await call(`https://api.congress.gov/v3/bill/${i.congress}/hr/${i.number}`);
+            return rec?.bill ? { type: 'HR', number: String(i.number), title: rec.bill.title || '', latestAction: rec.bill.latestAction } : null;
+          }))).filter(Boolean);
+          const newer = FD.pickPending([...(recent?.bills || []), ...viaCommittee], fundingFy, funding && funding.through);
           // what the check saw, so a missed resolution can be told from the API's own answer
-          discovery.fundingPending = { since, recent: Array.isArray(recent?.bills) ? recent.bills.length : null, picked: newer ? `${newer.type} ${newer.number}` : null, read: null };
+          discovery.fundingPending = { since, recent: Array.isArray(recent?.bills) ? recent.bills.length : null, viaCommittee: viaCommittee.map((b) => `${b.number}: ${(b.latestAction || {}).text || ''}`.slice(0, 80)), picked: newer ? `${newer.type} ${newer.number}` : null, read: null };
           if (newer) {
             const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
             discovery.fundingPending.read = got ? got.through : null;
@@ -5335,7 +5353,7 @@ async function handleAppropriationsOverrides(request, env) {
     try { await env.HLS_CACHE.put(APPROPS_ATTACHED_KEY, JSON.stringify(attached)); } catch { return say(503, { error: 'The bill could not be attached just now. Nothing was changed.' }); }
     _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(attached), 30_000);
     // the kept answer holds the old list of bills: drop it so the next load reads the new one
-    const k = `appropriations-v9-${CURRENT_CONGRESS}`;
+    const k = `appropriations-v11-${CURRENT_CONGRESS}`;
     _mem.delete(k); try { await env.HLS_CACHE.delete(k); } catch { /* it expires */ }
     return say(200, { overrides: map, attached });
   }
