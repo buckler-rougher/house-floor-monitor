@@ -557,7 +557,7 @@ let sseConnection = null;
 let isStreaming = false;
 let lastSseTallyAt  = 0;   // ms timestamp of last vote.tally received (for stale detection)
 let lastFloorSseAt  = 0;   // ms timestamp of last event: floor received from DO
-let _lastVoteAbsences = null;  // { d, r, roll, question } — committed when vote ends
+let _lastVoteAbsences = null;  // { d, r, roll, question }; committed when vote ends
 let _stagedVoteAbsences = null; // staging: updated every tally, never shown directly
 let _wasInVote = false;         // tracks vote→non-vote transition
 let lastSseReconnectAt = 0; // ms timestamp of last watchdog-forced reconnect (loop guard only)
@@ -1841,7 +1841,7 @@ if (elements.voteBillBtn) {
 // RSS Feed Configuration
 const RSS_CONFIG = {
     workerUrl: 'https://api.evanhollander.org/house-floor/api/proceedings',
-    refreshInterval: 5000 // 5 seconds — proceedings drives mode switching
+    refreshInterval: 5000 // 5 seconds; proceedings drives mode switching
 };
 
 // Date override for testing proceedings from a specific date (set via console)
@@ -1876,7 +1876,7 @@ let _absenteePanel = null; // lib/missing-members.js, made in initEventListeners
 let houseMakeup = null;
 let vacancies = [];
 let lastUpdatedDate = null;
-let _chaplainPhotoCache = null; // { name, url } — avoids repeat Wikipedia lookups
+let _chaplainPhotoCache = null; // { name, url }; avoids repeat Wikipedia lookups
 let _lastChaplainName = null;   // last House Chaplain name seen; drives the info popup
 
 // Congress Information
@@ -1988,7 +1988,7 @@ let votingDaysData = {
 // Bills This Week Configuration
 const BILLS_CONFIG = {
     workerUrl: 'https://api.evanhollander.org/house-floor/api/bills',
-    refreshInterval: 300000 // 5 minutes — SSE + fetchFloorData() already trigger bills refresh on vote events
+    refreshInterval: 300000 // 5 minutes; SSE + fetchFloorData() already trigger bills refresh on vote events
 };
 
 // State for bills data
@@ -2431,7 +2431,7 @@ function parseVoteItemsFromHtml(htmlBody) {
         const connM = NEXT_VOTE_CONNECTOR_RE.exec(rawFull);
         const raw = (connM && connM.index > 0) ? rawFull.slice(0, connM.index).trim() : rawFull;
         if (!raw) continue;
-        if (NON_VOTE_RE.test(raw)) continue; // scheduling/reminder text — not a vote item
+        if (NON_VOTE_RE.test(raw)) continue; // scheduling/reminder text; not a vote item
 
         // Check for the "Sponsor #N" amendment format FIRST, before the generic bill-ID
         // scan below; an amendment's own summary text can legitimately reference some
@@ -2542,7 +2542,7 @@ function questionMatchesAction(question, action) {
     // the measure's plain row (the rule's adoption showing the previous question's 212–210) is a wrong total.
     if (!action) return !/previous\s+question|motion\s+to\s+(?:re)?commit|motion\s+to\s+table|motion\s+to\s+refer|motion\s+to\s+discharge/i.test(question || '');
     const patterns = ACTION_QUESTION_PATTERNS[action.toLowerCase()];
-    if (!patterns) return true; // unknown action — don't filter
+    if (!patterns) return true; // unknown action; don't filter
     return patterns.some(re => re.test(question));
 }
 
@@ -2630,7 +2630,7 @@ function getVoteTlStatusDetail(billId, action = null) {
     // even if they haven't been updated in billDataMap yet (e.g., during final vote).
     // Also skip the currently active roll to avoid marking in-progress votes as completed.
     const activeRoll = getActiveRollNumber();
-    let anyMatchedRoll = null; // roll number of a resolved entry for this bill (any action) — used for the PQ fallback below
+    let anyMatchedRoll = null; // roll number of a resolved entry for this bill (any action); used for the PQ fallback below
     for (const entry of rollLog) {
         if (activeRoll && String(entry.roll) === activeRoll) continue; // Skip active roll
         if (isProvisionalRoll(entry)) continue;   // not final yet: the row stays pending
@@ -3620,7 +3620,7 @@ function setVoteRecsPreset(preset) {
 
     syncPresetButtons();
     renderVoteRecsPrefs();
-    updateAllRowButtons(); // surgical — keeps note fields intact
+    updateAllRowButtons(); // surgical; keeps note fields intact
 }
 
 // ── Open / close ─────────────────────────────────────────────────────────────
@@ -4649,7 +4649,7 @@ function updateAmendmentVotes(items) {
 
         // Outcome row
         const isVoice = /voice vote/i.test(outM[4]);
-        if (isVoice) continue; // voice-vote-only outcome — never create a card
+        if (isVoice) continue; // voice-vote-only outcome; never create a card
 
         const explicitEnBlocNum = outM[2] || null;
         let mapKey, base;
@@ -7671,7 +7671,7 @@ async function updateProceedingsFeed() {
 
 let _debateLastBillId = null; // tracks which bill is shown so tab isn't reset on every poll
 let _debateLastAmendmentKey = null; // tracks which amendment is being debated so the Amendments tab re-narrows when it changes
-let _notifiedDebateBillId = null; // separate from _debateLastBillId — that one only updates when hasAmendments, this always does
+let _notifiedDebateBillId = null; // separate from _debateLastBillId; that one only updates when hasAmendments, this always does
 
 // Update debate section with bill information
 function updateDebateSection(items) {
@@ -7945,7 +7945,7 @@ function updateDebateSection(items) {
                 loadAmendments(rulesSlug, 'debate-amendments-body', 'debate-amendments-count');
                 setDebateSource('amendments');
             } else if (!amendmentKey) {
-                _debateLastAmendmentKey = null; // no amendment currently debated — always re-trigger for the next one
+                _debateLastAmendmentKey = null; // no amendment currently debated; always re-trigger for the next one
             }
         } else {
             elements.debatePanelNav.style.display = 'none';
@@ -10374,7 +10374,7 @@ function init() {
         if (inVote && lastSseTallyAt > 0 && (Date.now() - lastSseTallyAt) > 45000) {
             if (sseConnection) { sseConnection.close(); sseConnection = null; }
             isStreaming = false;
-            lastSseReconnectAt = Date.now(); // reset to avoid a tight reconnect loop (NOT lastSseTallyAt — that would falsely extend sseIsLive)
+            lastSseReconnectAt = Date.now(); // reset to avoid a tight reconnect loop (NOT lastSseTallyAt; that would falsely extend sseIsLive)
             startSSEStreaming();
         }
     }, 15000);
@@ -10807,7 +10807,7 @@ async function _doAbsenteeTracking() {
                     const state = legislator?.getAttribute('state') || '';
                     
                     const trimmedName = name.trim();
-                    if (!trimmedName) return; // vacant seat — skip
+                    if (!trimmedName) return; // vacant seat; skip
                     absentees.push({
                         name: trimmedName,
                         party: party === 'R' ? 'rep' : party === 'D' ? 'dem' : 'ind',

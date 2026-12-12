@@ -1504,7 +1504,7 @@ async function fetchCongressBillStatus(billId) {
     // null return is reserved for transient errors (don't cache).
     return { ...floorStatus, committeeReport };
   } catch {
-    return null; // transient error — caller should not cache
+    return null; // transient error; caller should not cache
   }
 }
 
@@ -2407,7 +2407,7 @@ async function _fetchBills(request, env) {
           const matches = candidates.filter(([id, text]) =>
             !usedResolutionIds.has(id) && text.includes(needle));
           if (matches.length === 1) { hit = matches[0][0]; break; }
-          if (matches.length > 1) break;                 // ambiguous — leave it alone
+          if (matches.length > 1) break;                 // ambiguous; leave it alone
         }
         if (!hit) continue;
 
@@ -2627,7 +2627,7 @@ async function _fetchBills(request, env) {
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=30', // 30 seconds — bills update during active floor sessions
+        'Cache-Control': 'public, max-age=30', // 30 seconds; bills update during active floor sessions
         // A full response built without an API key has no summaries, sponsors,
         // cosponsors or committees. It is still worth serving, but it must never
         // be written to the shared KV cache: one misconfigured isolate would
@@ -5581,7 +5581,7 @@ async function handleRollLogGet(env) {
     }
     allEntries.sort((a, b) => (a.roll || 0) - (b.roll || 0));
     const body = JSON.stringify({ entries: allEntries });
-    _mSet(MEM_KEY, body, 30_000); // cache 30s — new votes update KV, isolate picks them up next miss
+    _mSet(MEM_KEY, body, 30_000); // cache 30s; new votes update KV, isolate picks them up next miss
     return new Response(body, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   } catch {
     return new Response(JSON.stringify({ entries: [] }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
@@ -7036,7 +7036,7 @@ async function handleDomeWatchStreamFallback(request, priorError = null) {
       relay.upstreamReader = reader;
       const decoder = new TextDecoder();
 
-      const STALE_MS = 300_000; // 5 min — DomeWatch goes silent during recess; 45s caused ~1800 reconnects/day
+      const STALE_MS = 300_000; // 5 min; DomeWatch goes silent during recess; 45s caused ~1800 reconnects/day
       const readWithTimeout = () => Promise.race([
         reader.read(),
         new Promise((_, reject) =>
@@ -7417,7 +7417,7 @@ async function handleRules(request, env) {
           hresNum: bill.number,
           title: bill.title || null,
           passageVote: passageVote || null,  // e.g. "208-207", null if voice vote or not yet passed
-          passageRoll: passageRoll || null,  // e.g. "311" — pairs with passageVote on the card
+          passageRoll: passageRoll || null,  // e.g. "311"; pairs with passageVote on the card
           pdfUrl: null,
           ruleStatus,
           bills,
@@ -7672,7 +7672,7 @@ async function handleWhipFloorUpdates(env, asofRaw) {
         status: 500, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, 'Cache-Control': 'no-store' }
       });
     }
-  }, 30 * 60); // kvFreshTtl=30 min — cold isolates re-use KV for up to 30 min before re-querying Firestore
+  }, 30 * 60); // kvFreshTtl=30 min; cold isolates re-use KV for up to 30 min before re-querying Firestore
 }
 
 // Daily / nightly / weekly notices; from the same DomeWatch data API as vote
@@ -7686,7 +7686,7 @@ async function handleWhipNoticesFeed(env, asofRaw) {
   const cursor = pastInstant(asofRaw, { dayOnly: true });   // as of a past day (the time machine): DomeWatch pages back by `cursor`
   if (asofRaw && !cursor) return new Response(JSON.stringify({ items: [], error: 'asof must be a date between 2019 and tomorrow' }), { status: 400, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
   if (cursor) return edgeCached(`whip-notices-asof/${cursor}`, 30 * 86400, () => whipNoticesFetch(cursor));
-  return kvCache(env, 'whip-notices-feed-v1', 60, () => whipNoticesFetch(null), 60 * 60); // kvFreshTtl=60 min — cold isolates re-use KV for up to 1 hour before re-fetching
+  return kvCache(env, 'whip-notices-feed-v1', 60, () => whipNoticesFetch(null), 60 * 60); // kvFreshTtl=60 min; cold isolates re-use KV for up to 1 hour before re-fetching
 }
 async function whipNoticesFetch(cursor) {
   {
@@ -8517,7 +8517,7 @@ export class DomeWatchStreamCoordinator {
     this.floorTimeout = null;
     this._floorStatusValue = null; // last known now.value from DomeWatch floor endpoint
     this._lastPollFast = null;     // last broadcast poll-mode state (null = not yet sent)
-    this._lastActiveRollSnapshot = null; // { roll, entry } — buffered in memory each tick while a vote is active; written to KV once, when it closes
+    this._lastActiveRollSnapshot = null; // { roll, entry }; buffered in memory each tick while a vote is active; written to KV once, when it closes
     this.dataIntervals = new Map(); // name → intervalId
     this.dataCache = new Map();     // name → last JSON string (change detection)
     this.nextClientId = 1;
@@ -8705,7 +8705,7 @@ export class DomeWatchStreamCoordinator {
       { name: 'tweets',        handler: () => handleTweets(this.env),      ms: 10 * 60 * 1000 },
       { name: 'airportdelays', handler: () => handleAirportDelays(),       ms: 30 * 60 * 1000 },
       { name: 'housemakeup',   handler: () => handleMemberData(this.env),  ms: 30 * 60 * 1000 },
-    ]; // bluesky removed — ticker is hidden (display:none)
+    ]; // bluesky removed; ticker is hidden (display:none)
     for (const { name, handler, ms } of sources) {
       if (this.dataIntervals.has(name)) continue;
       const poll = async () => {
@@ -9021,7 +9021,7 @@ export class DomeWatchStreamCoordinator {
       // If DomeWatch goes silent (e.g. between votes), the TCP connection stays
       // open but no bytes arrive. 45s gives plenty of room before we force a
       // reconnect; clients stay connected via the 20s heartbeat comment.
-      const STALE_MS = 300_000; // 5 min — DomeWatch goes silent during recess; 45s caused ~1800 reconnects/day
+      const STALE_MS = 300_000; // 5 min; DomeWatch goes silent during recess; 45s caused ~1800 reconnects/day
       const readWithTimeout = () => Promise.race([
         reader.read(),
         new Promise((_, reject) =>
@@ -9063,7 +9063,7 @@ export class DomeWatchStreamCoordinator {
   }
 
   async scheduleReconnect() {
-    if (this.clients.size === 0) return; // nobody to reconnect for — let the DO go idle
+    if (this.clients.size === 0) return; // nobody to reconnect for; let the DO go idle
     await new Promise(resolve => setTimeout(resolve, 3000));
     this.upstreamReader = null;
     this.ensureUpstream();
