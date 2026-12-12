@@ -180,4 +180,10 @@ ok('pickPending: a resolution signed but not yet in the law list is found, so th
   // and the text of such a resolution is read like any other: its section 106 ends in the new date
   assert.strictEqual(FD.parse('Sec. 106. Unless otherwise provided, funds shall be available until whichever of the following first occurs: (1) The enactment. (2) The enactment of the Act. (3) March 19, 2027. Sec. 107. X.'), '2027-03-19');
 });
+ok('billUrl: the Congress.gov page of the enacted resolution, from the law list\'s own type and number', () => {
+  assert.strictEqual(FD.billUrl('HR', '6500', 119), 'https://www.congress.gov/bill/119th-congress/house-bill/6500');
+  assert.strictEqual(FD.billUrl('HJRES', '12', 119), 'https://www.congress.gov/bill/119th-congress/house-joint-resolution/12');
+  assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
+  assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
+});
 console.log(`\n${n} passed`);
