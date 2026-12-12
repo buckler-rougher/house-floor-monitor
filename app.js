@@ -3716,7 +3716,7 @@ function computeRiceIndex(bill) {
     if (isUnanimousConsentReport(bill)) return null;
     if (/voice vote/i.test(text)) return 1.0;
     // No colon needed; the formatted text is just "... X – Y"
-    const m = text.match(/(\d+)\s*[-–]\s*(\d+)/);
+    const m = text.match(/(\d+)\s*[-–‒]\s*(\d+)/);
     if (m) {
         const a = parseInt(m[1], 10);
         const b = parseInt(m[2], 10);
@@ -4105,7 +4105,7 @@ function updateBillStatusFromProceedings(items) {
         }
         if (!hresId) continue;
         // Extract vote counts if present: "recorded vote: 213 - 211"
-        const votesMatch = desc.match(/recorded vote:\s*(\d+)\s*[-–]\s*(\d+)/i);
+        const votesMatch = desc.match(/recorded vote:\s*(\d+)\s*[-–‒]\s*(\d+)/i);
         const passageVote = votesMatch ? `${votesMatch[1]}‒${votesMatch[2]}` : null;
         for (const entry of specialRulesMap.values()) {
             if (String(entry.hresNum) === String(hresId) && entry.ruleStatus !== 'passed' && entry.ruleStatus !== 'failed') {
@@ -4375,7 +4375,7 @@ function updateMotionsToRecommit(items) {
             const failed = /\b(failed|not agreed to)\b/i.test(desc);
             const passed = !failed && /(agreed to|passed)\b/i.test(desc);
             status = failed ? 'failed' : passed ? 'passed' : 'pending';
-            const vm = desc.match(/(?:vote|nays):\s*(\d+)\s*[-–]\s*(\d+)/i);
+            const vm = desc.match(/(?:vote|nays):\s*(\d+)\s*[-–‒]\s*(\d+)/i);
             if (vm) voteText = `${vm[1]}‒${vm[2]}`;
         } else {
             // Motion offered but not yet voted on
@@ -4598,7 +4598,7 @@ function updateAmendmentVotes(items) {
     // as the Clerk actually formats it in the current session, as just a roll reference
     // ("recorded vote: (Roll no. 273)") with no tally in the text at all; the real yeas/
     // nays then has to be looked up from rollLog by that roll number (see below).
-    const outcomeRe = /On agreeing to the (.+?) amendments?(?:\s+en\s+bloc\s+No\.\s*(\d+))?;?\s*(?:as \w+\s+)?(Agreed to|Not agreed to|Failed)\s+by\s+(voice vote|recorded vote:\s*(?:(\d+)\s*[-–]\s*(\d+)|\(Roll no\.\s*(\d+)\)))/i;
+    const outcomeRe = /On agreeing to the (.+?) amendments?(?:\s+en\s+bloc\s+No\.\s*(\d+))?;?\s*(?:as \w+\s+)?(Agreed to|Not agreed to|Failed)\s+by\s+(voice vote|recorded vote:\s*(?:(\d+)\s*[-–‒]\s*(\d+)|\(Roll no\.\s*(\d+)\)))/i;
 
     const applyEntry = (mapKey, entry) => {
         amendmentVotes.set(mapKey, entry);
@@ -8706,7 +8706,7 @@ function findPrivilegeResolution(items, i) {
         }
         // Tabling kills it; agreeing to it adopts it. Either ends the question.
         if (!out.outcome) {
-            const tally = d.match(/(\d[\d,]*)\s*[-–]\s*(\d[\d,]*)/);
+            const tally = d.match(/(\d[\d,]*)\s*[-–‒]\s*(\d[\d,]*)/);
             const n = tally ? `${tally[1].replace(/,/g, '')}-${tally[2].replace(/,/g, '')}` : null;
             if (/on motion to table/i.test(d) && /agreed to/i.test(d)) out.outcome = n ? `Tabled ${n}` : 'Tabled';
             else if (/on agreeing to the resolution/i.test(d) && /agreed to/i.test(d)) out.outcome = n ? `Agreed to ${n}` : 'Agreed to';

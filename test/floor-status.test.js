@@ -123,21 +123,21 @@ check('and is not an outcome at all', F.isOutcomeRow(reconsider), false);
 // tally and the roll number were read by different code in different places.
 check('roll number and tally together',
   F.formatVoteDetail('On motion to suspend the rules and pass the bill Agreed to by the Yeas and Nays: (2/3 required): 343 - 79 (Roll no. 304) .'),
-  '(Roll Call 304): 343-79');
+  '(Roll Call 304): 343‒79');
 check('the 2/3 threshold is not mistaken for a tally',
   F.formatVoteDetail('Agreed to by the Yeas and Nays: (2/3 required): 415 - 9 (Roll no. 313) .'),
-  '(Roll Call 313): 415-9');
+  '(Roll Call 313): 415‒9');
 check('en dash separator reads the same as a hyphen',
   F.formatVoteDetail('Passed by the Yeas and Nays: 214 \u2013 208 (Roll no. 311).'),
-  '(Roll Call 311): 214-208');
+  '(Roll Call 311): 214‒208');
 check('four-digit tallies keep no comma',
   F.formatVoteDetail('Agreed to by the Yeas and Nays: 1,024 - 2 (Roll no. 7).'),
-  '(Roll Call 7): 1024-2');
+  '(Roll Call 7): 1024‒2');
 // The Clerk sometimes posts the outcome before the tally lands in the row.
 check('a roll number with no tally still identifies the vote',
   F.formatVoteDetail('Agreed to by recorded vote: (Roll no. 273).'), '(Roll Call 273)');
 check('a tally with no roll number is still the result',
-  F.formatVoteDetail('Agreed to by the Yeas and Nays: 262 - 159.'), '262-159');
+  F.formatVoteDetail('Agreed to by the Yeas and Nays: 262 - 159.'), '262‒159');
 check('a voice vote carries neither', F.formatVoteDetail('Agreed to by voice vote.'), null);
 check('no crash on empty', F.formatVoteDetail(''), null);
 check('no crash on null', F.formatVoteDetail(null), null);
