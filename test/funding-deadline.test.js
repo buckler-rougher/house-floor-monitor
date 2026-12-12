@@ -165,4 +165,19 @@ ok('keep: a failed lookup keeps the last funding (or the seed) so the band never
   assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-12', unfunded: 9 }).kind, 'cr', 'the 11 Dec stopgap was followed by one through 19 Mar');
   assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-05', unfunded: 9 }).kind, 'cr');
 });
+ok('pickPending: a resolution signed but not yet in the law list is found, so the next stopgap is picked up with no manual step', () => {
+  const b = (number, title, text, date) => ({ type: 'HR', number, title, latestAction: { text, actionDate: date } });
+  const bills = [
+    b('9100', 'Further Continuing Appropriations Act, 2027', 'Signed by President.', '2026-12-11'),
+    b('9101', 'Further Continuing Appropriations Act, 2027', 'Passed Senate with an amendment.', '2026-12-11'),
+    b('9102', 'Some Other Act, 2027', 'Became Public Law No: 119-120.', '2026-12-11'),
+    b('9103', 'Further Continuing Appropriations Act, 2026', 'Became Public Law No: 119-5.', '2026-12-11'),
+  ];
+  assert.strictEqual(FD.pickPending(bills, 2027, '2026-12-11').number, '9100');
+  assert.strictEqual(FD.pickPending(bills, 2027, '2026-12-12'), null, 'acted on before the date already known');
+  assert.strictEqual(FD.pickPending([bills[1]], 2027, null), null, 'passed but not signed is not law');
+  assert.strictEqual(FD.pickPending(null, 2027, null), null);
+  // and the text of such a resolution is read like any other: its section 106 ends in the new date
+  assert.strictEqual(FD.parse('Sec. 106. Unless otherwise provided, funds shall be available until whichever of the following first occurs: (1) The enactment. (2) The enactment of the Act. (3) March 19, 2027. Sec. 107. X.'), '2027-03-19');
+});
 console.log(`\n${n} passed`);

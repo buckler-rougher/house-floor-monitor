@@ -5196,26 +5196,44 @@ async function handleAppropriationsBase(env) {
       const cr = FD.pick(laws?.bills, fundingFy);
       // the law list was read and holds no resolution for the year: "none", which the panel may say (a list that could not be read, or a resolution whose text could not, is not that)
       fundingChecked = !!(laws && Array.isArray(laws.bills)) && !cr;
-      if (cr) {
-        const lawNumber = cr.laws[0].number, type = String(cr.type).toLowerCase();
-        const key = `funding-deadline-v2-${lawNumber}`;
+      // The text of an enacted resolution -> { through, textUrl, expires }, kept by key (a law's text never changes).
+      const readCr = async (type, number, key) => {
         let got = null;
         try { got = JSON.parse((env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || 'null'); } catch { got = null; }
-        if (!got) {
-          const tv = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${cr.number}/text?limit=10`);
-          const file = (((tv?.textVersions || []).find((v) => /enrolled/i.test(v.type)) || {}).formats || []).find((f) => /formatted text/i.test(f.type))?.url || '';
-          const pkg = (file.match(/(BILLS-[A-Za-z0-9]+)\.htm$/) || [])[1];
-          if (pkg) {
-            const textUrl = `https://www.govinfo.gov/content/pkg/${pkg}/html/${pkg}.htm`;
-            const crText = await fetchSource(textUrl, 'continuing resolution text');
-            const through = FD.parse(crText);
-            if (through) {
-              got = { through, textUrl, expires: FD.expires(crText, through) };
-              if (env?.HLS_CACHE) { try { await env.HLS_CACHE.put(key, JSON.stringify(got), { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } }
+        if (got) return got;
+        const tv = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}/text?limit=10`);
+        const file = (((tv?.textVersions || []).find((v) => /enrolled/i.test(v.type)) || {}).formats || []).find((f) => /formatted text/i.test(f.type))?.url || '';
+        const pkg = (file.match(/(BILLS-[A-Za-z0-9]+)\.htm$/) || [])[1];
+        if (!pkg) return null;
+        const textUrl = `https://www.govinfo.gov/content/pkg/${pkg}/html/${pkg}.htm`;
+        const crText = await fetchSource(textUrl, 'continuing resolution text');
+        const through = FD.parse(crText);
+        if (!through) return null;
+        got = { through, textUrl, expires: FD.expires(crText, through) };
+        if (env?.HLS_CACHE) { try { await env.HLS_CACHE.put(key, JSON.stringify(got), { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } }
+        return got;
+      };
+      if (cr) {
+        const lawNumber = cr.laws[0].number, type = String(cr.type).toLowerCase();
+        const got = await readCr(type, cr.number, `funding-deadline-v2-${lawNumber}`);
+        if (got) funding = { ...got, fiscalYear: fundingFy, law: lawNumber, bill: `${String(cr.type).toUpperCase()}. ${cr.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: cr.title, enacted: cr.latestAction?.actionDate || null };
+      }
+      // Congress.gov's list of laws trails the signing (a resolution signed on the last day may not be in it for a day or more), and the resolution in it has by then ended. So once the
+      // date read has passed (or none was read), look at the bills updated since for a newer continuing resolution that became law, and read its text the same way.
+      const tdIso = `${td.slice(0, 4)}-${td.slice(4, 6)}-${td.slice(6, 8)}`;
+      if (!funding || funding.through < tdIso) {
+        try {
+          const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
+          const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
+          const newer = FD.pickPending(recent?.bills, fundingFy, funding && funding.through);
+          if (newer) {
+            const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
+            if (got && (!funding || got.through > funding.through)) {
+              funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, enacted: newer.latestAction?.actionDate || null };
+              fundingChecked = false;
             }
           }
-        }
-        if (got) funding = { ...got, fiscalYear: fundingFy, law: lawNumber, bill: `${String(cr.type).toUpperCase()}. ${cr.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: cr.title, enacted: cr.latestAction?.actionDate || null };
+        } catch (e) { discovery.fundingPendingError = e.message; }
       }
     } catch (e) { discovery.fundingError = e.message; console.warn(`[house-floor] funding deadline: ${e.message}`); }
     // a lookup that failed keeps the last funding read (or the seed) rather than dropping the band
