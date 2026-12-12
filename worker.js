@@ -7375,7 +7375,7 @@ async function handleRules(request, env) {
                     && /\d+\s*[-–]\s*\d+/.test(t);
               });
               if (passageAction) {
-                const m = passageAction.text.match(/(\d[\d,]*)\s*[-–]\s*(\d[\d,]*)/);
+                const m = passageAction.text.match(/(\d[\d,]*)\s*[-–‒]\s*(\d[\d,]*)/);
                 if (m) passageVote = `${m[1].replace(/,/g,'')}-${m[2].replace(/,/g,'')}`;
                 const r = passageAction.text.match(/\(\s*Roll\s*(?:no\.?|call)\s*(\d+)\s*\)/i);
                 if (r) passageRoll = r[1];

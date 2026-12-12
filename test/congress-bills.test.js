@@ -44,7 +44,7 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 
 ok('a House bill: the markup vote is the tally (7 - 4), dated the day of the markup', () => {
-  assert.deepStrictEqual(CB.pickCommitteeReport(hActions), { text: 'Reported by Committee 7 – 4', date: '2026-01-14' });
+  assert.deepStrictEqual(CB.pickCommitteeReport(hActions), { text: 'Reported by Committee 7‒4', date: '2026-01-14' });
 });
 
 ok('a Senate bill reads as plain "Reported", with the date it was ordered reported, and no tally', () => {
@@ -82,7 +82,7 @@ ok('the one deliberate difference from the original: "Reported by Senator ..." n
 
 ok('unanimous consent, a voice vote and a tally keep the wording the House board shows', () => {
   assert.strictEqual(CB.formatCommitteeReport('Ordered to be Reported by Unanimous Consent.'), 'Reported out of cmte by unanimous consent');
-  assert.strictEqual(CB.formatCommitteeReport('Ordered to be Reported (Amended) by the Yeas and Nays: 30 - 0.'), 'Reported by Committee 30 – 0');
+  assert.strictEqual(CB.formatCommitteeReport('Ordered to be Reported (Amended) by the Yeas and Nays: 30 - 0.'), 'Reported by Committee 30‒0');
   assert.strictEqual(CB.formatCommitteeReport('Ordered to be Reported by Voice Vote.'), 'Reported by Committee (voice vote)');
   assert.strictEqual(CB.formatCommitteeReport('Reported.'), 'Reported by Committee');
   assert.strictEqual(CB.formatCommitteeReport(null), 'Reported by Committee');

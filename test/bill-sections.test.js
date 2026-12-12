@@ -69,7 +69,7 @@ ok('one cosponsor is singular, none is "NO COSPONSORS"', () => {
 ok('committees: chips, the report on the FIRST chip only, and its date to the right', () => {
   const html = B.committees({
     committees: [{ name: 'Ways and Means Committee', chamber: 'House' }, { name: 'Finance Committee', chamber: 'Senate' }],
-    report: 'Reported by Committee 34 – 12', reportDate: '2026-06-01', formatDate: (d) => `D(${d})`,
+    report: 'Reported by Committee 34‒12', reportDate: '2026-06-01', formatDate: (d) => `D(${d})`,
   });
   assert.strictEqual((html.match(/class="bill-modal-committee(?: |")/g) || []).length, 2);
   assert.strictEqual((html.match(/ct-aye/g) || []).length, 1, 'the tally is on one chip');
