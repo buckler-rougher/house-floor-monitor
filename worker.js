@@ -5123,7 +5123,7 @@ async function handlePrivilegedResolutions(env) {
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
 async function handleAppropriationsBase(env) {
-  return kvCache(env, `appropriations-v8-${CURRENT_CONGRESS}`, 1800, async () => {
+  return kvCache(env, `appropriations-v9-${CURRENT_CONGRESS}`, 1800, async () => {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
     const call = async (url) => {
@@ -5229,8 +5229,11 @@ async function handleAppropriationsBase(env) {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
           const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
           const newer = FD.pickPending(recent?.bills, fundingFy, funding && funding.through);
+          // what the check saw, so a missed resolution can be told from the API's own answer
+          discovery.fundingPending = { since, recent: Array.isArray(recent?.bills) ? recent.bills.length : null, picked: newer ? `${newer.type} ${newer.number}` : null, read: null };
           if (newer) {
             const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
+            discovery.fundingPending.read = got ? got.through : null;
             if (got && (!funding || got.through > funding.through)) {
               funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, enacted: newer.latestAction?.actionDate || null };
               fundingChecked = false;
@@ -5332,7 +5335,7 @@ async function handleAppropriationsOverrides(request, env) {
     try { await env.HLS_CACHE.put(APPROPS_ATTACHED_KEY, JSON.stringify(attached)); } catch { return say(503, { error: 'The bill could not be attached just now. Nothing was changed.' }); }
     _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(attached), 30_000);
     // the kept answer holds the old list of bills: drop it so the next load reads the new one
-    const k = `appropriations-v8-${CURRENT_CONGRESS}`;
+    const k = `appropriations-v9-${CURRENT_CONGRESS}`;
     _mem.delete(k); try { await env.HLS_CACHE.delete(k); } catch { /* it expires */ }
     return say(200, { overrides: map, attached });
   }
