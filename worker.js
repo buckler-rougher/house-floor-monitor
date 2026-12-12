@@ -5466,12 +5466,12 @@ async function handleApproPackages(env, url) {
         }
         const shorts = st[sk];
         if (!shorts.length) return null;
+        // the package's own actions give its House and Senate passage steps (an enacted one too: its law is already known, but the House vote before it is a step of every bill it carries)
         let stage = 5, milestones = [];
-        if (!c.enacted) {
-          const acts = await congressCall(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${c.type}/${c.number}/actions?limit=250`);
-          const s = AP.stage(acts?.actions, [], []);
-          stage = s.stage; milestones = s.milestones || [];
-        }
+        const acts = await congressCall(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${c.type}/${c.number}/actions?limit=250`);
+        const s = AP.stage(acts?.actions, [], []);
+        milestones = s.milestones || [];
+        if (!c.enacted) stage = s.stage;
         return { id: c.label, law: c.law, enacted: c.enacted, stage, title: c.title, shorts, latestAction: c.latestAction?.text || null, latestActionDate: c.latestAction?.actionDate || null, milestones };
       }))).filter(Boolean);
       if (changed && env?.HLS_CACHE) { try { await env.HLS_CACHE.put(key, JSON.stringify(st), { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } }
