@@ -37,7 +37,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="house-apple-touch-icon.png">
     <!-- Dev harness (dev/README.md): fixtures, mode forcing and a frozen clock for
          CSS work. Only fetched when ?fixtures / ?mode / ?freeze is present, so
-         normal page views cost nothing. document.write is deliberate — the shim
+         normal page views cost nothing. document.write is deliberate; the shim
          must install before hls.js and app.js run. -->
     <script>
         if (/[?&](fixtures|mode|freeze|demo)=?/.test(location.search) || /^\/demo\/?$/.test(location.pathname)) {
@@ -302,7 +302,7 @@
                     <span id="debate-rule-tag"></span>
                     <span class="panel-source debate-source" id="debate-source">Source: <a id="debate-source-link" href="https://clerk.house.gov/FloorSummary" target="_blank" rel="noopener">Legislative Activity (House Clerk)</a></span>
                 </div>
-                <!-- Panel nav — only shown when bill has amendments -->
+                <!-- Panel nav; only shown when bill has amendments -->
                 <div class="bill-panel-nav" id="debate-panel-nav" style="display:none">
                     <button class="bill-panel-nav-btn is-active" data-panel="bill">Bill Details</button>
                     <button class="bill-panel-nav-btn" data-panel="amendments">Amendments<span class="debate-amendments-count" id="debate-amendments-count"></span></button>
@@ -1596,7 +1596,7 @@
                 <div class="bills-columns">
                     <!-- col 1: SPECIAL RULE(S) + UNDER RULE + MAY BE CONSIDERED -->
                     <div class="bills-column">
-                        <!-- SPECIAL RULE(S) — shown above UNDER RULE when a rule is in play -->
+                        <!-- SPECIAL RULE(S); shown above UNDER RULE when a rule is in play -->
                         <div class="bills-column-header" id="rule-governing-section" style="display:none">
                             <div class="bills-column-header-left">
                                 <span class="bills-column-title" id="special-rules-header">SPECIAL RULES</span>
@@ -1604,7 +1604,7 @@
                             <button class="info-btn" data-info="under-rule" aria-label="About special rules">?</button>
                         </div>
                         <div class="bills-list" id="rule-tags-container" style="display:none"></div>
-                        <!-- UNDER RULE header — bills-column-header-sub added by JS only when Special Rules section above is visible -->
+                        <!-- UNDER RULE header; bills-column-header-sub added by JS only when Special Rules section above is visible -->
                         <div class="bills-column-header">
                             <div class="bills-column-header-left">
                                 <span class="bills-column-title" id="rule-bills-title">SUBJECT TO A RULE</span>
@@ -1854,7 +1854,7 @@
      hls.js still executes before app.js exactly as it did when synchronous. -->
 <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.6.16/dist/hls.min.js" integrity="sha384-5E8B0pTlZZJMabWpC0fyYf6OUpe15jJij34BqBAh4NXoHAlLNOjCPRrwtOXOQFAn" crossorigin="anonymous"></script>
 
-        <!-- PiP — always-on live feed, click to expand -->
+        <!-- PiP; always-on live feed, click to expand -->
         <div id="pip-backdrop" class="pip-backdrop"></div>
         <div id="floor-feed" class="floor-feed" aria-label="Live floor feed">
             <div class="floor-feed-header">
@@ -1889,12 +1889,12 @@
             <div class="pip-speaker" id="pip-speaker" hidden>
                 <!-- Says what the name means. Without it the row is a member's face and
                      party under a live camera, which reads as "who is on screen" rather
-                     than "who has the floor" — and those differ constantly, since the
+                     than "who has the floor"; and those differ constantly, since the
                      camera holds on the chair while somebody else is speaking. -->
                 <!-- A real level meter, not a picture of one: the bars are driven from
                      the floor audio by the tap in app.js, so they move when somebody is
                      actually talking. They rest at a flat idle height when there is no
-                     signal — House adjourned, stream paused, or the audio tap refused —
+                     signal; House adjourned, stream paused, or the audio tap refused —
                      so the row still reads as an icon rather than disappearing. -->
                 <svg class="pip-speaker-wave" id="pip-speaker-wave" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
                     <rect x="2.6" y="9.7" width="2.6" height="4.6" rx="1.3"/>
