@@ -9473,8 +9473,8 @@ function applyCongressBanner() {
     const el = elements.congressInfo && elements.congressInfo.querySelector('.congress-text');
     if (!el) return;
     const day = window.__replay && window.__replay.day;
-    if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} - Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} - Session ${bannerFromMemberFile.session}`;
+    if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
+    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
