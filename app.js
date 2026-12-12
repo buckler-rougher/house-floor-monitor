@@ -497,7 +497,7 @@ function applyRollLogToBills(entries, activeRoll) {
                     const status = yeas > nays ? 'passed' : 'failed';
                     if (!existing || existing.status === 'pending' || !existing.type) {
                         const mtrType = /recommit/i.test(q) ? 'recommit' : 'commit';
-                        const mtrData = { type: mtrType, status, voteText: `${yeas}-${nays}` };
+                        const mtrData = { type: mtrType, status, voteText: `${yeas}‒${nays}` };
                         motionsToRecommit.set(bid, mtrData);
                         // Persist onto bill object so it survives proceedings rollover
                         for (const key of BILL_GROUPS) {
@@ -528,7 +528,7 @@ function applyRollLogToBills(entries, activeRoll) {
             const bill = (billsData[key] || []).find(b => normalizeBillIdForRules(b.id) === billNorm);
             if (bill && !isFinalBillStatus(bill.status)) {
                 bill.status = passed ? 'passed' : 'failed';
-                bill.latestAction = passed ? `Passed (Roll Call ${entry.roll}): ${yeas}-${nays}` : `Failed (Roll Call ${entry.roll}): ${yeas}-${nays}`;
+                bill.latestAction = passed ? `Passed (Roll Call ${entry.roll}): ${yeas}‒${nays}` : `Failed (Roll Call ${entry.roll}): ${yeas}‒${nays}`;
                 changed = true;
             }
         }
@@ -539,7 +539,7 @@ function applyRollLogToBills(entries, activeRoll) {
                 for (const e of specialRulesMap.values()) {
                     if (String(e.hresNum) === String(hresNum) && e.ruleStatus !== 'passed' && e.ruleStatus !== 'failed') {
                         e.ruleStatus = passed ? 'passed' : 'failed';
-                        e.passageVote = `${yeas}-${nays}`;
+                        e.passageVote = `${yeas}‒${nays}`;
                         e.passageRoll = entry.roll;
                         changed = true;
                     }
@@ -1580,8 +1580,8 @@ function reconcileVoteWithBills(force = false) {
             const rollNum = floorData.rollCall.number ? ` (Roll Call ${floorData.rollCall.number})` : '';
             bill.status = passed ? 'passed' : 'failed';
             bill.latestAction = passed
-                ? `Passed${rollNum}: ${yeas}-${nays}`
-                : `Failed${rollNum}: ${yeas}-${nays}`;
+                ? `Passed${rollNum}: ${yeas}‒${nays}`
+                : `Failed${rollNum}: ${yeas}‒${nays}`;
             bill.considered = true;
             found = true;
             break;
@@ -1598,7 +1598,7 @@ function reconcileVoteWithBills(force = false) {
             for (const entry of specialRulesMap.values()) {
                 if (String(entry.hresNum) === String(hresNum)) {
                     entry.ruleStatus = passed ? 'passed' : 'failed';
-                    entry.passageVote = `${yeas}-${nays}`;
+                    entry.passageVote = `${yeas}‒${nays}`;
                     entry.passageRoll = floorData.rollCall.number || null;
                     ruleUpdated = true;
                 }
@@ -2783,7 +2783,7 @@ function voteTlResultText(billId, status, action = null) {
     if (hresNum && !isProcedural) {
         for (const entry of specialRulesMap.values()) {
             if (String(entry.hresNum) === hresNum && entry.passageVote) {
-                return `${status.toUpperCase()} ${entry.passageVote.replace('-', '–')}`;
+                return `${status.toUpperCase()} ${entry.passageVote.replace('-', '‒')}`;
             }
         }
     }
@@ -4106,7 +4106,7 @@ function updateBillStatusFromProceedings(items) {
         if (!hresId) continue;
         // Extract vote counts if present: "recorded vote: 213 - 211"
         const votesMatch = desc.match(/recorded vote:\s*(\d+)\s*[-–]\s*(\d+)/i);
-        const passageVote = votesMatch ? `${votesMatch[1]}-${votesMatch[2]}` : null;
+        const passageVote = votesMatch ? `${votesMatch[1]}‒${votesMatch[2]}` : null;
         for (const entry of specialRulesMap.values()) {
             if (String(entry.hresNum) === String(hresId) && entry.ruleStatus !== 'passed' && entry.ruleStatus !== 'failed') {
                 entry.ruleStatus = 'passed';
@@ -4376,7 +4376,7 @@ function updateMotionsToRecommit(items) {
             const passed = !failed && /(agreed to|passed)\b/i.test(desc);
             status = failed ? 'failed' : passed ? 'passed' : 'pending';
             const vm = desc.match(/(?:vote|nays):\s*(\d+)\s*[-–]\s*(\d+)/i);
-            if (vm) voteText = `${vm[1]}-${vm[2]}`;
+            if (vm) voteText = `${vm[1]}‒${vm[2]}`;
         } else {
             // Motion offered but not yet voted on
             status = 'pending';
@@ -4678,14 +4678,14 @@ function updateAmendmentVotes(items) {
         const status = failed ? 'failed' : 'passed';
         let voteText;
         if (outM[5] && outM[6]) {
-            voteText = `${outM[5]}-${outM[6]}`;
+            voteText = `${outM[5]}‒${outM[6]}`;
         } else if (outM[7]) {
             // Tally wasn't in the text; look it up from rollLog by roll number. If
             // rollLog hasn't caught up yet (it polls independently), skip for now and
             // pick this back up on the next proceedings update once it has.
             const rollEntry = rollLog.find(e => String(e.roll) === outM[7]);
             if (!rollEntry) continue;
-            voteText = `${rollEntry.totals?.yeas ?? 0}-${rollEntry.totals?.nays ?? 0}`;
+            voteText = `${rollEntry.totals?.yeas ?? 0}‒${rollEntry.totals?.nays ?? 0}`;
         } else {
             continue;
         }
@@ -5973,7 +5973,7 @@ House rules protect the minority's ability to offer the motion. A special rule f
 
 Since the 117th Congress (2021–2022), the motion cannot include instructions to change the bill's text and is not debatable. Before that, it could carry an amendment and had 10 minutes of debate.
 
-It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on 01 May 2024, six Republicans joined 204 Democrats to approve a motion on HR 2925, 210-204. The House passed the bill a week later, 216-195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
+It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on 01 May 2024, six Republicans joined 204 Democrats to approve a motion on HR 2925, 210‒204. The House passed the bill a week later, 216‒195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R48566/R48566.3.pdf" target="_blank" rel="noopener">CRS Report R48566</a> (2026)'
     },
     'previous-question': {
@@ -6193,10 +6193,10 @@ The chair recognizes Members, maintains order and rules on points of order. Memb
 The Republican Whip's notices are not publicly available in a machine-readable format and are therefore not included.
 
 Notice types:
-<strong>FLOOR</strong> • real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
-<strong>DAILY</strong> • published each morning with the day's expected schedule and vote positions.
-<strong>NIGHTLY</strong> • published in the evening with next-day guidance.
-<strong>WEEKLY</strong> • the week-ahead schedule distributed to Democratic Members.`,
+<strong>FLOOR</strong>: real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
+<strong>DAILY</strong>: published each morning with the day's expected schedule and vote positions.
+<strong>NIGHTLY</strong>: published in the evening with next-day guidance.
+<strong>WEEKLY</strong>: the week-ahead schedule distributed to Democratic Members.`,
         source: 'Source: <a href="https://domewatch.us" target="_blank" rel="noopener">DomeWatch</a>'
     }
 };
