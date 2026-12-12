@@ -5229,8 +5229,11 @@ async function handleAppropriationsBase(env) {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
           const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
           const newer = FD.pickPending(recent?.bills, fundingFy, funding && funding.through);
+          // what the check saw, so a missed resolution can be told from the API's own answer
+          discovery.fundingPending = { since, recent: Array.isArray(recent?.bills) ? recent.bills.length : null, picked: newer ? `${newer.type} ${newer.number}` : null, read: null };
           if (newer) {
             const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
+            discovery.fundingPending.read = got ? got.through : null;
             if (got && (!funding || got.through > funding.through)) {
               funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, enacted: newer.latestAction?.actionDate || null };
               fundingChecked = false;
