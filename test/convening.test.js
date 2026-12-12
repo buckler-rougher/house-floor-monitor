@@ -20,8 +20,8 @@ ok('the House and Senate spellings read the same', () => {
 ok('format gives the House form, and returns what it cannot read', () => {
   assert.strictEqual(C.format('3:00pm'), '3 PM');
   assert.strictEqual(C.format('10:30 a.m.'), '10:30 AM');
-  assert.strictEqual(C.format('12 NOON'), '12 NOON');
-  assert.strictEqual(C.format('12:00pm'), '12 NOON');
+  assert.strictEqual(C.format('12 NOON'), '12 noon');
+  assert.strictEqual(C.format('12:00pm'), '12 noon');
   assert.strictEqual(C.format('12:30pm'), '12:30 PM');
   assert.strictEqual(C.format('12:00am'), '12 AM');
   assert.strictEqual(C.format('sometime'), 'sometime');
