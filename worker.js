@@ -5296,11 +5296,8 @@ async function handleAppropriations(env) {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
     const hand = await loadAppropriationsFunding(env);
-    if (hand.through) {
-      // the owner's date wins; the programs the resolution's own text extended to the old date are no longer true of it, so they are dropped
-      const f = data.funding || { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' };
-      data.funding = { ...f, through: hand.through, expires: undefined, hand: true };
-    }
+    // the date set by hand on /admin stands only while it is the later one (lib/funding-deadline.js withHand): a hand date left on an ended resolution turned a funded government into "Funding lapsed"
+    data.funding = globalThis.FundingDeadline.withHand(data.funding, hand, { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' });
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
 }

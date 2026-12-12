@@ -194,4 +194,14 @@ ok('expires: a housekeeping heading such as STATEMENT OF APPROPRIATIONS is not a
   const text = 'SEC. 101. STATEMENT OF APPROPRIATIONS. Amounts through March 19, 2027. SEC. 104. PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION. Amended by striking ``December 31, 2026\'\' and inserting ``March 19, 2027\'\'. ';
   assert.deepStrictEqual(FD.expires(text, '2027-03-19'), ['PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION']);
 });
+ok('withHand: a date set by hand on /admin stands only while it is the later one; a law that runs past it wins', () => {
+  const auto = { through: '2027-03-19', bill: 'H.R. 1520', expires: ['X'] };
+  assert.strictEqual(FD.withHand(auto, { through: '2026-12-11' }, {}).through, '2027-03-19', 'a hand date on the ended resolution does not hide the new law');
+  assert.deepStrictEqual(FD.withHand(auto, { through: '2026-12-11' }, {}).expires, ['X']);
+  const set = FD.withHand(auto, { through: '2027-04-30' }, {});
+  assert.strictEqual(set.through, '2027-04-30'); assert.strictEqual(set.hand, true); assert.strictEqual(set.expires, undefined);
+  assert.strictEqual(FD.withHand({ ...auto, stale: true }, { through: '2026-12-11' }, {}).through, '2026-12-11', 'a stored read does not overrule the owner');
+  assert.strictEqual(FD.withHand(null, { through: '2027-01-30' }, { title: 'by hand' }).through, '2027-01-30');
+  assert.strictEqual(FD.withHand(auto, {}, {}), auto);
+});
 console.log(`\n${n} passed`);
