@@ -32,6 +32,7 @@ globalThis.fetch = async (u) => {
     return new Response(JSON.stringify({ textVersions: pk ? [{ type: 'Engrossed in House', formats: [{ type: 'Formatted Text', url: `https://www.congress.gov/119/bills/${m[1]}${m[2]}/${pk}.htm` }] }] : [] }), { status: 200 });
   }
   if ((m = u.match(/govinfo\.gov\/content\/pkg\/(BILLS-[A-Za-z0-9]+)\/html/))) return new Response(TEXTS[m[1]] || '', { status: TEXTS[m[1]] ? 200 : 404 });
+  if (/\/bill\/119\/hr\/6938\/actions/.test(u)) return new Response(JSON.stringify({ actions: [{ actionDate: '2026-02-10', type: 'President', text: 'Became Public Law No: 119-74.' }, { actionDate: '2026-02-01', type: 'Floor', text: 'Passed Senate with an amendment by Yea-Nay Vote. 70 - 30.' }, { actionDate: '2026-01-15', type: 'Floor', text: 'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 230 - 200 (Roll no. 12).' }] }), { status: 200 });
   if (/\/bill\/119\/hr\/7000\/actions/.test(u)) return new Response(JSON.stringify({ actions: [{ actionDate: '2026-03-01', type: 'Floor', text: 'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205.' }] }), { status: 200 });
   return new Response('', { status: 404 });
 };
@@ -56,6 +57,7 @@ await ok('the enacted minibus carries its three subcommittees at stage 5; the Ho
   assert.deepStrictEqual(by['H.R. 6938'].shorts, ['Commerce, Justice, Science', 'Energy and Water', 'Interior, Environment']);
   assert.strictEqual(by['H.R. 6938'].stage, 5);
   assert.strictEqual(by['H.R. 6938'].law, '119-74');
+  assert.deepStrictEqual(by['H.R. 6938'].milestones.filter((m) => m.key === 'house' || m.key === 'senate').map((m) => [m.key, m.date]), [['house', '2026-01-15'], ['senate', '2026-02-01']], 'an enacted package still gives its House and Senate steps');
   assert.deepStrictEqual(by['H.R. 7000'].shorts, ['Defense', 'Homeland Security']);
   assert.strictEqual(by['H.R. 7000'].stage, 3, 'passed the House, read from its actions');
   assert.strictEqual(by['H.R. 7000'].enacted, false);
