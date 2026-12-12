@@ -355,11 +355,11 @@ function renderSchedule(data) {
 
     if (next) {
         const nc = latest.nextConvene ? new Date(latest.nextConvene) : null;
-        // The board's formats: day-first with the month spelled ("Tue, 13 October 2026"), a padded 12-hour clock with the zone ("03:30 PM EDT").
+        // The board's formats: day-first with the month spelled ("Tue, 13 October 2026"), a 12-hour clock with the zone ("3:30 PM EDT").
         const whenOf = (d) => {
             const et = (o) => d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
             const day = new Date(d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T12:00:00');
-            return `${BoardUtil.DAY_NAMES[day.getDay()].slice(0, 3)}, ${BoardUtil.fmtDate(day)} at ${et({ hour: '2-digit', minute: '2-digit', hour12: true, timeZoneName: 'short' })}`;
+            return `${BoardUtil.DAY_NAMES[day.getDay()].slice(0, 3)}, ${BoardUtil.fmtDate(day)} at ${et({ hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' })}`;
         };
         // The majority leader's wrap-up request names the next sitting the evening it is read ("stand adjourned until 12:00 noon on Wednesday, November 11"), which the feed
         // that carries nextConvene publishes only after a sitting has ended. Used only when the feed has no sitting still ahead.
@@ -1954,7 +1954,7 @@ SenateQuorum.init({ photoUrlFor });
   // hold a mode on screen on its own say-so.
   const STALE_MS = 30 * 1000;
   let told = { mode: null, at: 0 };
-  const time = (at) => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+  const time = (at) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
   const setText = (id, v) => { const n = document.getElementById(id); if (n && n.textContent !== v) n.textContent = v; };
 
   // The Democratic Caucus posts each sitting day's schedule the evening before, and says
@@ -2013,7 +2013,7 @@ SenateQuorum.init({ photoUrlFor });
     setText('debate-length-text', 'SCHEDULED');
     if (lenTag) lenTag.style.display = cur.source === 'schedule' ? '' : 'none';
     // a scheduled time is the post's own ("At 11:30am ..."), approximate, and shown as such
-    const at = cur.at != null ? new Date(Date.UTC(2000, 0, 1, Math.floor(cur.at / 60), cur.at % 60)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
+    const at = cur.at != null ? new Date(Date.UTC(2000, 0, 1, Math.floor(cur.at / 60), cur.at % 60)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) : '';
     setText('debate-time', cur.since ? time(cur.since) : (at ? `AROUND ${at}` : ''));
     const src = document.getElementById('debate-source-link');
     if (id === _debateBill) return;
