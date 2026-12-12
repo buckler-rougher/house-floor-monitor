@@ -759,7 +759,7 @@ function wrapUpHtml(sections) {
             // and "rejected" do not, and the word "not" is the whole difference.
             const carried = /^(?!not\b)(adopted|invoked|agreed to|confirmed|passed)/i.test(it.result);
             return `<p><span class="wrapup-result ${carried ? 'carried' : 'failed'}">${
-                escapeHtml(`${it.result} ${it.yeas}-${it.nays}`)
+                escapeHtml(`${it.result} ${it.yeas}‒${it.nays}`)
             }</span>${escapeHtml(it.text)}</p>`;
         }).join('');
         return head + items;
@@ -1180,7 +1180,7 @@ function nominationModalContent(n, id, vote) {
             <div class="bill-modal-section-label">${escapeHtml(STAGE_CHIP[vote.stage] || 'Cloture')}</div>
             <div class="bill-modal-action bill-modal-action-row">
                 <span class="bill-modal-action-text">${escapeHtml(vote.result || 'Filed, not yet voted')}${
-                    vote.yeas != null ? ` · ${vote.yeas}-${vote.nays}` : ''}${
+                    vote.yeas != null ? ` · ${vote.yeas}‒${vote.nays}` : ''}${
                     vote.rollCall ? ` · Roll call ${vote.rollCall}` : ''}</span>
                 ${vote.date ? `<span class="bill-modal-date">${escapeHtml(boardDate(vote.date))}</span>` : ''}
             </div>
@@ -1532,7 +1532,7 @@ function paintDebateStands() {
     const done = chainRuns(m.chain).map((item) => {
         if (item.single) {
             const v = item.single;
-            return { ok: v.carried, label: STAGE_CHIP[v.stage] || v.stage, result: `${v.result} ${v.yeas}-${v.nays}`, date: boardDate(v.date), title: `Roll call ${v.rollCall}` };
+            return { ok: v.carried, label: STAGE_CHIP[v.stage] || v.stage, result: `${v.result} ${v.yeas}‒${v.nays}`, date: boardDate(v.date), title: `Roll call ${v.rollCall}` };
         }
         const { stage, votes } = item.run; const won = votes.filter((v) => v.carried).length;
         return { ok: won === votes.length, label: `${votes.length} \u00d7 ${STAGE_CHIP[stage] || stage}`, result: won === votes.length ? 'all agreed to' : won === 0 ? 'all rejected' : `${won} agreed to, ${votes.length - won} rejected`, date: boardDate(votes[votes.length - 1].date), title: `Roll calls ${votes[0].rollCall}\u2013${votes[votes.length - 1].rollCall}` };
@@ -1591,7 +1591,7 @@ function stageChip(item) {
     if (item.single) {
         const v = item.single;
         const cls = v.carried ? 'passed' : 'failed';
-        const label = `${STAGE_CHIP[v.stage] || v.stage} · ${v.result} ${v.yeas}-${v.nays}`;
+        const label = `${STAGE_CHIP[v.stage] || v.stage} · ${v.result} ${v.yeas}‒${v.nays}`;
         return `
         <div class="amdt-vote-card amdt-vote-${cls}" title="${escapeHtml(`Roll call ${v.rollCall}, ${boardDate(v.date)}`)}">
             <span class="amdt-vote-circle" aria-hidden="true">${StatusMarks.chip(v.carried ? 'passed' : 'failed')}</span>
@@ -1637,7 +1637,7 @@ function stageCard(m, key, i) {
     const idRow = m.pending
         ? `<span class="bill-calendar-no">Pending</span>`
         : `<span class="bill-calendar-no">${escapeHtml(v.result)}</span>
-           <span class="wrapup-result ${v.carried ? 'carried' : 'failed'}">${v.yeas}-${v.nays}</span>`;
+           <span class="wrapup-result ${v.carried ? 'carried' : 'failed'}">${v.yeas}‒${v.nays}</span>`;
     const due = m.pending ? scheduledVote(m.measure) : null;
     const awaiting = STAGE_AWAITING[m.stage] || 'Awaiting a vote';
     const action = m.pending

@@ -53,7 +53,7 @@ await ok('the next run reads the rest, then nothing; a roll call result is a sta
   assert.strictEqual(r.body.pending, 0);
   assert.strictEqual(calls.filter((c) => /\/amendment\/119\/samdt\//.test(c)).length, 0, 'nothing read twice');
   const a = r.body.amendments[0];
-  assert.deepStrictEqual([a.status, a.kind, a.sponsor.name, a.sponsor.party], ['Not agreed 42-54', 'failed', 'Paul', 'R']);
+  assert.deepStrictEqual([a.status, a.kind, a.sponsor.name, a.sponsor.party], ['Not agreed 42‒54', 'failed', 'Paul', 'R']);
   assert.strictEqual(r.body.amendments[1].kind, 'submitted');
   const bi = r.body.amendments[2];   // sponsor Paul (R) with cosponsor Warnock (D)
   assert.deepStrictEqual([bi.dot, bi.cosponsors.length, bi.cosponsors[0].name], ['bipartisan', 1, 'Warnock']);

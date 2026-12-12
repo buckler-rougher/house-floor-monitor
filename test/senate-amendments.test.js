@@ -13,11 +13,11 @@ const st = (t, p) => SA.status(t, p);
 ok('agreed to: by unanimous consent, by voice vote or by a roll call with its tally', () => {
   assert.deepStrictEqual(st('Amendment SA 6848 agreed to in Senate by Unanimous Consent.'), { kind: 'adopted', label: 'Agreed (UC)' });
   assert.deepStrictEqual(st('Amendment SA 5819 agreed to in Senate by Voice Vote.'), { kind: 'adopted', label: 'Agreed (voice)' });
-  assert.deepStrictEqual(st('Amendment SA 100 agreed to in Senate by Yea-Nay Vote. 52 - 47. Record Vote Number: 250.'), { kind: 'adopted', label: 'Agreed 52-47' });
+  assert.deepStrictEqual(st('Amendment SA 100 agreed to in Senate by Yea-Nay Vote. 52 - 47. Record Vote Number: 250.'), { kind: 'adopted', label: 'Agreed 52‒47' });
 });
 
 ok('not agreed to: with its tally, and "not agreed to" is never read as "agreed to"', () => {
-  assert.deepStrictEqual(st('Under the order of 9/28/26, amendment SA 6835 not agreed to in Senate by Yea-Nay Vote. 47 - 52. Record Vote Number: 249.'), { kind: 'failed', label: 'Not agreed 47-52' });
+  assert.deepStrictEqual(st('Under the order of 9/28/26, amendment SA 6835 not agreed to in Senate by Yea-Nay Vote. 47 - 52. Record Vote Number: 249.'), { kind: 'failed', label: 'Not agreed 47‒52' });
   assert.deepStrictEqual(st('Under the order of 9/28/26, amendment SA 6700, not having achieved 60 votes in the affirmative, was not agreed to.'), { kind: 'failed', label: 'Not agreed' });
 });
 
@@ -39,7 +39,7 @@ ok('a row: number, purpose, status, the sponsor from the amendment\'s own record
   const detail = { number: '6835', type: 'SAMDT', purpose: 'To establish certain standards with respect to coaches of varsity sports teams.', proposedDate: '2026-09-28T04:00:00Z', submittedDate: '2026-09-24T04:00:00Z',
     sponsors: [{ fullName: 'Sen. Booker, Cory A. [D-NJ]', lastName: 'Booker', party: 'D', state: 'NJ' }],
     latestAction: { actionDate: '2026-09-28', text: 'Under the order of 9/28/26, amendment SA 6835 not agreed to in Senate by Yea-Nay Vote. 47 - 52. Record Vote Number: 249.' } };
-  assert.deepStrictEqual(SA.shape({ number: '6835', type: 'SAMDT' }, detail), { num: 6835, type: 'SAMDT', summary: 'To establish certain standards with respect to coaches of varsity sports teams.', status: 'Not agreed 47-52', kind: 'failed', date: '2026-09-28', sponsor: { name: 'Booker', party: 'D', state: 'NJ' }, cosponsors: [], dot: 'dem' });
+  assert.deepStrictEqual(SA.shape({ number: '6835', type: 'SAMDT' }, detail), { num: 6835, type: 'SAMDT', summary: 'To establish certain standards with respect to coaches of varsity sports teams.', status: 'Not agreed 47‒52', kind: 'failed', date: '2026-09-28', sponsor: { name: 'Booker', party: 'D', state: 'NJ' }, cosponsors: [], dot: 'dem' });
 });
 
 ok('a row from the list alone has no sponsor yet, and a record with no number is nothing', () => {

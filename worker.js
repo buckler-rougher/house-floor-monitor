@@ -6775,7 +6775,7 @@ async function applyRollLogToBillList(env, items) {
     const hit = byBill.get(BillId.normalizeBillId(it.id));
     if (!hit) continue;
     it.status = hit.passed ? 'passed' : 'failed';
-    it.action = `${hit.passed ? 'Passed' : 'Failed'} (Roll Call ${hit.roll}): ${hit.yeas}-${hit.nays}`;
+    it.action = `${hit.passed ? 'Passed' : 'Failed'} (Roll Call ${hit.roll}): ${hit.yeas}‒${hit.nays}`;
     // _head carries "id · short title" so the corrected row keeps its title.
     it.name = `${it._head || it.id}: ${it.action}`;
   }
