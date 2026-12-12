@@ -5229,8 +5229,11 @@ async function handleAppropriationsBase(env) {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
           const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
           const newer = FD.pickPending(recent?.bills, fundingFy, funding && funding.through);
+          // what the check saw, so a missed resolution can be told from the API's own answer
+          discovery.fundingPending = { since, recent: Array.isArray(recent?.bills) ? recent.bills.length : null, picked: newer ? `${newer.type} ${newer.number}` : null, read: null };
           if (newer) {
             const got = await readCr(String(newer.type).toLowerCase(), newer.number, `funding-deadline-v2-${String(newer.type).toLowerCase()}${newer.number}`);
+            discovery.fundingPending.read = got ? got.through : null;
             if (got && (!funding || got.through > funding.through)) {
               funding = { ...got, fiscalYear: fundingFy, law: '', bill: `${String(newer.type).toUpperCase()}. ${newer.number}`.replace(/^HR\./, 'H.R.').replace(/^HJRES\./, 'H.J.Res.'), title: newer.title, url: FD.billUrl(newer.type, newer.number, CURRENT_CONGRESS), enacted: newer.latestAction?.actionDate || null };
               fundingChecked = false;
@@ -5296,11 +5299,8 @@ async function handleAppropriations(env) {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
     const hand = await loadAppropriationsFunding(env);
-    if (hand.through) {
-      // the owner's date wins; the programs the resolution's own text extended to the old date are no longer true of it, so they are dropped
-      const f = data.funding || { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' };
-      data.funding = { ...f, through: hand.through, expires: undefined, hand: true };
-    }
+    // the date set by hand on /admin stands only while it is the later one (lib/funding-deadline.js withHand): a hand date left on an ended resolution turned a funded government into "Funding lapsed"
+    data.funding = globalThis.FundingDeadline.withHand(data.funding, hand, { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' });
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
 }
