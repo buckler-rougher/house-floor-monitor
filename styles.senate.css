@@ -7855,3 +7855,4 @@ body:has(.rules-page-rule) { overflow-x: clip; }
   border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); opacity: 1; margin-left: var(--sp-6);
 }
 .debate-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
+.mer { text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.02em; }

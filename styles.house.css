@@ -13532,3 +13532,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 }
 .bills-tracked-filter-count, .bills-committee-count { margin-left: 0; }
 .count-box:empty, .debate-amendments-count:empty, .bill-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
+
+.mer { text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.02em; }

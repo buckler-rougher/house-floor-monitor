@@ -14733,3 +14733,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 }
 .bills-tracked-filter-count, .bills-committee-count { margin-left: 0; }
 .count-box:empty, .debate-amendments-count:empty, .bill-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
+
+/* AM and PM in small caps (style guide). lib/meridiem.js wraps each time's meridiem in .mer; the letters are set lowercase so a font with real small caps (smcp) draws them,
+   and a font without them has the browser synthesize smaller capitals. The text in the page stays "PM". */
+.mer { text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.02em; }
