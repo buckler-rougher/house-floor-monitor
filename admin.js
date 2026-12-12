@@ -195,7 +195,7 @@
       tog.title = 'Attach a different bill to this subcommittee'; tog.setAttribute('aria-expanded', String(apOpen.has(b.short)));
       const fold = el('div', 'adm-fold' + (apOpen.has(b.short) ? ' open' : ''));
       const inner = el('form', 'adm-fold-in'); inner.noValidate = true;
-      const inp = el('input', 'suggest-input'); inp.type = 'text'; inp.placeholder = 'H.R. 9495'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Bill to attach to ' + b.short);
+      const inp = el('input', 'suggest-input'); inp.type = 'text'; inp.placeholder = 'HR 9495'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Bill to attach to ' + b.short);
       const go = el('button', 'adm-add', 'Attach'); go.type = 'submit';
       inner.append(inp, go);
       if (b.attached) { const rs = el('button', 'adm-remove', 'Use the site\u2019s pick'); rs.type = 'button'; rs.addEventListener('click', async () => { apSay(''); try { await apAttach(b, ''); drawAp(); apSay(b.short + ': back to the bill the board found.', 'good'); } catch (err) { apSay(err.message, 'bad'); } }); inner.appendChild(rs); }
@@ -204,7 +204,7 @@
         const v = inp.value.trim();
         if (!billNo(v)) { apSay('A House bill number is needed.', 'bad'); return; }
         go.disabled = true;
-        try { await apAttach(b, v); drawAp(); apSay(b.short + ': H.R. ' + billNo(v) + ' attached.' + (b.known === false ? ' Congress.gov has no such bill, so check the number.' : ''), b.known === false ? 'bad' : 'good'); } catch (err) { apSay(err.message, 'bad'); go.disabled = false; }
+        try { await apAttach(b, v); drawAp(); apSay(b.short + ': HR ' + billNo(v) + ' attached.' + (b.known === false ? ' Congress.gov has no such bill, so check the number.' : ''), b.known === false ? 'bad' : 'good'); } catch (err) { apSay(err.message, 'bad'); go.disabled = false; }
       });
       tog.addEventListener('click', () => { const on = !apOpen.has(b.short); on ? apOpen.add(b.short) : apOpen.delete(b.short); fold.classList.toggle('open', on); tog.textContent = on ? 'Close' : 'Bill'; tog.setAttribute('aria-expanded', String(on)); if (on) inp.focus({ preventScroll: true }); });
       fold.appendChild(inner);
@@ -294,7 +294,7 @@
     return j.overrides || {};
   };
   const normBill = (s) => String(s || '').toUpperCase().replace(/[.\s]/g, '');
-  const prettyBill = (k) => k.replace(/^(HCONRES|HJRES|HRES|HR|SCONRES|SJRES|SRES|S)(\d+)$/, (m, t, n) => ({ HR: 'H.R.', HRES: 'H.Res.', HJRES: 'H.J.Res.', HCONRES: 'H.Con.Res.', S: 'S.', SRES: 'S.Res.', SJRES: 'S.J.Res.', SCONRES: 'S.Con.Res.' }[t]) + ' ' + n);
+  const prettyBill = (k) => k.replace(/^(HCONRES|HJRES|HRES|HR|SCONRES|SJRES|SRES|S)(\d+)$/, (m, t, n) => ({ HR: 'HR', HRES: 'H.Res.', HJRES: 'H.J.Res.', HCONRES: 'H.Con.Res.', S: 'S', SRES: 'S.Res.', SJRES: 'S.J.Res.', SCONRES: 'S.Con.Res.' }[t]) + ' ' + n);
   const drawBo = () => {
     const box = $('bo'); box.textContent = '';
     const keys = Object.keys(bo.map);
