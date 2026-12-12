@@ -235,3 +235,7 @@ hidden. `--worker` and `--direct` run one group. It exists because the House Cle
 `evs/<year>/index.asp` without notice and the live board showed "--" until somebody pasted a console
 log. It deliberately does not check the FAA feed directly: its WAF refuses any non-browser client
 outside Cloudflare.
+
+## Staging (several threads share one `staging` branch)
+
+`dev/ship.sh --staging "message"` no longer force-pushes. It commits on a feature branch, then `dev/staging.sh add` merges that branch onto the **latest** staging and pushes normally, retrying if another thread pushed first. A real clash with another branch stops with the file names and changes nothing. `dev/ship.sh --staging-list` (or `dev/staging.sh list`) shows which branches are on staging; `dev/staging.sh remove BRANCH` takes one off. Never `git push --force` to staging by hand.
