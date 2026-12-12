@@ -1,7 +1,7 @@
 // Cloudflare Worker for RSS Feed Processing
 // Handles CORS, caching, and XML parsing server-side
 
-// Shared with app.js — see lib/bill-id.js for why bill ids must never be
+// Shared with app.js; see lib/bill-id.js for why bill ids must never be
 // compared as raw strings. Side-effect import: the file assigns globalThis.BillId.
 import './lib/bill-id.js';
 import './lib/crec-index.js';
@@ -13,10 +13,10 @@ import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
 import { cleanBillOverride } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
 import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
-// Who is speaking on the floor, derived from the Clerk's captions — see
+// Who is speaking on the floor, derived from the Clerk's captions; see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
-// What a row of the Clerk's floor actions means — see lib/floor-status.js for the
+// What a row of the Clerk's floor actions means; see lib/floor-status.js for the
 // two different wordings the Chair uses to postpone a vote, only one of which this
 // file used to recognise. Side-effect import: assigns globalThis.FloorStatus.
 import './lib/floor-status.js';
@@ -92,7 +92,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://house-floor-staging.evanhollander.org',
   'https://senate-floor-staging.evanhollander.org',
 ]);
-// Module-level CORS headers — used by all route handler functions.
+// Module-level CORS headers; used by all route handler functions.
 // Never mutated (was a race condition when it was `let` + assigned per-request).
 // handleRequest() shadows this with a per-request copy built by corsForRequest()
 // so the correct origin is echoed back for allowed origins.
@@ -123,7 +123,7 @@ const badRequest = (error) => new Response(JSON.stringify({ error }), { status: 
 const CORS_HEADERS_DEFAULT = CORS_HEADERS;
 
 // Compares two strings without leaking, through how long the comparison takes,
-// how many leading characters matched — which would let a token be recovered a
+// how many leading characters matched; which would let a token be recovered a
 // byte at a time.
 function timingSafeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -165,7 +165,7 @@ function corsForRequest(request) {
 
 // ── In-memory cache ──────────────────────────────────────────────────────────
 // A Worker isolate handles many concurrent requests from the same Cloudflare PoP.
-// Without this, every request calls KV.get() — at 100k reads/day free tier that
+// Without this, every request calls KV.get(); at 100k reads/day free tier that
 // adds up fast for hot endpoints (domewatch-floor 10s TTL, proceedings-live 15s).
 // This layer collapses N reads/TTL-window down to 1 KV read per isolate.
 const _mem = new Map(); // key → { v: string, exp: number }
@@ -186,13 +186,13 @@ function _mSet(k, v, ttlMs) {
 const NEWS_MAX_AGE_HOURS = 48;
 
 // Nitter instances to try for Twitter-based journalist feeds (tried in order).
-// CF Workers IPs are sometimes blocked — update this list if feeds stop working.
+// CF Workers IPs are sometimes blocked; update this list if feeds stop working.
 // RSS URL format: https://{instance}/{twitterHandle}/rss
 // Measured 19 Sep 2026: every instance in the previous list was gone (502, or
 // no connection at all), and the panel had been serving four-day-old posts.
 //
-// Instances rate-limit intermittently rather than failing outright — the same
-// host answers 403, 403, then 200 — so the loop below retrying matters more
+// Instances rate-limit intermittently rather than failing outright; the same
+// host answers 403, 403, then 200; so the loop below retrying matters more
 // than which host is first.
 //
 // twiiit.com is a round-robin redirector to whichever instances are alive. On
@@ -211,8 +211,8 @@ const NITTER_INSTANCES = [
 const FLOOR_REPORTERS_LIST_ID = '1593329859010301953';
 
 // Journalist feeds.
-//   twitter:    Twitter handle — fetched via Nitter RSS (NITTER_INSTANCES list above)
-//   blueskyDid: Bluesky DID   — fetched via bskyrss.com
+//   twitter:    Twitter handle; fetched via Nitter RSS (NITTER_INSTANCES list above)
+//   blueskyDid: Bluesky DID  ; fetched via bskyrss.com
 // Set a field to null to skip that source for a journalist.
 // To find a Bluesky DID: https://bsky.social/xrpc/com.atproto.identity.resolveHandle?handle=HANDLE.bsky.social
 const JOURNALIST_FEEDS = [
@@ -278,7 +278,7 @@ let _domewatchApiKey = '';
 
 // Hydrate the module globals from env and recompute the Congress number.
 //
-// These are module globals, so they are per-ISOLATE, not per-request — and the
+// These are module globals, so they are per-ISOLATE, not per-request; and the
 // Durable Object runs in its own isolate that never goes through handleRequest().
 // Any entry point that can be the first thing to run in an isolate MUST call this
 // before touching Congress.gov or DomeWatch, or it runs with an empty API key and
@@ -286,7 +286,7 @@ let _domewatchApiKey = '';
 function initRuntimeGlobals(env) {
   _congressApiKey  = env?.CONGRESS_API_KEY  || '';
   _domewatchApiKey = env?.DOMEWATCH_API_KEY || '';
-  // Recompute with the live clock — the module-load value is wrong on Workers
+  // Recompute with the live clock; the module-load value is wrong on Workers
   // (frozen epoch clock during global init) and a DO isolate can outlive a Jan 3 rollover.
   CURRENT_CONGRESS = computeCurrentCongress();
 }
@@ -538,16 +538,16 @@ async function handleProceedings(request, env) {
     if (date) {
       // Today's data accumulates throughout the session; past dates are immutable.
       // ttlSeconds controls how often we re-fetch from origin AND the KV freshness window.
-      // Past dates: re-check every 2 hours — compare-and-write will always skip the write
+      // Past dates: re-check every 2 hours; compare-and-write will always skip the write
       // since content never changes after the session ends.
       const todayEt = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
       const todayStr = `${(todayEt.getMonth()+1).toString().padStart(2,'0')}/${todayEt.getDate().toString().padStart(2,'0')}/${todayEt.getFullYear()}`;
       const isToday = date === todayStr;
       // in-memory TTL: 60s today (live data), 2hr past (immutable).
-      // kvFreshTtl: 60s today — matches in-memory TTL so cold isolates always fetch fresh data
+      // kvFreshTtl: 60s today; matches in-memory TTL so cold isolates always fetch fresh data
       //             (max staleness = 60s). Write-on-change means KV writes only happen when
       //             floor actions actually change during the session, so write count stays low.
-      //             7200s past (re-check every 2hr; compare always skips write — data never changes).
+      //             7200s past (re-check every 2hr; compare always skips write; data never changes).
       const dateTtl = isToday ? 15 : 2 * 3600;
       const dateKvFresh = isToday ? 15 : 2 * 3600;
       return kvCache(edgeEnv(env), `proceedings-date:${date}`, dateTtl, async () => {
@@ -566,7 +566,7 @@ async function handleProceedings(request, env) {
       }, dateKvFresh);
     }
 
-    // Live feed — in-memory 15s only; skip KV (kvTtl=0) to avoid 288 writes/day
+    // Live feed; in-memory 15s only; skip KV (kvTtl=0) to avoid 288 writes/day
     return kvCache(env, 'proceedings-live', 5, async () => {
       const xmlText = await fetchRSSFeed(RSS_FEEDS.proceedings, 10000);
       const result = parseRSSFeed(xmlText, 'proceedings');
@@ -589,7 +589,7 @@ function parseTweetDescription(html, instance) {
   const rewriteUrl = url =>
     url.replace(new RegExp(`https?://${escaped}/`), 'https://twitter.com/').replace(/#m$/, '');
 
-  // Split at <hr/> — everything before is the main tweet, after is quote tweet
+  // Split at <hr/>; everything before is the main tweet, after is quote tweet
   const [mainPart = '', quotePart = ''] = html.split(/<hr\s*\/?>/i);
 
   // Extract first <p> as tweet HTML
@@ -627,7 +627,7 @@ function parseTweetDescription(html, instance) {
         .replace(/ title="[^"]*"/g, '')
         .replace(/<br\s*\/?>/gi, '<br>');
     }
-    // Extract the URL of the quoted tweet from the main tweet body —
+    // Extract the URL of the quoted tweet from the main tweet body;
     // nitter appends a link to the quoted status at the end of mainPart before <hr/>
     const allStatusLinks = [...mainPart.matchAll(/href="([^"]*\/status\/[^"#]+)"/gi)];
     if (allStatusLinks.length) { const q = rewriteUrl(allStatusLinks[allStatusLinks.length - 1][1]); quoteUrl = /^https:\/\/twitter\.com\/\w{1,15}\/status\/\d+$/.test(q) ? q : null; }
@@ -980,7 +980,7 @@ async function fetchProceedingsBillStatuses(scheduleWeekStart) {
   } catch { return { statuses: {}, titles: {}, dates: {}, moments: {} }; }
 }
 
-// Wording of an outcome line and how specific it is — both live in
+// Wording of an outcome line and how specific it is; both live in
 // lib/floor-status.js beside the row predicates that decide what a row means.
 const formatVoteDetail = (d) => globalThis.FloorStatus.formatVoteDetail(d);
 const statusTextDetail = (t) => globalThis.FloorStatus.statusTextDetail(t);
@@ -1002,7 +1002,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
     if (!tdMatch) continue;
     const tdContent = tdMatch[1];
 
-    // Extract Congress.gov bill link (rel="bill") — this is how we identify which bill
+    // Extract Congress.gov bill link (rel="bill"); this is how we identify which bill
     const billLinkMatch = tdContent.match(/href="(https?:\/\/www\.congress\.gov\/bill\/[^"]+)"/i);
     const billId = billLinkMatch ? congressUrlToBillId(billLinkMatch[1]) : null;
 
@@ -1060,13 +1060,13 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
   };
 
   // The vote that finally disposes of postponed Senate amendments is written as a
-  // bare line — "On motion that the House agree to the Senate amendments Agreed to
-  // by the Yeas and Nays: 262 - 159 (Roll no. 308)" — with no bill link, no bill
+  // bare line; "On motion that the House agree to the Senate amendments Agreed to
+  // by the Yeas and Nays: 262 - 159 (Roll no. 308)"; with no bill link, no bill
   // number, and none of the "Considered as unfinished business. <bill>" rows that
   // let findBillId resolve a suspension. The only row that names the measure is the
   // postponement this vote resolves, and the question ("agreeing to the Senate
   // amendments") can belong to just one measure on a given day. H.R. 5334 passed
-  // 262-159 and sat on "Recorded vote requested — postponed" all week for want of
+  // 262-159 and sat on "Recorded vote requested; postponed" all week for want of
   // this pairing.
   const isSenateAmendmentQuestion = (desc) => globalThis.FloorStatus.isSenateAmendmentQuestion(desc);
   let _deferredSenateAmendment;
@@ -1080,7 +1080,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
       if (id) ids.add(id);
     }
     // Two measures postponed on Senate amendments the same day would make the
-    // pairing a guess — leave those to the ordinary search rather than guess.
+    // pairing a guess; leave those to the ordinary search rather than guess.
     _deferredSenateAmendment = ids.size === 1 ? [...ids][0] : null;
     return _deferredSenateAmendment;
   };
@@ -1092,9 +1092,9 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
     // posts these as "POSTPONED PROCEEDINGS - ... further proceedings on <bill>
     // were postponed." The bill link may be in this row or nearby. Maps to the
     // "roll-call" (VOTE REQUESTED) status, which outranks 'scheduled' but must
-    // never displace the vote that later resolved it — see the guard below.
-    // The Speaker's standing notice at the top of the day — "votes on suspensions,
-    // if ordered, will be postponed" — sounds exactly like this and is not it. It
+    // never displace the vote that later resolved it; see the guard below.
+    // The Speaker's standing notice at the top of the day; "votes on suspensions,
+    // if ordered, will be postponed"; sounds exactly like this and is not it. It
     // names no measure and concerns votes not yet ordered.
     const isPostponed = globalThis.FloorStatus.isPostponement(description) &&
       !globalThis.FloorStatus.isBlanketSuspensionNotice(description);
@@ -1103,9 +1103,9 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
       const pid = rows[i].billId || inlineBillId(description) || findBillId(i, 6, 3);
       if (pid) {
         // Rows run newest-first, so any passage or failure this loop has already
-        // recorded happened AFTER this postponement — it is the deferred vote
+        // recorded happened AFTER this postponement; it is the deferred vote
         // finally being taken. Overwriting it unconditionally is what made four
-        // measures that had passed on the floor read "Recorded vote requested —
+        // measures that had passed on the floor read "Recorded vote requested;
         // postponed" for the rest of the week; on suspensions the same bug was
         // hidden by the KV ratchet's already-persisted terminal status.
         const existing = statuses[pid];
@@ -1119,7 +1119,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
     // Only process rows that are actual bill passage/failure motions
     // Tabling reads backwards from everything else here: agreeing to the motion
     // kills the measure. Handled before the passage branch so that "Agreed to"
-    // cannot be read as passage — it would have reported a buried resolution as
+    // cannot be read as passage; it would have reported a buried resolution as
     // having passed the House.
     if (globalThis.FloorStatus.isTablingMotion(description)) {
       const agreed = /(agreed to)\b/i.test(description) && !/not agreed to|failed/i.test(description);
@@ -1176,7 +1176,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
     // Find the bill ID for this passage motion. The bill-link row ("Considered
     // as unfinished business. H.R. ####") follows the passage in the reverse-
     // chronological feed, but intervening rows (motion to recommit, previous
-    // question, etc.) can push it several rows down — so search forward up to 6
+    // question, etc.) can push it several rows down; so search forward up to 6
     // rows first, then a smaller backward window. Stop at outcome boundaries.
     let billId = findBillId(i, 6, 3);
     // A row that carries its own link needs no help; one that does not, and that
@@ -1187,7 +1187,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
 
     if (billId && status) {
       const existing = statuses[billId];
-      // "passed" and "failed" are final — don't downgrade
+      // "passed" and "failed" are final; don't downgrade
       if (!existing || existing.status !== 'passed') {
         statuses[billId] = { status, statusText, sourceUrl, at: rows[i].at };
       }
@@ -1252,7 +1252,7 @@ async function fetchCongressBillSummary(billId, env) {
   const parsed = billIdToCongressType(billId);
   if (!parsed) return null;
   try {
-    // format=json is explicit — without it the API may return XML causing resp.json() to throw.
+    // format=json is explicit; without it the API may return XML causing resp.json() to throw.
     // limit=5 so we can try all available summaries if the first has empty text.
     const shown = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}/summaries?format=json&limit=5&sort=updateDate+desc`;
     const resp = await fetch(`${shown}&api_key=${_congressApiKey}`, {
@@ -1265,7 +1265,7 @@ async function fetchCongressBillSummary(billId, env) {
     const data = await resp.json();
     await saveBillRaw(env, billId, 'summaries', [{ request: `GET ${shown}`, json: data }]);
     const summaries = data.summaries || [];
-    // Try all returned summaries — pick the first one with non-empty text after stripping
+    // Try all returned summaries; pick the first one with non-empty text after stripping
     for (const s of summaries) {
       const raw = s.text || '';
       // Strip HTML tags then strip leading bill citation ("H.R. 1234—" or "H.R. 1234 (119th Congress)—")
@@ -1334,7 +1334,7 @@ async function fetchBillMeta(billId, env) {
   if (!parsed) return null;
   const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}`;
   const apiKey = `?api_key=${_congressApiKey}`;
-  // Network errors propagate as thrown exceptions — callers use safeFetchMeta to avoid caching null for transient failures
+  // Network errors propagate as thrown exceptions; callers use safeFetchMeta to avoid caching null for transient failures
   const [billResp, cosponsorsResp, committeesResp, textResp] = await Promise.all([
     fetch(`${base}${apiKey}`, { headers: { 'Accept': 'application/json' } }),
     fetch(`${base}/cosponsors${apiKey}&limit=250`, { headers: { 'Accept': 'application/json' } }),
@@ -1406,7 +1406,7 @@ async function fetchBillMeta(billId, env) {
       // makes six of the twenty committees that turn up here unidentifiable: both
       // chambers have a Judiciary, a Rules, an Agriculture, an Armed Services and a
       // Veterans' Affairs, and "Judiciary Committee" alone does not say which.
-      // systemCode carries it too — hsju00 vs ssju00 — so it is the reliable one.
+      // systemCode carries it too—hsju00 vs ssju00—so it is the reliable one.
       result.committees = (data.committees || [])
         .filter(c => c.name)
         .map(c => ({ name: c.name, chamber: c.chamber || null, systemCode: c.systemCode || null }))
@@ -1508,7 +1508,7 @@ async function fetchCongressBillStatus(billId) {
   }
 }
 
-// Terminal statuses — once reached, never downgrade.
+// Terminal statuses; once reached, never downgrade.
 // 'disposed' is the House setting a measure aside without adopting it: tabled, or referred to committee (a privileged resolution is how that mostly happens).
 const TERMINAL_STATUSES = new Set(['passed', 'failed', 'disposed']);
 // Response header a producer sets to say "serve this, but do not persist it".
@@ -1521,20 +1521,20 @@ const STATUS_RANK = { passed: 4, failed: 4, disposed: 4, postponed: 3, 'roll-cal
 // kvCache(env, key, ttlSeconds, fn, kvTtl?)
 //
 // Caching layers:
-//   1. In-memory (_mem Map) — zero I/O, per-isolate, TTL = ttlSeconds
-//   2. KV — shared across all PoPs, physical TTL = kvTtl (default KV_STORAGE_TTL = 30 days)
-//   3. Origin fetch — only when both caches miss or are stale
+//   1. In-memory (_mem Map); zero I/O, per-isolate, TTL = ttlSeconds
+//   2. KV; shared across all PoPs, physical TTL = kvTtl (default KV_STORAGE_TTL = 30 days)
+//   3. Origin fetch; only when both caches miss or are stale
 //
 // Write-on-change: KV entries are stored as { body, cachedAt } with a long physical TTL
 // so the previous value is always available for comparison. After an origin fetch we only
-// write to KV if the body actually changed — stable data (casualty list, leadership, member
+// write to KV if the body actually changed; stable data (casualty list, leadership, member
 // data, rules) may never write again after the first fetch.
 //
-// Pass kvFreshTtl=0 to skip KV entirely (in-memory only) — for very hot or real-time paths.
+// Pass kvFreshTtl=0 to skip KV entirely (in-memory only); for very hot or real-time paths.
 //
 // TWO separate TTL concepts:
-//   ttlSeconds   — in-memory freshness AND Cache-Control header. Fast path within one isolate.
-//   kvFreshTtl   — how long KV data is considered fresh before we re-fetch from origin.
+//   ttlSeconds  ; in-memory freshness AND Cache-Control header. Fast path within one isolate.
+//   kvFreshTtl  ; how long KV data is considered fresh before we re-fetch from origin.
 //                  Often longer than ttlSeconds so cold isolates don't re-fetch too aggressively.
 //                  Defaults to ttlSeconds when not specified.
 //   Physical KV storage is always KV_STORAGE_TTL (30 days) so old values persist for comparison.
@@ -1557,7 +1557,7 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
   const mem = _mGet(key);
   if (mem) return new Response(mem, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${maxAge}` } });
 
-  // 2. KV — skip if kvFreshTtl=0
+  // 2. KV; skip if kvFreshTtl=0
   let prevBody = null, prevStoredAt = 0;
   if (kvFreshTtl > 0 && env?.HLS_CACHE) {
     try {
@@ -1576,11 +1576,11 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
         prevStoredAt = age === Infinity ? 0 : now - age;
         const freshMs = freshFor(body, kvFreshMs);
         if (age < freshMs) {
-          // Still fresh per KV freshness window — serve, warm in-memory
+          // Still fresh per KV freshness window; serve, warm in-memory
           _mSet(key, body, Math.min(ttlMs, freshMs - age));
           return new Response(body, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${maxAge}` } });
         }
-        // Stale by KV window — fall through to origin; prevBody held for comparison
+        // Stale by KV window; fall through to origin; prevBody held for comparison
       }
     } catch {}
   }
@@ -1609,7 +1609,7 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
       const sameStamped = (x) => x.replace(KV_AT_STAMP, '{').replace(KV_RELATIVE_TIME, '"relativeTime":""');
       const sameData = prevBody !== null && sameStamped(body) === sameStamped(prevBody);
       if (!noStore && kvFreshTtl > 0 && env?.HLS_CACHE && body !== prevBody && (!sameData || now - prevStoredAt > KV_STAMP_REWRITE_MS)) {
-        // Write only if content changed — stable data may never write again after first fetch
+        // Write only if content changed; stable data may never write again after first fetch
         console.log(`[KV-WRITE] key=${key} prevNull=${prevBody===null} bodyLen=${body.length}`);
         await env.HLS_CACHE.put(key, JSON.stringify({ body, cachedAt: now }), { expirationTtl: KV_STORAGE_TTL });
       }
@@ -1666,7 +1666,7 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
   if (prevBody !== null) {
     // Mark staleness in the BODY, not only in a header: this same response is
     // also pushed over SSE by the Durable Object, and an SSE frame carries no
-    // headers — so a header-only flag would let stale posts arrive on the page
+    // headers; so a header-only flag would let stale posts arrive on the page
     // looking current. The header stays for plain REST callers.
     let body = prevBody;
     try {
@@ -1721,7 +1721,7 @@ async function setCachedBillEnrichment(env, billId, data) {
   _mSet(key, body, BILL_ENRICH_TTL * 1000);
   if (!env?.HLS_CACHE) return;
   try {
-    // Read before write — skip the KV write if data hasn't changed
+    // Read before write; skip the KV write if data hasn't changed
     const existing = await env.HLS_CACHE.get(key);
     if (existing !== body) {
       console.log(`[KV-WRITE] key=${key} prevNull=${existing===null}`);
@@ -1758,7 +1758,7 @@ function ratchetStatuses(cached, bills) {
     const prev = updated[bill.id];
     const prevRank = STATUS_RANK[prev?.status] ?? 0;
     const currRank = STATUS_RANK[bill.status] ?? 0;
-    // Only ratchet statuses from proceedings/bluesky — those sources are ephemeral and the
+    // Only ratchet statuses from proceedings/bluesky; those sources are ephemeral and the
     // status can vanish from the live feed once a bill falls off the schedule.
     // Congress.gov statuses are always re-fetchable from the API, so we never lock them in;
     // persisting a congress-sourced status would freeze incorrect data (e.g. false passage).
@@ -1817,12 +1817,12 @@ function formatCasualtyStatus(raw) {
 
 function parseCasualtyListHtml(html) {
   // Press gallery table format (from actual HTML inspection):
-  //   Regular casualty rows:   1 cell  — "LastName[, FirstName] (Party), ST[ (Status)]"
-  //   Special election rows:   3 cells — "Departed Member | Election Date | Successor"
+  //   Regular casualty rows:   1 cell ; "LastName[, FirstName] (Party), ST[ (Status)]"
+  //   Special election rows:   3 cells; "Departed Member | Election Date | Successor"
   //
   // The page has two logical sections:
   //   1. Members not returning (1 cell per row)
-  //   2. Departed members + successors (3 cells per row — successor must be IGNORED)
+  //   2. Departed members + successors (3 cells per row; successor must be IGNORED)
   //
   // Parsing row-by-row lets us skip the Successor column, which was previously
   // causing successors like Fine and Patronis to be mis-tagged as "Retiring".
@@ -1855,7 +1855,7 @@ function parseCasualtyListHtml(html) {
     while ((c = cellRe.exec(row[1])) !== null) cells.push(c[1]);
 
     if (cells.length === 1) {
-      // Regular casualty list row — single member cell
+      // Regular casualty list row; single member cell
       processCell(cells[0]);
     } else if (cells.length === 3) {
       // Two different 3-column layouts share this width:
@@ -1863,7 +1863,7 @@ function parseCasualtyListHtml(html) {
       //   • Casualty list rows:      [spacer, Member, spacer]
       // Process col 0 (departed member) AND col 1 (member). Col 1 is the
       // election DATE in the special-election table, which never matches the
-      // name regex, so it's harmless there. NEVER process col 2 — that's the
+      // name regex, so it's harmless there. NEVER process col 2; that's the
       // successor (e.g. Fine, Patronis), which must not be tagged as departing.
       processCell(cells[0]);
       processCell(cells[1]);
@@ -1884,7 +1884,7 @@ async function handleCasualtyList(env) {
     const mem = _mGet('casualty-list-v4');
     if (mem) return new Response(mem, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } });
 
-    // 2. KV — stored as { body, cachedAt } for compare-and-write support
+    // 2. KV; stored as { body, cachedAt } for compare-and-write support
     let prevBody = null;
     if (env?.HLS_CACHE) {
       try {
@@ -1902,12 +1902,12 @@ async function handleCasualtyList(env) {
             _mSet('casualty-list-v4', body, ttlMs - age);
             return new Response(body, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } });
           }
-          // Stale — fall through to origin fetch; prevBody held for comparison
+          // Stale; fall through to origin fetch; prevBody held for comparison
         }
       } catch {}
     }
 
-    // 3. Origin fetch — only write KV if content changed
+    // 3. Origin fetch; only write KV if content changed
     try {
       const resp = await fetch('https://pressgallery.house.gov/member-data/casualty-list', {
         headers: {
@@ -1923,7 +1923,7 @@ async function handleCasualtyList(env) {
         const body = JSON.stringify(members);
         _mSet('casualty-list-v4', body, ttlMs);
         if (env?.HLS_CACHE && body !== prevBody) {
-          // Only write if the list actually changed — changes maybe once a month
+          // Only write if the list actually changed; changes maybe once a month
           console.log(`[KV-WRITE] key=casualty-list-v4 prevNull=${prevBody===null}`);
           try { await env.HLS_CACHE.put('casualty-list-v4', JSON.stringify({ body, cachedAt: now }), { expirationTtl: KV_STORAGE_TTL }); } catch {}
         }
@@ -1931,7 +1931,7 @@ async function handleCasualtyList(env) {
       }
       return new Response(JSON.stringify(members), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } });
     } catch {
-      // Return empty object — UI degrades gracefully (no status badges shown)
+      // Return empty object; UI degrades gracefully (no status badges shown)
       return new Response(JSON.stringify({}), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
     }
   }
@@ -1953,9 +1953,9 @@ async function handleCasualtyList(env) {
 // Both the full fetch (XML parsing + Congress.gov enrichment) and the quick poll
 // (XML parsing + proceedings HTML parsing) are expensive enough to exceed the
 // free-tier 10ms CPU budget under concurrent load.
-//   full (no quick, no date): 60s — enrichment runs at most once/min
-//   quick=1: 30s — fresh enough for live vote-status badges
-//   date=*: no cache — historical one-offs
+//   full (no quick, no date): 60s; enrichment runs at most once/min
+//   quick=1: 30s; fresh enough for live vote-status badges
+//   date=*: no cache; historical one-offs
 // The House Docs feed's own entry for the week the Bills This Week panel shows, verbatim, for the panel's source link
 // (the popover asks for it only when opened: the feed is 38 MB and goes back to 2020, so it is not sent with the bills).
 // The entry is chosen as _fetchBills chooses it: the most recently updated one for the week of the date asked for, else for
@@ -2057,7 +2057,7 @@ async function handleBills(request, env) {
   const cacheKey = quick ? 'bills-weekly-quick-v14' : 'bills-weekly-v14';
   const ttl = quick ? 30 : 60;
   // in-memory TTL (30/60s) drives per-isolate freshness.
-  // kvFreshTtl=3600s — re-check KV once per hour; write-on-change skips writes when unchanged.
+  // kvFreshTtl=3600s; re-check KV once per hour; write-on-change skips writes when unchanged.
   return kvCache(env, cacheKey, ttl, () => _fetchBills(request, env), 3600);
 }
 
@@ -2075,13 +2075,13 @@ async function _fetchBills(request, env) {
   try {
     const url = new URL(request.url);
     const dateParam = url.searchParams.get('date'); // e.g. "05/12/2026"
-    // quick=1: skip slow Congress.gov enrichment — used for recurring status polls.
+    // quick=1: skip slow Congress.gov enrichment; used for recurring status polls.
     // The client preserves summary/sponsor/committees from the initial full fetch.
     const quick = url.searchParams.has('quick');
 
     // Fetch House.gov bills schedule + today's proceedings in parallel.
     // Proceedings (House Clerk) is the authoritative source for the full vote
-    // lifecycle — recorded vote requested/postponed → passed/failed — so the
+    // lifecycle—recorded vote requested/postponed → passed/failed—so the
     // partisan Bluesky/Dem Cloakroom feed is no longer used for bill status.
     // The proceedings come after the feed, since which week's days to read depends on which week's schedule is being served (see fetchProceedingsBillStatuses).
     const [billsXmlText, sapMapRaw] = await Promise.all([
@@ -2248,7 +2248,7 @@ async function _fetchBills(request, env) {
     // bare header (as in "Update 12" for the week of Aug 31 2026, where
     // ruleHeader is just "Items that may be considered pursuant to a rule"), the
     // first match in the body is instead one of the measures the rule provides
-    // for — that week it picked H. Res. 1490, the socialism resolution, over the
+    // for; that week it picked H. Res. 1490, the socialism resolution, over the
     // actual rule H. Res. 1499. The tell was H. Res. 1490 being listed as its own
     // governing rule.
     let governingHres = null;
@@ -2271,7 +2271,7 @@ async function _fetchBills(request, env) {
 
         if (!legisNumMatch || !floorTextMatch) continue;
 
-        // The schedule is inconsistent about the space before the number — most
+        // The schedule is inconsistent about the space before the number; most
         // rows read "H.R. 9436" but some arrive as "H.R.1869". Insert the space
         // so ids are uniform wherever they are displayed. Comparisons elsewhere
         // normalize anyway, so this is presentation only.
@@ -2283,7 +2283,7 @@ async function _fetchBills(request, env) {
         if (!legisNum || !floorText) continue;
 
         // Bill-text PDF: the schedule row links the exact document on the floor.
-        // Prefer the docs.house.gov floor doc (often a Rules Committee Print — the precise
+        // Prefer the docs.house.gov floor doc (often a Rules Committee Print; the precise
         // text being considered, incl. manager's amendments), then any .pdf in the row,
         // then fall back to GovInfo's latest official version. http→https for mixed content.
         const pdfHrefs = [...row.matchAll(/href="([^"]+\.pdf)"/gi)].map((mm) => mm[1].replace(/^http:/, 'https:'));
@@ -2301,11 +2301,11 @@ async function _fetchBills(request, env) {
         let actionSource = null;
         let actionSourceUrl = null;
 
-        // Proceedings (House Clerk) — the authoritative source for the full vote
+        // Proceedings (House Clerk); the authoritative source for the full vote
         // lifecycle: recorded vote requested/postponed (roll-call) → passed/failed.
         // A schedule row is not always a bare bill number. When the House takes up
         // what the Senate did to a measure, the Whip lists it as "Senate amendments
-        // to H.R. 5334" — and the Clerk's floor actions key the outcome to the
+        // to H.R. 5334"; and the Clerk's floor actions key the outcome to the
         // measure itself, so the exact-string lookup missed and the row sat on
         // "Scheduled for consideration" through a 262-159 vote agreeing to them.
         //
@@ -2365,7 +2365,7 @@ async function _fetchBills(request, env) {
     // numbered, listing them by the committee report they accompany:
     //   "H. Res. ___ (H. Rept. 119-693)"
     // On the floor they become real resolutions (H. Res. 1504 / 1505 that week)
-    // and the proceedings feed reports them under those numbers — so the status
+    // and the proceedings feed reports them under those numbers; so the status
     // is computed and then thrown away, and the row sits on "Scheduled for
     // consideration" forever even after the House agrees to it.
     //
@@ -2393,8 +2393,8 @@ async function _fetchBills(request, env) {
         // Match on a prefix of the measure's text, shrinking until exactly one
         // resolution matches. Length matters more than it looks: these titles
         // read "resolution recommending that the house of representatives find
-        // <NAME> in contempt of congress …", so the name — the only
-        // distinguishing part — does not appear until about character 63. Too
+        // <NAME> in contempt of congress …", so the name; the only
+        // distinguishing part; does not appear until about character 63. Too
         // short a prefix matches every contempt resolution equally and silently
         // collapses them onto whichever was seen first.
         let hit = null;
@@ -2455,14 +2455,14 @@ async function _fetchBills(request, env) {
     }
 
     // Second pass: enrich with Congress.gov floor actions + summaries + sponsor/cosponsors/committees.
-    // Skipped on quick=1 requests — caller already has this data from the initial full fetch.
+    // Skipped on quick=1 requests; caller already has this data from the initial full fetch.
     // Results are cached in KV for 30 minutes so Congress.gov is only hit on cold cache,
     // not on every page load.
     const allBills = [...ruleBills, ...suspensionBills, ...mayBeConsideredBills];
     // The week the list is FOR: the current week's entry, or the prior week's when the current one is not out yet.
     const statusFloorISO = (matchingEntries.length ? currentWeekStart : priorWeekStart).toISOString().slice(0, 10);
     if (!quick) await Promise.all(allBills.map(async (bill) => {
-      // Check KV cache first — avoids hitting Congress.gov on warm loads
+      // Check KV cache first; avoids hitting Congress.gov on warm loads
       const enrichCached = await getCachedBillEnrichment(env, bill.id);
       let congressStatus, summary, meta;
       // Both safe wrappers return undefined on transient errors (429, 5xx, network) so callers
@@ -2471,13 +2471,13 @@ async function _fetchBills(request, env) {
       const safeFetchMeta    = (id) => fetchBillMeta(id, env).catch(() => undefined);
       if (enrichCached) {
         congressStatus = enrichCached.congressStatus ?? null;
-        // Retry summary/meta when null — Congress.gov may have published since last fetch.
-        // Always re-verify a cached terminal status (passed/failed) from Congress.gov — the
+        // Retry summary/meta when null; Congress.gov may have published since last fetch.
+        // Always re-verify a cached terminal status (passed/failed) from Congress.gov; the
         // original detection may have been a false positive (e.g. motion text misread as passage).
         // Also retry when the cached entry predates committeeReport support.
         const needsSummary            = !enrichCached.summary;
         // Re-fetch meta when missing, or when the cached entry predates committeeReportUrl
-        // support (key absent entirely — null means "checked, no report").
+        // support (key absent entirely; null means "checked, no report").
         // Also when the cosponsors list may have been cut at the old limit of 100 (exactly 100 and not marked complete): only
         // the few bills that large are read again, not every cached bill.
         const needsMeta               = !enrichCached.meta || !('committeeReportUrl' in enrichCached.meta) || !('cboCostEstimateUrl' in enrichCached.meta) || !('textVersionUrl' in enrichCached.meta) || !('ruleUrl' in enrichCached.meta) || !('policyArea' in enrichCached.meta)
@@ -2515,7 +2515,7 @@ async function _fetchBills(request, env) {
           safeFetchSummary(bill.id),
           safeFetchMeta(bill.id),
         ]);
-        // undefined = transient error — don't cache as null so next request retries
+        // undefined = transient error; don't cache as null so next request retries
         summary = summaryResult ?? null;
         meta    = metaResult ?? null;
         // fetchCongressBillStatus reserves null for a transient failure: a bill
@@ -2574,7 +2574,7 @@ async function _fetchBills(request, env) {
 
     // Apply the KV ratchet: restore any terminal statuses (passed/failed) from cache
     // that the live fetch missed (e.g. yesterday's voice votes, Congress.gov lag).
-    // Skip congress-sourced entries — those are always re-verified from the live API,
+    // Skip congress-sourced entries; those are always re-verified from the live API,
     // so a stale/incorrect congress status in the ratchet must not override the fresh result.
     for (const bill of allBills) {
       const cached = cachedStatuses[bill.id];
@@ -2717,7 +2717,7 @@ async function handleVotingDays(env) {
     
     console.log('Parsed voting days:', events);
 
-    // Find the last date that had actual roll calls in KV — used by the client
+    // Find the last date that had actual roll calls in KV; used by the client
     // to detect fly-in days even when scheduled vote days were cancelled.
     let lastActualVoteDate = null;
     if (env?.HLS_CACHE) {
@@ -5558,12 +5558,12 @@ function rollLogKey() {
 async function handleRollLogGet(env) {
   if (!env?.HLS_CACHE) return new Response(JSON.stringify({ entries: [] }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   try {
-    // In-memory cache — avoid KV reads for burst traffic within same isolate
+    // In-memory cache; avoid KV reads for burst traffic within same isolate
     const MEM_KEY = 'roll-log-assembled';
     const cached = _mGet(MEM_KEY);
     if (cached) return new Response(cached, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-    // Read today + up to 6 prior days — covers a full work week so vote series
+    // Read today + up to 6 prior days; covers a full work week so vote series
     // absences remain visible over the weekend for Thursday/Friday votes.
     const allEntries = [];
     const seen = new Set();
@@ -5588,7 +5588,7 @@ async function handleRollLogGet(env) {
   }
 }
 
-// Bundles roll-log + whip-floor-updates + whip-notices-feed into one response —
+// Bundles roll-log + whip-floor-updates + whip-notices-feed into one response;
 // the client's cold-DO fallback (fires only when the DO's SSE cache was empty at
 // connect time) used to be 3 separate REST calls; this collapses it to 1.
 async function handleColdStartBundle(env) {
@@ -5616,7 +5616,7 @@ async function checkManifestLiveness(masterUrl) {
     const resp = await fetch(masterUrl, { signal: AbortSignal.timeout(4000) });
     if (!resp.ok) return null;
     const text = await resp.text();
-    // Master playlist — find first variant and check it
+    // Master playlist; find first variant and check it
     if (text.includes('#EXT-X-STREAM-INF')) {
       const variantLine = text.split('\n').find(l => l.trim() && !l.startsWith('#'));
       if (variantLine) {
@@ -5646,7 +5646,7 @@ function extractHlsFromBroadcastEvents(data) {
   const preferred = hlsFiles.find(f => f.url && f.url.includes('/east/')) || hlsFiles[0];
   if (!preferred?.url) return null;
 
-  // Strip the fragment (#s=... or #t=...) — hls.js handles live edge itself
+  // Strip the fragment (#s=... or #t=...); hls.js handles live edge itself
   const url = preferred.url.replace(/#.*$/, '');
   // isLiveBroadcast can be "True", "False", or null (null = stream just started, assume live)
   const liveFlagStr = String(event.isLiveBroadcast || '').toLowerCase();
@@ -5850,7 +5850,7 @@ async function fetchBroadcastEvents(dateId) {
 // absurd. Nothing here is worth persisting: it is fully recomputable from the blob.
 // Both regional mirrors, because they are written on offset schedules and either
 // one can be the fresher. Sampled during a live session: central led east by 5-7s
-// most of the time, but at 01:18:54 east was 63 SECONDS ahead — a full write cycle,
+// most of the time, but at 01:18:54 east was 63 SECONDS ahead; a full write cycle,
 // since the Clerk only rewrites this blob every 70-78s. Taking whichever is newer
 // is the one piece of that delay actually available to us.
 function extractCaptionsUrls(data) {
@@ -5905,7 +5905,7 @@ async function handleFloorSpeaker(request, env) {
 
     // Conditional GET, so this can be polled hard without re-downloading 800KB or
     // re-parsing 12,000 cues every few seconds. The Clerk rewrites the caption blob
-    // irregularly — gaps of 78s were measured during a live session — so almost
+    // irregularly—gaps of 78s were measured during a live session—so almost
     // every poll is a 304 and the previous parse is still the freshest thing that
     // exists. Recomputing only on a genuine change is also what keeps this inside
     // the Workers CPU budget at a 3s cache.
@@ -5990,7 +5990,7 @@ async function handleFloorSpeaker(request, env) {
 }
 
 async function handleHlsUrl(env) {
-  // In-memory cache only (no KV writes — this endpoint is called on every page load).
+  // In-memory cache only (no KV writes; this endpoint is called on every page load).
   const MEM_KEY = 'hls-url';
   const memHit = _mGet(MEM_KEY);
   if (memHit) return new Response(memHit, { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=20' } });
@@ -6029,7 +6029,7 @@ async function handleHlsUrl(env) {
       }
     }
 
-    // ── No data for today yet — check if the cached URL is actually live ────────
+    // ── No data for today yet; check if the cached URL is actually live ────────
     if (env?.HLS_CACHE) {
       const cachedUrl = await env.HLS_CACHE.get('last_url');
       if (cachedUrl) {
@@ -6038,7 +6038,7 @@ async function handleHlsUrl(env) {
       }
     }
 
-    // Nothing available — cache briefly so we don't hammer the broadcast API
+    // Nothing available; cache briefly so we don't hammer the broadcast API
     return reply(JSON.stringify({ url: null, isLive: false }), 15_000, 30);
 
   } catch (error) {
@@ -6335,10 +6335,10 @@ async function patchRollLogEntry(t, env) {
   } catch (e) { console.error('[roll-log] clerk tally patch failed:', e?.message || e); }
 }
 
-// Write a single roll-log entry to KV. Called exactly once per closed roll — see
+// Write a single roll-log entry to KV. Called exactly once per closed roll; see
 // DomeWatchStreamCoordinator.trackRollLogTransition, which buffers the latest snapshot
 // of the currently-active roll in memory on every 10s poll tick (no KV I/O at all) and
-// only calls this once, on the tick where that roll is no longer active — instead of
+// only calls this once, on the tick where that roll is no longer active; instead of
 // writing on every tally change throughout the vote, which is all that's needed since
 // nothing reads the in-progress tally back out of KV while the roll is still active
 // (getActiveRollNumber() client-side deliberately treats it as unresolved either way).
@@ -6430,7 +6430,7 @@ function splitQuestion(question) {
 }
 
 // DomeWatch leaves roll_call populated with the LAST roll indefinitely, so its
-// presence never means "a vote is happening" — only the floor status does.
+// presence never means "a vote is happening"; only the floor status does.
 // Mirrors getActiveRollNumber() in app.js.
 function isVotingNow(floor) {
   const v = (floor?.now?.value || '').toLowerCase();
@@ -6528,7 +6528,7 @@ async function answerLastVote(env, demo) {
   };
 }
 
-// The vote-series clock exists only in the Whip's prose — DomeWatch reports the
+// The vote-series clock exists only in the Whip's prose; DomeWatch reports the
 // running vote, and the House calendar only knows whole days. These are the
 // shapes the Whip actually publishes:
 //   "Next votes are expected at approximately 6:30 p.m. on Monday, September 14, 2026."
@@ -6559,7 +6559,7 @@ function whipVoteTiming(items) {
     // Carries its own date, so it stays trustworthy however old the notice is.
     let m = body.match(new RegExp(
       String.raw`next votes?\s+(?:are|is)\s+expected\s+at\s+approximately\s+(${TIME})` +
-      // Capture the weekday too — "on Monday, September 14" reads better aloud
+      // Capture the weekday too; "on Monday, September 14" reads better aloud
       // than "on September 14", and the Whip always writes it.
       String.raw`(?:\s*on\s+((?:[A-Za-z]+day,?\s+)?[A-Za-z]+\s+\d{1,2}),?\s*(\d{4})?)?`, 'i'));
     if (m) return { time: tidy(m[1]), dateText: m[2] || null, sameDay: !m[2], title: it.title || null };
@@ -6598,7 +6598,7 @@ async function answerNextVotes(env, demo) {
   const { votingDays = [] } = await vdResp.json();
 
   // A date can carry several entries (a fly-in and a vote day share a date), and
-  // a scheduled vote day can later be cancelled — so decide per date, and let a
+  // a scheduled vote day can later be cancelled; so decide per date, and let a
   // cancellation on that date veto it.
   const byDate = new Map();
   for (const d of votingDays) {
@@ -6620,7 +6620,7 @@ async function answerNextVotes(env, demo) {
 
   // A vote day the House has already adjourned out of is finished business.
   // Saying "votes are scheduled today" at 8pm, after everyone has flown home,
-  // is the wrong answer to "when are the next votes" — roll forward instead.
+  // is the wrong answer to "when are the next votes"; roll forward instead.
   const doneForToday = upcoming[0] === today &&
     /adjourn/i.test(String(floor?.now?.text || '') + String(floor?.now?.value || ''));
   const next = doneForToday
@@ -6649,7 +6649,7 @@ async function answerTimer(env, demo) {
   }
 
   const t = floor.votes?.counts?.totals || {};
-  // DomeWatch writes "" for fields it has no value for, and Number("") is 0 —
+  // DomeWatch writes "" for fields it has no value for, and Number("") is 0;
   // so an empty not_voting would otherwise read as "every Member has voted"
   // when the truth is that we don't know. Blank must be null, not zero.
   const num = v => {
@@ -6675,7 +6675,7 @@ async function answerTimer(env, demo) {
 
   // seconds_remaining is reported against timer.timestamp, so the clock expires
   // at timestamp + seconds_remaining. Votes are routinely held open past zero,
-  // and DomeWatch floors seconds_remaining at 0 rather than going negative —
+  // and DomeWatch floors seconds_remaining at 0 rather than going negative;
   // so overtime has to be derived, not read. Only meaningful while the vote is
   // open; against a finished vote the timestamp is stale and would report days.
   const secs = num(floor.timer?.seconds_remaining) ?? 0;
@@ -6744,7 +6744,7 @@ function billIdToCongressGovUrl(billId) {
 // endpoints have to do the same or a Shortcut will contradict the site.
 //
 // Comparison is normalized: the roll-call question spells ids compactly
-// ("H.Res. 1499") while the schedule spells them "H. Res. 1499" — the exact
+// ("H.Res. 1499") while the schedule spells them "H. Res. 1499"; the exact
 // mismatch that made every resolution miss on the site.
 async function applyRollLogToBillList(env, items) {
   let entries = [];
@@ -6795,7 +6795,7 @@ async function answerVotes(env) {
     ['may be considered', d.mayBeConsideredBills || []],
   ];
   // The schedule often gives a long formal title with the real short title in
-  // brackets — "To amend the Consolidated Appropriations Act, 2023 … [Northeast
+  // brackets; "To amend the Consolidated Appropriations Act, 2023 … [Northeast
   // Lobsterman Protection Act of 2026]". The bracketed name is the one worth
   // showing in a list.
   const shortTitle = (raw) => {
@@ -6863,7 +6863,7 @@ async function handleAsk(request, env) {
   const format = url.searchParams.get('format') || '';
   const asJson = format === 'json';
   // Shortcuts' "Choose from List" renders every dictionary row as the literal
-  // word "Dictionary" — it can only label rows it is given as plain strings.
+  // word "Dictionary"; it can only label rows it is given as plain strings.
   // format=map therefore returns a FLAT object of "label" -> "url", which pairs
   // with Get Dictionary Value's "All Keys": choose from the keys (real labels),
   // then look the chosen key back up to get the URL.
@@ -6940,7 +6940,7 @@ async function handleDomeWatchFloor(env) {
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       const data = await response.json();
       // Roll-log writes happen via the DO's own poll (DomeWatchStreamCoordinator.
-      // trackRollLogTransition) — that's the single, consistently-running 10s poll with
+      // trackRollLogTransition); that's the single, consistently-running 10s poll with
       // the in-memory state needed to write once per closed roll instead of on every
       // tally change. This REST path is just an occasional per-client fallback for fresh
       // display data when SSE goes stale, so it doesn't duplicate that write.
@@ -7056,7 +7056,7 @@ async function handleDomeWatchStreamFallback(request, priorError = null) {
       relay.upstreamReader = null;
       relay.upstreamConnected = false;
       syncRelay();
-      // Reconnect silently — do not broadcast errors to clients
+      // Reconnect silently; do not broadcast errors to clients
       setTimeout(() => {
         relay.upstreamReader = null;
         ensureUpstream();
@@ -7353,7 +7353,7 @@ async function handleRules(request, env) {
 
       // Fetch individual bill detail + actions in parallel to get sponsor and passage vote.
       // The list endpoint (/hres) does not include sponsors, and latestAction is the
-      // post-vote procedural motion — the actual vote count is in the actions list.
+      // post-vote procedural motion; the actual vote count is in the actions list.
       const details = await Promise.all(
         candidates.map(async bill => {
           try {
@@ -7458,7 +7458,7 @@ async function fetchSapMap(env) {
     const html = await resp.text();
     const map = {};
     // Each SAP is an anchor whose text starts with the bill ID, e.g.:
-    //   <a href="…/H.R.-8646-SAP_Updated.pdf">H.R. 8646 — Agriculture … (June 4, 2026)</a>
+    //   <a href="…/H.R.-8646-SAP_Updated.pdf">H.R. 8646; Agriculture … (June 4, 2026)</a>
     const linkRe = /href="(https?:\/\/www\.whitehouse\.gov\/wp-content\/uploads\/[^"]+\.pdf)"[^>]*>([^<]{3,220})/gi;
     let m;
     while ((m = linkRe.exec(html)) !== null) {
@@ -7528,7 +7528,7 @@ async function handleWhipNotices(env) {
 // ── Whip feed helpers (Firestore, DomeWatch project pacific-castle-135023) ───
 // All four feed types (floor / daily / nightly / weekly) live in the same
 // public Firestore project that powers domewatch.us/whip/*.
-// No auth required — Firestore security rules allow public reads.
+// No auth required; Firestore security rules allow public reads.
 // Returns newest-first array of { id, title, body, publishedAt, noticeType }.
 
 const FIRESTORE_PROJECT = 'pacific-castle-135023';
@@ -7656,11 +7656,11 @@ async function handleWhipFloorUpdates(env, asofRaw) {
       }
     });
   }
-  // In-memory 60s (fast path); KV freshness 5 min — floor updates can arrive during
+  // In-memory 60s (fast path); KV freshness 5 min; floor updates can arrive during
   // active session but rarely faster than once a minute.
   return kvCache(env, 'whip-floor-updates-v1', 60, async () => {
     try {
-      // Force noticeType: 'floor' — Firestore docs have type: 'floor_update' which
+      // Force noticeType: 'floor'; Firestore docs have type: 'floor_update' which
       // we don't want to surface; floor is always floor from our perspective.
       const raw = await queryWhipFeed({ limit: 10 });
       const items = raw.map(it => ({ ...it, noticeType: 'floor' }));
@@ -7675,7 +7675,7 @@ async function handleWhipFloorUpdates(env, asofRaw) {
   }, 30 * 60); // kvFreshTtl=30 min — cold isolates re-use KV for up to 30 min before re-querying Firestore
 }
 
-// Daily / nightly / weekly notices — from the same DomeWatch data API as vote
+// Daily / nightly / weekly notices; from the same DomeWatch data API as vote
 // recs, but returning notice-level content (sourceText HTML, kind, postedAt).
 // Field map from DomeWatch API → our schema:
 //   kind        → noticeType  ("daily" | "nightly" | "weekly")
@@ -7736,7 +7736,7 @@ async function whipNoticesFetch(cursor) {
 // ── Raw whip-notices passthrough (inspection endpoint) ───────────────────────
 // Returns the complete unfiltered DomeWatch response so we can see every field
 // on every notice item (including those with null recommendations).
-// Short TTL (5 min) — this is for development inspection, not production use.
+// Short TTL (5 min); this is for development inspection, not production use.
 async function handleWhipNoticesRaw(env) {
   try {
     const resp = await fetch('https://data.domewatch.us/v1/whip-notices?limit=8', {
@@ -7926,7 +7926,7 @@ async function handleAdminPanelNotices(request, env) {
 
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
-// "secret not set" from "secret set but rejected (403)" from "API down" —
+// "secret not set" from "secret set but rejected (403)" from "API down";
 // the three states that all surface identically as empty bill modals.
 // ── Source status ───────────────────────────────────────────────────────────
 //
@@ -8281,7 +8281,7 @@ async function handleRequest(request, env) {
     const SEED_MONTHS = { Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11 };
     const xmlTagVal = (xml, name) => { const m = xml.match(new RegExp(`<${name}[^>]*>([^<]*)<\\/${name}>`)); return m ? m[1].trim() : null; };
     const batch = rollsToFetch.slice(0, 30);
-    // Fetch all in parallel — surface errors instead of swallowing them
+    // Fetch all in parallel; surface errors instead of swallowing them
     const fetched = await Promise.allSettled(batch.map(async n => {
       try {
         const xml = await fetchRSSFeed(`https://clerk.house.gov/evs/${seedYear}/roll${n}.xml`);
@@ -8364,7 +8364,7 @@ async function handleRequest(request, env) {
     const coordinator = await getStreamCoordinator(env);
     return await coordinator.fetch(new Request(`${url.origin}${path}?status=1`, { method: 'POST' }));
   } else if (path.startsWith('/api/congress-index/roll/') && request.method === 'GET') {
-    // Handle individual roll call requests — validate to digits only to prevent path traversal
+    // Handle individual roll call requests; validate to digits only to prevent path traversal
     const rollNumber = path.split('/').pop();
     if (!/^\d{1,6}$/.test(rollNumber)) {
       return new Response('Bad request', { status: 400, headers: CORS_HEADERS });
@@ -8551,7 +8551,7 @@ export class DomeWatchStreamCoordinator {
   }
 
   // Returns true if current ET time is within assumed House business hours (M–F 8:55am–8pm).
-  // Used as a fallback when floor status is unknown — outside these hours we default to slow mode.
+  // Used as a fallback when floor status is unknown; outside these hours we default to slow mode.
   _inBusinessHours() {
     const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
     const day = now.getDay(); // 0=Sun, 6=Sat
@@ -8575,7 +8575,7 @@ export class DomeWatchStreamCoordinator {
 
   startProceedingsBroadcast() {
     if (this.proceedingsTimeout !== null) return;
-    // Fetch proceedings directly from House.gov RSS — bypasses the Worker entirely,
+    // Fetch proceedings directly from House.gov RSS; bypasses the Worker entirely,
     // saving ~17k Worker requests/day (one self-call per 5s × 86400s/day).
     const FAST_MS = 5_000;
     const SLOW_MS = 3 * 60_000;
@@ -8584,7 +8584,7 @@ export class DomeWatchStreamCoordinator {
       if (this.clients.size === 0) return; // heartbeat will clear; don't reschedule
       initRuntimeGlobals(this.env);
       try {
-        // Direct in-process call — same code path as /api/proceedings, no self-fetch.
+        // Direct in-process call; same code path as /api/proceedings, no self-fetch.
         const resp = await handleProceedings(new Request('https://internal/api/proceedings'), this.env);
         if (resp.ok) {
           const result = await resp.json();
@@ -8624,14 +8624,14 @@ export class DomeWatchStreamCoordinator {
       if (this.clients.size === 0) return; // heartbeat will clear; don't reschedule
       initRuntimeGlobals(this.env);
       try {
-        // Direct in-process call — same code path as /api/domewatch-floor, no self-fetch.
+        // Direct in-process call; same code path as /api/domewatch-floor, no self-fetch.
         const resp = await handleDomeWatchFloor(this.env);
         if (resp.ok) {
           const json = await resp.text();
           // Update cached floor status for adaptive polling decisions
           let parsed = null;
           try { parsed = JSON.parse(json); this._floorStatusValue = parsed?.now?.value ?? null; } catch {}
-          // Track roll-log transitions directly from the DO's own poll state — see
+          // Track roll-log transitions directly from the DO's own poll state; see
           // trackRollLogTransition below for why this replaces a write on every tick.
           if (parsed) this.trackRollLogTransition(parsed).catch(() => {});
           if (this.dataCache.get('floor') !== json) {
@@ -8657,7 +8657,7 @@ export class DomeWatchStreamCoordinator {
   }
 
   // Buffers the latest snapshot of the currently-active roll in memory on every 10s
-  // poll tick (no KV I/O — just an instance variable) and writes it to KV exactly once,
+  // poll tick (no KV I/O; just an instance variable) and writes it to KV exactly once,
   // on the tick where that roll is no longer active (status changed away from
   // vote/voting, or a different roll number appeared). Replaces writing on every tally
   // change throughout a vote, which produced dozens of KV writes per roll for data that
@@ -8677,7 +8677,7 @@ export class DomeWatchStreamCoordinator {
 
     if (isActive) {
       if (prev && prev.roll !== roll) {
-        // A different roll became active — the one we were tracking just closed.
+        // A different roll became active; the one we were tracking just closed.
         await settle(prev.entry);
       }
       this._lastActiveRollSnapshot = { roll, entry: buildRollLogEntry(data), key: null, quiet: 0 };
@@ -8700,7 +8700,7 @@ export class DomeWatchStreamCoordinator {
   // Polls low-frequency data sources once per interval for ALL connected clients,
   // then broadcasts via SSE. Eliminates per-user Worker requests for these endpoints.
   startDataBroadcasts() {
-    // Simple single-URL sources — direct in-process handler calls, no self-fetch.
+    // Simple single-URL sources; direct in-process handler calls, no self-fetch.
     const sources = [
       { name: 'tweets',        handler: () => handleTweets(this.env),      ms: 10 * 60 * 1000 },
       { name: 'airportdelays', handler: () => handleAirportDelays(),       ms: 30 * 60 * 1000 },
@@ -8724,7 +8724,7 @@ export class DomeWatchStreamCoordinator {
       this.dataIntervals.set(name, setInterval(poll, ms));
     }
 
-    // Bills — combines three endpoints into one SSE event so the browser gets
+    // Bills; combines three endpoints into one SSE event so the browser gets
     // bills + rules + whip recs in a single push.
     if (!this.dataIntervals.has('bills')) {
       // Built from the SOURCE every time, never through handleBills: that serves a stored copy for up to an hour (kvFreshTtl 3600), so the page was up to an hour behind the floor
@@ -8787,7 +8787,7 @@ export class DomeWatchStreamCoordinator {
       }
     }
 
-    // Whip notices — combines floor updates (Firestore) and daily/nightly/weekly notices
+    // Whip notices; combines floor updates (Firestore) and daily/nightly/weekly notices
     // (Democratic Whip). Single DO poll for all connected clients replaces per-client REST calls.
     if (!this.dataIntervals.has('whip-feed')) {
       const pollWhip = async () => {
@@ -8811,7 +8811,7 @@ export class DomeWatchStreamCoordinator {
       this.dataIntervals.set('whip-feed', setInterval(pollWhip, 2 * 60 * 1000));
     }
 
-    // Roll log — push to all clients so new vote entries are reflected without a page reload.
+    // Roll log; push to all clients so new vote entries are reflected without a page reload.
     // Poll every 30s (same cadence as the floor cache); change detection skips no-op broadcasts.
     if (!this.dataIntervals.has('roll-log')) {
       const pollRollLog = async () => {
@@ -8831,7 +8831,7 @@ export class DomeWatchStreamCoordinator {
       this.dataIntervals.set('roll-log', setInterval(pollRollLog, 30 * 1000));
     }
 
-    // Casualty list — members not returning next term. Changes at most a few times per Congress.
+    // Casualty list; members not returning next term. Changes at most a few times per Congress.
     // Long interval (6h); change detection ensures no unnecessary broadcasts.
     if (!this.dataIntervals.has('casualty-list')) {
       const pollCasualty = async () => {
@@ -8907,7 +8907,7 @@ export class DomeWatchStreamCoordinator {
       if (request.method === 'DELETE') { await this.state.storage.delete(key); return new Response(null, { status: 204 }); }
     }
 
-    // Ping endpoint — browser POSTs here every 45s to prove it's still alive.
+    // Ping endpoint; browser POSTs here every 45s to prove it's still alive.
     if (request.method === 'POST' && url.searchParams.has('ping')) {
       const id = url.searchParams.get('ping');
       const entry = this.clients.get(id);
@@ -8935,7 +8935,7 @@ export class DomeWatchStreamCoordinator {
         this.clients.set(clientId, { controller, lastPingAt: Date.now() });
         this.syncHealth();
         // Tell the client whether roll-log/whip-feed were actually cached (a DO that's
-        // been warm since an earlier client connected) or not (freshly instantiated —
+        // been warm since an earlier client connected) or not (freshly instantiated;
         // startDataBroadcasts()'s first poll hasn't resolved yet). The client uses this
         // to decide whether it needs its own REST fallback fetch, instead of firing one
         // unconditionally on every connect regardless of whether SSE will cover it.
@@ -9031,11 +9031,11 @@ export class DomeWatchStreamCoordinator {
 
       while (true) {
         if (this.clients.size === 0) {
-          // No one's watching — release the upstream connection so the DO can go
+          // No one's watching; release the upstream connection so the DO can go
           // idle instead of holding it open forever. The next client to connect
           // calls ensureUpstream() again to reopen it. Worst case this check is
           // delayed up to STALE_MS (5 min) if the last client leaves mid-read
-          // during a quiet (no-vote) period — bounded, not indefinite.
+          // during a quiet (no-vote) period; bounded, not indefinite.
           try { reader.cancel(); } catch {}
           this.upstreamReader = null;
           this.upstreamConnected = false;
@@ -9056,7 +9056,7 @@ export class DomeWatchStreamCoordinator {
       this.upstreamConnected = false;
       this.upstreamReader = null;
       this.syncHealth();
-      // Do NOT broadcast upstream errors to clients — reconnect silently so
+      // Do NOT broadcast upstream errors to clients; reconnect silently so
       // clients never see a disruption during normal between-vote quiet periods.
       await this.scheduleReconnect();
     }
