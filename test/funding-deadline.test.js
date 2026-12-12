@@ -180,12 +180,6 @@ ok('pickPending: a resolution signed but not yet in the law list is found, so th
   // and the text of such a resolution is read like any other: its section 106 ends in the new date
   assert.strictEqual(FD.parse('Sec. 106. Unless otherwise provided, funds shall be available until whichever of the following first occurs: (1) The enactment. (2) The enactment of the Act. (3) March 19, 2027. Sec. 107. X.'), '2027-03-19');
 });
-ok('billUrl: the Congress.gov page of the enacted resolution, from the law list\'s own type and number', () => {
-  assert.strictEqual(FD.billUrl('HR', '6500', 119), 'https://www.congress.gov/bill/119th-congress/house-bill/6500');
-  assert.strictEqual(FD.billUrl('HJRES', '12', 119), 'https://www.congress.gov/bill/119th-congress/house-joint-resolution/12');
-  assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
-  assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
-});
 ok('parse: a resolution that amends section 106(3) instead of restating it (H.R. 1520, Further Continuing Appropriations Act, 2027, text as printed by Congress.gov)', () => {
   const real = 'DIVISION A--FURTHER CONTINUING APPROPRIATIONS ACT, 2027 Sec. 101. Division A of the Continuing Appropriations and Extensions Act, 2027 (Public Law 119-103) is amended-- (1) by striking the date specified in section 106(3) and inserting ``March 19, 2027\'\'; (2) in section 130, by inserting ```22-D-5';
   assert.strictEqual(FD.parse(real), '2027-03-19');
@@ -199,5 +193,11 @@ ok('pickPending: a resolution presented to the President counts (Congress.gov pr
 ok('expires: a housekeeping heading such as STATEMENT OF APPROPRIATIONS is not a program', () => {
   const text = 'SEC. 101. STATEMENT OF APPROPRIATIONS. Amounts through March 19, 2027. SEC. 104. PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION. Amended by striking ``December 31, 2026\'\' and inserting ``March 19, 2027\'\'. ';
   assert.deepStrictEqual(FD.expires(text, '2027-03-19'), ['PORT OF ENTRY DONATION AUTHORITY AUTHORIZATION']);
+});
+ok('billUrl: the Congress.gov page of the resolution, from the law list\'s own type and number', () => {
+  assert.strictEqual(FD.billUrl('HR', '1520', 119), 'https://www.congress.gov/bill/119th-congress/house-bill/1520');
+  assert.strictEqual(FD.billUrl('HJRES', '12', 119), 'https://www.congress.gov/bill/119th-congress/house-joint-resolution/12');
+  assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
+  assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
 });
 console.log(`\n${n} passed`);
