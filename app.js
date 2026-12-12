@@ -3077,7 +3077,7 @@ function voteTlLabelAndDesc(billId, whipText, action) {
             }
         }
         if (motion && desc && !desc.toLowerCase().includes(motion.toLowerCase())) {
-            desc = `${motion} — ${desc}`;
+            desc = `${motion} • ${desc}`;
         } else if (motion && !desc) {
             desc = motion;
         }
@@ -3331,7 +3331,7 @@ function whipRecTagHtml(billId) {
     const conf = (rec.confidence || '').toLowerCase();
     const confShort = conf === 'high' ? 'high' : conf === 'medium' ? 'med' : conf === 'low' ? 'low' : '';
     const title = `House Democratic Whip recommends voting ${rec.recommendation}` +
-        (conf ? ` (${conf} confidence)` : '') + ' — source: DomeWatch';
+        (conf ? ` (${conf} confidence)` : '') + '; source: DomeWatch';
     return `<span class="whip-tag" title="${title}">` +
         `<span class="whip-tag-label" aria-label="Democratic Whip"><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span></span>` +
         `<span class="whip-tag-rec whip-${dir}">${rec.recommendation}</span>` +
@@ -4252,8 +4252,8 @@ function updateAlertsButtonUI() {
     btn.classList.toggle('active', on);
     btn.classList.toggle('denied', denied);
     btn.dataset.tooltip = denied
-        ? 'Blocked by your browser — allow notifications in site settings to enable'
-        : 'Notifies you while this tab stays open (background is fine) — closing the tab or browser stops alerts';
+        ? 'Blocked by your browser: allow notifications in site settings to enable'
+        : 'Notifies you while this tab stays open (background is fine); closing the tab or browser stops alerts';
 }
 
 // Per-tracked-bill status snapshot, diffed on every updateBillsDisplay() call to
@@ -6193,10 +6193,10 @@ The chair recognizes Members, maintains order and rules on points of order. Memb
 The Republican Whip's notices are not publicly available in a machine-readable format and are therefore not included.
 
 Notice types:
-<strong>FLOOR</strong> — real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
-<strong>DAILY</strong> — published each morning with the day's expected schedule and vote positions.
-<strong>NIGHTLY</strong> — published in the evening with next-day guidance.
-<strong>WEEKLY</strong> — the week-ahead schedule distributed to Democratic Members.`,
+<strong>FLOOR</strong> • real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
+<strong>DAILY</strong> • published each morning with the day's expected schedule and vote positions.
+<strong>NIGHTLY</strong> • published in the evening with next-day guidance.
+<strong>WEEKLY</strong> • the week-ahead schedule distributed to Democratic Members.`,
         source: 'Source: <a href="https://domewatch.us" target="_blank" rel="noopener">DomeWatch</a>'
     }
 };
@@ -9954,14 +9954,14 @@ window.setDate = function(dateStr) {
     billsFullyEnriched = false; // force full re-enrichment for the new date
     updateProceedingsFeed();
     fetchBillsThisWeek();
-    return `Proceedings date set to ${normalized} — refreshing...`;
+    return `Proceedings date set to ${normalized}; refreshing...`;
 };
 window.clearDate = function() {
     proceedingsDateOverride = null;
     billsFullyEnriched = false; // force full re-enrichment on return to live
     updateProceedingsFeed();
     fetchBillsThisWeek();
-    return 'Date override cleared — back to live feed';
+    return 'Date override cleared; back to live feed';
 };
 
 // Global mode switch function for console access
@@ -10069,7 +10069,7 @@ window.lockMode = function(mode) {
     } else if (mode) {
         window.setMode(mode);
     }
-    console.info(`%c[mode] AUTO-SWITCH LOCKED${mode ? ' → ' + mode : ''} — call unlockMode() to restore`, 'color:#f59e0b;font-weight:bold');
+    console.info(`%c[mode] AUTO-SWITCH LOCKED${mode ? ' → ' + mode : ''}; call unlockMode() to restore`, 'color:#f59e0b;font-weight:bold');
 };
 window.unlockMode = function() {
     window._modeLocked = false;

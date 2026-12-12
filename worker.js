@@ -1110,7 +1110,7 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
         // hidden by the KV ratchet's already-persisted terminal status.
         const existing = statuses[pid];
         if (!existing || !TERMINAL_STATUSES.has(existing.status)) {
-          statuses[pid] = { status: 'roll-call', statusText: 'Recorded vote requested — postponed', sourceUrl, at: rows[i].at };
+          statuses[pid] = { status: 'roll-call', statusText: 'Recorded vote requested; postponed', sourceUrl, at: rows[i].at };
         }
       }
       continue;
@@ -6498,7 +6498,7 @@ async function answerCurrentVote(env, demo) {
   const { measure, motion } = splitQuestion(rc.question);
   const title = rc.bill?.title ? `, ${rc.bill.title}` : '';
   const what = measure ? `${measure}${title}` : 'a measure';
-  const on = motion ? ` — ${motion.toLowerCase()}` : '';
+  const on = motion ? `; ${motion.toLowerCase()}` : '';
   const t = floor.votes?.counts?.totals || {};
   const tally = (t.yeas || t.nays) ? ` The tally is ${t.yeas || 0} yea to ${t.nays || 0} nay.` : '';
   const secs = Number(floor.timer?.seconds_remaining || 0);
@@ -6520,7 +6520,7 @@ async function answerLastVote(env, demo) {
     ? ` It ${yeas > nays ? 'passed' : 'failed'}, ${yeas} to ${nays}.` : '';
   const { measure, motion } = splitQuestion(rc.question);
   const title = rc.bill?.title ? `, ${rc.bill.title}` : '';
-  const on = motion ? ` — ${motion.toLowerCase()}` : '';
+  const on = motion ? `; ${motion.toLowerCase()}` : '';
   const live = isVotingNow(floor) ? ' That vote is still open.' : '';
   return {
     answer: `The most recent roll call was number ${rc.number}, on ${measure || 'a measure'}${title}${on}.${outcome}${live}`.replace(/\s+/g, ' ').trim(),
@@ -6777,7 +6777,7 @@ async function applyRollLogToBillList(env, items) {
     it.status = hit.passed ? 'passed' : 'failed';
     it.action = `${hit.passed ? 'Passed' : 'Failed'} (Roll Call ${hit.roll}): ${hit.yeas}-${hit.nays}`;
     // _head carries "id · short title" so the corrected row keeps its title.
-    it.name = `${it._head || it.id} — ${it.action}`;
+    it.name = `${it._head || it.id}: ${it.action}`;
   }
   return items;
 }
@@ -6828,7 +6828,7 @@ async function answerVotes(env) {
         action: b.latestAction || '',
         // What Shortcuts shows in the list, and what it opens.
         _head: `${b.id}${title ? ` · ${title}` : ''}`,
-        name: `${b.id}${title ? ` · ${title}` : ''} — ${action}`,
+        name: `${b.id}${title ? ` · ${title}` : ''}: ${action}`,
         url,
         _rank: rank(status),
       });
@@ -6842,7 +6842,7 @@ async function answerVotes(env) {
   // Stable sort, so schedule order survives inside each band.
   items.sort((a, b) => a._rank - b._rank);
   for (const it of items) { delete it._rank; delete it._head; }
-  const lines = items.map(i => `${i.id} — ${i.action || 'Scheduled'}${i.url ? `\n   ${i.url}` : ''}`);
+  const lines = items.map(i => `${i.id}: ${i.action || 'Scheduled'}${i.url ? `\n   ${i.url}` : ''}`);
   return {
     answer: `${items.length} measures on the floor this week:\n` + lines.join('\n'),
     count: items.length,
@@ -7711,7 +7711,7 @@ async function whipNoticesFetch(cursor) {
           const label = KIND_LABEL[n.kind] || (n.kind.charAt(0).toUpperCase() + n.kind.slice(1) + ' Whip Notice');
           return {
             id:           n.id || '',
-            title:        dateStr ? `${label} — ${dateStr}` : label,
+            title:        dateStr ? `${label} • ${dateStr}` : label,
             body:         n.sourceText || '',
             publishedAt:  n.postedAt || null,
             publishDate:  n.publishDate || null,   // YYYY-MM-DD, reliable; postedAt TZ is unreliable
@@ -8043,7 +8043,7 @@ async function checkCongressApiHealth() {
 async function probeCongressApi() {
   const currentCongress = CURRENT_CONGRESS;
   if (!_congressApiKey) {
-    return { keyPresent: false, ok: false, status: null, currentCongress, note: 'CONGRESS_API_KEY secret is not set on this worker — bill enrichment disabled' };
+    return { keyPresent: false, ok: false, status: null, currentCongress, note: 'CONGRESS_API_KEY secret is not set on this worker; bill enrichment disabled' };
   }
   try {
     const resp = await fetch(`https://api.congress.gov/v3/bill/${currentCongress}/hr/1?api_key=${_congressApiKey}&format=json`, {
@@ -8051,8 +8051,8 @@ async function probeCongressApi() {
       signal: AbortSignal.timeout(5000),
     });
     const note = resp.ok ? 'Congress.gov reachable and key valid'
-      : resp.status === 403 ? 'Key present but rejected by Congress.gov (403 — invalid/expired key)'
-      : resp.status === 404 ? `Key valid but Congress ${currentCongress} not found — likely a wrong CURRENT_CONGRESS value`
+      : resp.status === 403 ? 'Key present but rejected by Congress.gov (403: invalid or expired key)'
+      : resp.status === 404 ? `Key valid but Congress ${currentCongress} not found; likely a wrong CURRENT_CONGRESS value`
       : `Congress.gov returned HTTP ${resp.status}`;
     return { keyPresent: true, ok: resp.ok, status: resp.status, currentCongress, note };
   } catch (e) {
@@ -8063,7 +8063,7 @@ async function probeCongressApi() {
 async function handleRequest(request, env) {
   initRuntimeGlobals(env);
   if (!_congressApiKey) {
-    console.warn('[house-floor] CONGRESS_API_KEY is empty — bill modal enrichment (summaries, sponsors, cosponsors, committees) is disabled. Set it with `wrangler secret put CONGRESS_API_KEY`.');
+    console.warn('[house-floor] CONGRESS_API_KEY is empty; bill modal enrichment (summaries, sponsors, cosponsors, committees) is disabled. Set it with `wrangler secret put CONGRESS_API_KEY`.');
   }
 
   const url = new URL(request.url);
