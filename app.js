@@ -2181,6 +2181,51 @@ const WHIP_NOTICE_TYPE_LABEL = {
     weekly:         'WEEKLY PREVIEW',
 };
 
+// Whip schedule times, restyled: "9:45 – 10:00 a.m." becomes "9:45–10:00 AM", "Approximately 4:45 p.m." becomes "~4:45 PM".
+// Anything that does not match exactly is left as written.
+const whipShowOriginal = new Set();
+function whipRestyleTimes(v) {
+    return String(v).split('\n').map(line => {
+        const t = line.trim();
+        let m = /^(Approximately\s+)?(\d{1,2}(?::\d{2})?)\s*[–-]\s*(\d{1,2}(?::\d{2})?)\s*([ap])\.?m\.?$/i.exec(t);
+        if (m) {
+            const h = n => parseInt(n, 10) % 12;
+            if (h(m[2]) > h(m[3])) return line;   // meridiem ambiguous across the range
+            return (m[1] ? '~' : '') + m[2] + '\u2013' + m[3] + ' ' + m[4].toUpperCase() + 'M';
+        }
+        m = /^(.*?)(\d{1,2}(?::\d{2})?)\s*([ap])\.?m\.?(.*)$/i.exec(t);
+        if (m && !/\d\s*[ap]\.?m/i.test(m[4]) && !/\d{1,2}:\d{2}/.test(m[1])) {
+            return (m[1].replace(/\bApproximately\s+$/i, '~')) + m[2] + ' ' + m[3].toUpperCase() + 'M' + m[4];
+        }
+        return line;
+    }).join('\n');
+}
+function whipSchedStatsHtml(stats, showOrig) {
+    return stats.map(([label, raw]) => {
+        const v = showOrig ? raw : whipRestyleTimes(raw);
+        return `<div class="whip-sched-stat"><div class="whip-sched-label">${label}</div><div class="whip-sched-val">${escapeHtml(v).replace(/\n/g, '<br>')}</div></div>`;
+    }).join('');
+}
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-whip-orig]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-whip-orig');
+    const on = !whipShowOriginal.has(id);
+    on ? whipShowOriginal.add(id) : whipShowOriginal.delete(id);
+    const box = btn.closest('.whip-update-item')?.querySelector('.whip-notice-schedule');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Show formatted' : 'Show original text';
+    const item = (typeof whipFloorItems !== 'undefined' ? whipFloorItems : []).find(i => String(i.id) === id);
+    if (!box || !item) return;
+    const stats = [
+        item.houseMeetsAt ? ['MEETS', item.houseMeetsAt] : null,
+        item.firstVotes   ? ['FIRST VOTES', item.firstVotes] : null,
+        item.lastVotes    ? ['LAST VOTES', item.lastVotes] : null,
+    ].filter(Boolean);
+    box.classList.add('is-swapping');
+    setTimeout(() => { box.innerHTML = whipSchedStatsHtml(stats, on); box.classList.remove('is-swapping'); }, 150);
+});
+
 function renderWhipNoticesFeed(items) {
     const feed = document.getElementById('whip-updates-feed');
     if (!feed) return;
@@ -2222,18 +2267,14 @@ function renderWhipNoticesFeed(items) {
         // Schedule block for daily/nightly/weekly; horizontal stat cards
         let schedHtml = '';
         if (!isFloor && (item.houseMeetsAt || item.firstVotes || item.lastVotes)) {
-            // Clean up values: "Approximately X" → "~X", newlines → " · "
-            const fmt = v => escapeHtml(v.replace(/\bApproximately\b\s*/gi, '~').replace(/\n/g, ' · '));
+            const showOrig = whipShowOriginal.has(String(item.id));
             const stats = [
-                item.houseMeetsAt ? ['MEETS',       fmt(item.houseMeetsAt)] : null,
-                item.firstVotes   ? ['FIRST VOTES', fmt(item.firstVotes)]   : null,
-                item.lastVotes    ? ['LAST VOTES',  fmt(item.lastVotes)]    : null,
+                item.houseMeetsAt ? ['MEETS',       item.houseMeetsAt] : null,
+                item.firstVotes   ? ['FIRST VOTES', item.firstVotes]   : null,
+                item.lastVotes    ? ['LAST VOTES',  item.lastVotes]    : null,
             ].filter(Boolean);
-            schedHtml = `<div class="whip-notice-schedule">${
-                stats.map(([label, val]) =>
-                    `<div class="whip-sched-stat"><div class="whip-sched-label">${label}</div><div class="whip-sched-val">${val}</div></div>`
-                ).join('')
-            }</div>`;
+            schedHtml = `<div class="whip-notice-schedule" data-notice-id="${escapeHtml(String(item.id))}">${whipSchedStatsHtml(stats, showOrig)}</div>
+                <div class="whip-sched-toggle-row"><button type="button" class="whip-sched-toggle" data-whip-orig="${escapeHtml(String(item.id))}" aria-pressed="${showOrig}">${showOrig ? 'Show formatted' : 'Show original text'}</button></div>`;
         }
 
         return `

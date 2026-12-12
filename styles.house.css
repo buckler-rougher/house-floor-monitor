@@ -3263,6 +3263,26 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
 .whip-sched-stat:last-child {
   border-right: none;
 }
+.whip-notice-schedule { transition: opacity var(--dur-150) var(--ease-emphasis, ease); }
+.whip-notice-schedule.is-swapping { opacity: 0; }
+.whip-sched-toggle-row { display: flex; justify-content: flex-end; margin: calc(-1 * var(--sp-8)) 0 var(--sp-12); }
+.whip-sched-toggle {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: var(--track-wide);
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-3);
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: color var(--dur-150) ease, background var(--dur-150) ease;
+}
+.whip-sched-toggle:hover { color: var(--text-secondary); background: rgba(255, 255, 255, 0.04); }
+.whip-sched-toggle:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.whip-sched-toggle[aria-pressed="true"] { color: var(--accent-blue); background: rgba(88, 166, 255, 0.12); }
+@media (prefers-reduced-motion: reduce) { .whip-notice-schedule { transition: none; } }
 .whip-sched-label {
   font-family: var(--font-mono);
   font-size: var(--fs-2xs);
