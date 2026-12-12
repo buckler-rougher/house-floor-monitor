@@ -303,7 +303,7 @@ function renderCongressBanner(data) {
     if (text && data?.latest) {
         const congress = data.congress || CONGRESS_FALLBACK;
         const session = data.session || '';
-        text.textContent = `${ordinalWords(congress)} Congress${session ? ` - Session ${session}` : ''}`.toUpperCase();
+        text.textContent = `${ordinalWords(congress)} Congress${session ? ` • Session ${session}` : ''}`.toUpperCase();
     }
     const status = el('floor-status');
     if (status) status.textContent = document.body.classList.contains('recess-mode')
