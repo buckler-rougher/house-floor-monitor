@@ -10217,7 +10217,7 @@ function renderHouseCalendar() {
         for (const id of ['special-order-policy', 'morning-hour-policy']) { const n = document.getElementById(id); if (n) n.hidden = true; }
         return;
     }
-    const parts = [`Legislative day ${c.legislativeDay}`];
+    const parts = [`Legislative Day ${c.legislativeDay}`];
     if (c.meetsAt) {
         const met = Convening.hasMet(_calendar.date, c.meetsAt);
         parts.push(`${met ? 'met' : 'meets'} at ${Convening.format(c.meetsAt)}${c.morningHour ? ' for morning-hour debate' : ''}`);

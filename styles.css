@@ -13037,7 +13037,7 @@ body.senate-call-quorum #floor-grid .legend-item:not(:has(.dot.present)) {
 
 /* (?) beside the calendar line, the House's session status and the Senate's next-convening line. The calendar
    line's (?) hangs off the right edge of the words so they stay centred. */
-.calendar-line-text { position: relative; display: inline-block; }
+.calendar-line-text { position: relative; display: inline-block; text-transform: none; }   /* sentence case, with AM and PM in small caps (style guide) */
 .calendar-line-text .calendar-line-help {
     position: absolute;
     left: 100%;

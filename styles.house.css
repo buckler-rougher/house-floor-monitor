@@ -11962,7 +11962,7 @@ body.senate-call-quorum #floor-grid .legend-item:not(:has(.dot.present)) {
     color: #e4a95c;
 }
 
-.calendar-line-text { position: relative; display: inline-block; }
+.calendar-line-text { position: relative; display: inline-block; text-transform: none; }
 .calendar-line-text .calendar-line-help {
     position: absolute;
     left: 100%;

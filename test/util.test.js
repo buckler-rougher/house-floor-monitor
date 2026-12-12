@@ -90,7 +90,7 @@ test('show hides the node with no target and shows it with one', () => {
   SC.show(node, new Date(Date.now() + 90 * S));
   assert.strictEqual(node.style.display, 'inline-flex');
   assert.match(node.innerHTML.replace(/<[^>]+>/g, ''), /^NEXT SESSION IN 1M \d\dS$/);
-  assert.match(node.innerHTML, /1<span class="mer">M<\/span> \d\d<span class="mer">S<\/span>$/, 'the unit letters are wrapped for small caps');
+  assert.match(node.innerHTML, /1<span class="mer">M<\/span> \d\d<span class="mer">S<\/span><\/span>$/, 'the unit letters are wrapped for small caps');
   SC.show(null, new Date());                 // a missing node is not an error
 });
 
