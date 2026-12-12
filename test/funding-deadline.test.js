@@ -149,22 +149,22 @@ ok('votingDaysLeft counts scheduled days from today through the date, once each,
   assert.strictEqual(FD.votingDaysLeft(items, '2026-12-15', '2026-12-30', true), 0, 'a schedule with none left says zero');
   assert.strictEqual(FD.votingDaysLeft([], '2026-12-01', '2026-12-11', true), null, 'no schedule: unknown, not zero');
 });
-ok('keep: a failed lookup keeps the last funding (or the seed) so the band never vanishes; a lookup that read the list and found nothing is trusted', () => {
-  const live = { through: '2026-12-11', fiscalYear: 2027, law: '119-103' };
-  assert.strictEqual(FD.keep(live, false, null, 2027).funding.through, '2027-03-19', 'a lookup that still returns the 11 Dec stopgap does not beat the known newer one');
-  const newer = { through: '2027-04-30', fiscalYear: 2027 };
-  assert.strictEqual(FD.keep(newer, false, null, 2027).funding.through, '2027-04-30');
-  assert.strictEqual(FD.keep(newer, false, null, 2027).stale, false);
-  const seeded = FD.keep(null, false, null, 2027);
-  assert.strictEqual(seeded.funding.through, '2027-03-19');
-  assert.strictEqual(seeded.stale, true);
-  assert.strictEqual(FD.keep(null, false, { through: '2026-12-11', fiscalYear: 2027 }, 2027).funding.through, '2027-03-19', 'an older read never beats the seed');
-  assert.strictEqual(FD.keep(null, true, null, 2027).funding, null, 'the list was read and holds no resolution');
-  assert.strictEqual(FD.keep(null, false, null, 2028).funding, null, 'another year is never claimed');
-  // and the band that results is shown, after the date as a lapse
-  assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-12', unfunded: 9 }).kind, 'cr', 'the 11 Dec stopgap was followed by one through 19 Mar');
-  assert.strictEqual(FD.status({ funding: seeded.funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-05', unfunded: 9 }).kind, 'cr');
+ok('keep: a failed lookup keeps the last funding read from a law (stored, never written in code); a lookup that read the list and found nothing is trusted', () => {
+  const old = { through: '2026-12-11', fiscalYear: 2027, law: '119-103' };
+  const next = { through: '2027-03-19', fiscalYear: 2027, bill: 'H.R. 9100' };
+  assert.strictEqual(FD.SEED, undefined, 'no date is written in the code');
+  assert.strictEqual(FD.keep(old, false, null, 2027).funding.through, '2026-12-11');
+  assert.strictEqual(FD.keep(old, false, null, 2027).stale, false);
+  assert.strictEqual(FD.keep(old, false, next, 2027).funding.through, '2027-03-19', 'the law list still names the older resolution: the stored newer read wins');
+  assert.strictEqual(FD.keep(next, false, old, 2027).funding.through, '2027-03-19', 'a live read newer than the stored one wins');
+  assert.strictEqual(FD.keep(null, false, next, 2027).funding.through, '2027-03-19');
+  assert.strictEqual(FD.keep(null, false, next, 2027).stale, true);
+  assert.strictEqual(FD.keep(null, false, null, 2027).funding, null, 'nothing read, nothing stored: nothing claimed');
+  assert.strictEqual(FD.keep(null, true, next, 2027).funding, null, 'the list was read and holds no resolution');
+  assert.strictEqual(FD.keep(null, false, next, 2028).funding, null, 'another year is never claimed');
+  assert.strictEqual(FD.status({ funding: FD.keep(null, false, next, 2027).funding, checked: false, fundingYear: 2027, listYear: 2027, today: '2026-12-12', unfunded: 9 }).kind, 'cr');
 });
+
 ok('pickPending: a resolution signed but not yet in the law list is found, so the next stopgap is picked up with no manual step', () => {
   const b = (number, title, text, date) => ({ type: 'HR', number, title, latestAction: { text, actionDate: date } });
   const bills = [

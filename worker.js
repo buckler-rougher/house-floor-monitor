@@ -5236,13 +5236,14 @@ async function handleAppropriationsBase(env) {
         } catch (e) { discovery.fundingPendingError = e.message; }
       }
     } catch (e) { discovery.fundingError = e.message; console.warn(`[house-floor] funding deadline: ${e.message}`); }
-    // a lookup that failed keeps the last funding read (or the seed) rather than dropping the band
+    // a lookup that failed keeps the last funding read from a law's text (stored) rather than dropping the band
     try {
       const FDk = globalThis.FundingDeadline, KEEP = 'funding-last-v1';
       let kept = null;
       try { kept = JSON.parse((env?.HLS_CACHE && await env.HLS_CACHE.get(KEEP)) || 'null'); } catch { kept = null; }
       const k = FDk.keep(funding, fundingChecked, kept, fundingYearNow);
-      if (funding && funding.through && env?.HLS_CACHE) { try { await env.HLS_CACHE.put(KEEP, JSON.stringify(funding)); } catch { /* next time */ } }
+      // stored only when read from a law's own text, and only if later than what is stored
+      if (funding && funding.through && !k.stale && env?.HLS_CACHE && !(kept && kept.through >= funding.through)) { try { await env.HLS_CACHE.put(KEEP, JSON.stringify(funding)); } catch { /* next time */ } }
       if (k.stale) discovery.fundingStale = true;
       funding = k.funding;
     } catch { /* leave as read */ }
