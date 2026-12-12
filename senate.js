@@ -11,6 +11,9 @@
 
 // Helpers both boards share (lib/util.js). Declared first so nothing can reach them early.
 const { escapeHtml, setIfChanged, MONTH_NAMES, DAY_NAMES, fmtDate, fmtDateLong } = globalThis.BoardUtil;
+// A bill number as the owner's style guide writes it: "HR 123", "S 123", "H.Res. 123". Display only; keys and data attributes keep the source's spelling (lib/bill-id.js).
+const billLabel = (x) => (globalThis.BillId ? globalThis.BillId.label(x) : String(x == null ? '' : x));
+
 
 // The Worker accepts either prefix and strips it, so both boards reach the same
 // handlers under the same cache keys. This board asked through /house-floor/ for
@@ -352,11 +355,11 @@ function renderSchedule(data) {
 
     if (next) {
         const nc = latest.nextConvene ? new Date(latest.nextConvene) : null;
-        // The board's formats: day-first with the month spelled ("Tue, 13 October 2026"), a padded 12-hour clock with the zone ("03:30 PM EDT").
+        // The board's formats: day-first with the month spelled ("Tue, 13 October 2026"), a 12-hour clock with the zone ("3:30 PM EDT").
         const whenOf = (d) => {
             const et = (o) => d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
             const day = new Date(d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + 'T12:00:00');
-            return `${BoardUtil.DAY_NAMES[day.getDay()].slice(0, 3)}, ${BoardUtil.fmtDate(day)} at ${et({ hour: '2-digit', minute: '2-digit', hour12: true, timeZoneName: 'short' })}`;
+            return `${BoardUtil.DAY_NAMES[day.getDay()].slice(0, 3)}, ${BoardUtil.fmtDate(day)} at ${et({ hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' })}`;
         };
         // The majority leader's wrap-up request names the next sitting the evening it is read ("stand adjourned until 12:00 noon on Wednesday, November 11"), which the feed
         // that carries nextConvene publishes only after a sitting has ended. Used only when the feed has no sitting still ahead.
@@ -1217,7 +1220,7 @@ function nominationModalContent(n, id, vote) {
             <div class="bill-modal-scroll">
                 <div class="bill-modal-top">
                     <div class="bill-modal-header">
-                        <span class="bill-modal-id">${escapeHtml(n?.pn || id)}</span>
+                        <span class="bill-modal-id">${escapeHtml(n?.pn || billLabel(id))}</span>
                         ${st ? `<span class="bill-modal-badge">${escapeHtml(st.label)}</span>` : ''}
                         ${n?.calendarNo ? `<span class="bill-modal-badge">Exec. Cal. No. ${escapeHtml(String(n.calendarNo))}</span>` : ''}
                     </div>
@@ -1654,7 +1657,7 @@ function stageCard(m, key, i) {
                 <div class="bill-status ${m.status}" aria-hidden="true">${StatusMarks.card(m.status)}</div>
                 <div class="bill-info">
                     <div class="bill-id-row">
-                        <span class="bill-id">${escapeHtml(m.measure)}</span>
+                        <span class="bill-id">${escapeHtml(billLabel(m.measure))}</span>
                         ${idRow}
                     </div>
                     <div class="bill-title">${escapeHtml(m.subject)}</div>
@@ -1781,7 +1784,7 @@ function renderFloorSchedule(data, cloture) {
                 <div class="bill-status ${status}" aria-hidden="true"></div>
                 <div class="bill-info">
                     <div class="bill-id-row">
-                        <span class="bill-id">${escapeHtml(m.measure)}</span>
+                        <span class="bill-id">${escapeHtml(billLabel(m.measure))}</span>
                         ${m.calendarNo != null ? `<span class="bill-calendar-no">Cal. No. ${escapeHtml(String(m.calendarNo))}</span>` : ''}
                         ${data.postCloture ? '<span class="bill-calendar-no">Post-cloture</span>' : ''}
                     </div>
@@ -1951,7 +1954,7 @@ SenateQuorum.init({ photoUrlFor });
   // hold a mode on screen on its own say-so.
   const STALE_MS = 30 * 1000;
   let told = { mode: null, at: 0 };
-  const time = (at) => new Date(at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+  const time = (at) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
   const setText = (id, v) => { const n = document.getElementById(id); if (n && n.textContent !== v) n.textContent = v; };
 
   // The Democratic Caucus posts each sitting day's schedule the evening before, and says
@@ -2010,7 +2013,7 @@ SenateQuorum.init({ photoUrlFor });
     setText('debate-length-text', 'SCHEDULED');
     if (lenTag) lenTag.style.display = cur.source === 'schedule' ? '' : 'none';
     // a scheduled time is the post's own ("At 11:30am ..."), approximate, and shown as such
-    const at = cur.at != null ? new Date(Date.UTC(2000, 0, 1, Math.floor(cur.at / 60), cur.at % 60)).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) : '';
+    const at = cur.at != null ? new Date(Date.UTC(2000, 0, 1, Math.floor(cur.at / 60), cur.at % 60)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) : '';
     setText('debate-time', cur.since ? time(cur.since) : (at ? `AROUND ${at}` : ''));
     const src = document.getElementById('debate-source-link');
     if (id === _debateBill) return;

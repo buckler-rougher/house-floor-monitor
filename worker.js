@@ -6541,10 +6541,10 @@ function whipVoteTiming(items) {
   if (!Array.isArray(items)) return null;
   const strip = h => decodeHtmlEntities(String(h || ''))
     .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  // "9:40 – 9:50 a.m." and "6:30 p.m." both, with the Whip's stray spaces removed.
+  // "9:40–9:50 AM" and "6:30 PM" both (the owner's style guide), from the Whip's "9:40 – 9:50 a.m." with its stray spaces removed.
   const tidy = t => String(t).replace(/\s+/g, ' ')
-    .replace(/\s*([–—-])\s*/g, ' $1 ')
-    .replace(/([ap])\s*\.\s*m\s*\.?/i, (_, ap) => `${ap.toLowerCase()}.m.`)
+    .replace(/\s*[–—-]\s*/g, '–')
+    .replace(/([ap])\s*\.?\s*m\s*\.?/i, (_, ap) => `${ap.toUpperCase()}M`)
     .trim();
   const TIME = String.raw`\d{1,2}:\d{2}\s*(?:[–—-]\s*\d{1,2}:\d{2}\s*)?[ap]\s*\.?\s*m\s*\.?`;
   const today = etDateStr();

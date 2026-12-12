@@ -2,6 +2,9 @@
 
 // Helpers both boards share (lib/util.js). Declared first so nothing can reach them early.
 const { escapeHtml, setIfChanged, MONTH_NAMES, DAY_NAMES, fmtDate, fmtDateLong } = globalThis.BoardUtil;
+// A bill number as the owner's style guide writes it: "HR 123", "S 123", "H.Res. 123". Display only; keys and data attributes keep the source's spelling (lib/bill-id.js).
+const billLabel = (x) => (globalThis.BillId ? globalThis.BillId.label(x) : String(x == null ? '' : x));
+
 
 // The groups of the Bills panel, in the order they are drawn. The first three are the Majority Leader's schedule; ALSO ON THE FLOOR is what the Clerk's floor log shows the House taking
 // up that the schedule never listed (the Worker's offScheduleBills). Every place that looks a bill up across the groups, or updates one from the proceedings, reads this one list.
@@ -1519,7 +1522,7 @@ function updateFloorDisplay(status = null) {
         // in overtime (becomes clock-hit-0 time) so we never read it for display.
         const openedAt = voteTimer.openedAt;
         if (openedAt) {
-            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
             timerStartElement.textContent = `OPENED ${startStr}`;
             timerStartElement.hidden = false;
         } else {
@@ -4969,7 +4972,7 @@ function createBillCard(bill, procedure) {
             <div class="bill-status ${statusClass}" aria-hidden="true">${statusSymbol}</div>
             <div class="bill-info">
                 <div class="bill-id-row">
-                    <span class="bill-id">${bill.id}</span>
+                    <span class="bill-id">${billLabel(bill.id)}</span>
                     ${whipRecTagHtml(bill.id)}
                 </div>
                 <div class="bill-title">${escapeHtml(offScheduleTitle(bill))}</div>
@@ -5265,7 +5268,7 @@ function debateReplayLink(iso) {
     const p = {}; for (const x of f.formatToParts(d)) p[x.type] = x.value;
     const day = `${p.year}-${p.month}-${p.day}`;
     const h12 = ((Number(p.hour) + 11) % 12) + 1, ampm = Number(p.hour) < 12 ? 'AM' : 'PM';
-    const clock = `${String(h12).padStart(2, '0')}:${p.minute} ${ampm}`;
+    const clock = `${h12}:${p.minute} ${ampm}`;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     const dayLabel = day === today ? '' : `${BoardUtil.fmtIso(day)}, `;
     return {
@@ -5346,7 +5349,7 @@ function openBillModal(billId, opts = {}) {
     if ((bill.actionSource === 'bluesky' || bill.actionSource === 'proceedings') && bill.latestActionDate) {
         try {
             actionTimeStr = new Date(bill.latestActionDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
             });
         } catch (_) {}
     }
@@ -5412,7 +5415,7 @@ function openBillModal(billId, opts = {}) {
     const detailsStateHtml = detailsState === 'loading'
         ? pendingHtml
         : detailsState === 'amendment'
-            ? `<div class="bill-modal-details-state" role="status"><span>This is the Senate\u2019s amendment to <button type="button" class="bill-open" data-bill-open="${escapeHtml(amendedId)}">${escapeHtml(amendedId)}</button>, so Congress.gov has no record of its own for it. The House bill it amends has one.</span></div>`
+            ? `<div class="bill-modal-details-state" role="status"><span>This is the Senate\u2019s amendment to <button type="button" class="bill-open" data-bill-open="${escapeHtml(amendedId)}">${escapeHtml(billLabel(amendedId))}</button>, so Congress.gov has no record of its own for it. The House bill it amends has one.</span></div>`
         : detailsState === 'unposted'
             ? '<div class="bill-modal-details-state" role="status"><span>Congress.gov has not posted this resolution yet. The schedule\u2019s own text is linked below.</span></div>'
         : detailsState === 'failed'
@@ -5455,7 +5458,7 @@ function openBillModal(billId, opts = {}) {
             <div class="bill-modal-scroll">
             <div class="bill-modal-top">
                 <div class="bill-modal-header">
-                    <span class="bill-modal-id">${bill.id}</span>
+                    <span class="bill-modal-id">${billLabel(bill.id)}</span>
                     <span class="bill-modal-badge ${statusClass}">${statusLabel}</span>
                     <span class="bill-modal-badge ${procedureClass}">${procedureLabel}</span>
                     ${bill.policyArea ? `<span class="bill-modal-badge policy">${escapeHtml(bill.policyArea)}</span>` : ''}
@@ -5857,7 +5860,7 @@ const INFO_CONTENT = {
         },
         body: () => {
             const name = _lastChaplainName || `the ${CHAMBER.chaplainTitle}`;
-            return `The House opens each day with a prayer, as House Rule II requires. The custom began in the Continental Congress, and the House has had an elected chaplain since 1789, except for a brief period in the 1850s. The House Chaplain is elected at the start of each Congress to a two-year term, and Members frequently invite guest chaplains from many faiths to deliver the prayer.\n\nThe Chaplain also serves as a spiritual counselor to Members, their families and staff, and coordinates religious studies, discussion sessions and prayer meetings for Members and staff. The current Chaplain is ${name}.`;
+            return `The House opens each day with a prayer, as House Rule II requires. The custom began in the Continental Congress, and the House has had an elected chaplain since 1789, except for a brief period in the 1850s. The House Chaplain is elected at the start of each Congress to a two-year term, and Members frequently invite guest chaplains from many faiths to deliver the prayer.\n\nThe Chaplain also serves as a spiritual counselor to Members, their families, and staff, and coordinates religious studies, discussion sessions and prayer meetings for Members and staff. The current Chaplain is ${name}.`;
         },
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R41807/R41807.5.pdf" target="_blank" rel="noopener">CRS Report R41807</a> (2024)'
     },
@@ -5878,7 +5881,7 @@ The designated Speaker pro tempore must ordinarily seek House consent before car
     'journal': {
         title: "Approval of the Journal",
         tags: [],
-        body: `The Constitution requires each chamber to keep a Journal. The House Journal is the official record of House proceedings: the bills introduced, the results of votes, presidential veto messages and other official matters. It is not a transcript of debate. That is the Congressional Record. If the two disagree about what happened, the Journal is treated as the correct account.
+        body: `The Constitution requires each chamber to keep a Journal. The House Journal is the official record of House proceedings: the bills introduced, the results of votes, presidential veto messages, and other official matters. It is not a transcript of debate. That is the Congressional Record. If the two disagree about what happened, the Journal is treated as the correct account.
 
 At the start of each legislative day, the Speaker announces approval of the Journal. Approval is automatic unless a Member demands a vote, in which case the Speaker holds or postpones a voice or record vote. Members have used these votes to check that a quorum is present, delay proceedings, protest an action, or gather Members before a major vote or announcement.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R45209/R45209.4.pdf" target="_blank" rel="noopener">CRS Report R45209</a> (2018)'
@@ -5896,7 +5899,7 @@ The rule allocates time for general debate (often limited to one hour) and sets 
         tags: ['2/3 MAJORITY REQUIRED', '40 MIN DEBATE', 'NO FLOOR AMENDMENTS', 'MON, TUE & WED'],
         body: `Suspension is a way the House often acts quickly on legislation. It is governed mainly by clause 1 of House Rule XV. "Suspension" means setting aside the normal House rules to pass a measure with limited debate.
 
-Passage requires a two-thirds vote of the Members present and voting. Debate is limited to 40 minutes in total, often divided between the committee's chair and ranking minority member. No floor amendments are in order, though the Member making the motion can include amendments in it. The Speaker controls the procedure, and no Member has a right to make a suspension motion. Motions are in order only on Mondays, Tuesdays and Wednesdays unless the House agrees otherwise.
+Passage requires a two-thirds vote of the Members present and voting. Debate is limited to 40 minutes in total, often divided between the committee's chair and ranking minority member. No floor amendments are in order, though the Member making the motion can include amendments in it. The Speaker controls the procedure, and no Member has a right to make a suspension motion. Motions are in order only on Mondays, Tuesdays, and Wednesdays unless the House agrees otherwise.
 
 A bill that fails to get two-thirds can be considered again, for example under a rule from the Rules Committee, which needs only a simple majority.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/RS/PDF/98-314/98-314.16.pdf" target="_blank" rel="noopener">CRS Report 98-314</a> (2025)'
@@ -5920,7 +5923,7 @@ In recent Congresses, most petitions target a special rule (H.Res.) for a measur
 
 Most reports explain the bill's purpose and the need for it, its cost, the committee's votes on amendments and on the measure itself, the position of the executive branch, and the specific changes the bill would make in existing law.
 
-House rules and certain statutes set what a report must contain, mainly clause 3 of House Rule XIII, though not every requirement applies to every report. The required contents include the recorded votes, with the totals for and against and how each Member voted, and any minority, additional or dissenting views that Members submit in time.`,
+House rules and certain statutes set what a report must contain, mainly clause 3 of House Rule XIII, though not every requirement applies to every report. The required contents include the recorded votes, with the totals for and against and how each Member voted, and any minority, additional, or dissenting views that Members submit in time.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R47039/R47039.2.pdf" target="_blank" rel="noopener">CRS Report R47039</a> (2022)'
     },
     'vacancies': {
@@ -5930,13 +5933,13 @@ House rules and certain statutes set what a report must contain, mainly clause 3
 
 Each state's law sets the date of its special election, so the timing varies. In the 118th Congress, 11 special elections were held, on average 120 days after the vacancy occurred, with a range of 67 to 195 days. Some states let a seat that opens within six months of the end of a Congress stay vacant for the rest of the term.
 
-Until a successor is elected, the Clerk of the House supervises the staff and manages the office of a Member who has died, resigned or been expelled.`,
+Until a successor is elected, the Clerk of the House supervises the staff and manages the office of a Member who has died, resigned, or been expelled.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/IF/PDF/IF11722/IF11722.4.pdf" target="_blank" rel="noopener">CRS Report IF11722</a> (2024)'
     },
     'committee-of-the-whole': {
         title: 'Committee of the Whole',
         tags: ['EVERY MEMBER SERVES', 'QUORUM OF 100', 'FIVE-MINUTE AMENDMENT DEBATE'],
-        body: `The Committee of the Whole is a committee of the House made up of every Representative, meeting in the House chamber. It allows more Members to take part in debate and offer amendments than the House's own rules do. House rules require revenue, appropriations and authorization measures to be considered there first, and the House uses it for most other major measures that are expected to be amended.
+        body: `The Committee of the Whole is a committee of the House made up of every Representative, meeting in the House chamber. It allows more Members to take part in debate and offer amendments than the House's own rules do. House rules require revenue, appropriations, and authorization measures to be considered there first, and the House uses it for most other major measures that are expected to be amended.
 
 The practice goes back to the First Congress in 1789, and colonial legislatures and the Continental Congress used it before that. It comes from English parliamentary practice. A historian CRS cites traces it to the time of the Stuarts, when the House of Commons suspected that its Speaker was reporting to the King, and met in secret under a chairman it trusted instead.
 
@@ -5968,9 +5971,9 @@ When the Committee finishes, it rises and reports its recommendation to the Hous
 
 House rules protect the minority's ability to offer the motion. A special rule for a bill or joint resolution cannot prevent the minority leader or their designee from offering it, though the protection has exceptions: it does not cover simple or concurrent resolutions or Senate amendments. The Speaker gives priority in recognition to a Member opposed to the measure, starting with the minority leader or their designee, so in practice the minority party offers it.
 
-Since the 117th Congress (2021-2022), the motion cannot include instructions to change the bill's text and is not debatable. Before that, it could carry an amendment and had 10 minutes of debate.
+Since the 117th Congress (2021–2022), the motion cannot include instructions to change the bill's text and is not debatable. Before that, it could carry an amendment and had 10 minutes of debate.
 
-It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on May 1, 2024, six Republicans joined 204 Democrats to approve a motion on H.R. 2925, 210-204. The House passed the bill a week later, 216-195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
+It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on 01 May 2024, six Republicans joined 204 Democrats to approve a motion on HR 2925, 210-204. The House passed the bill a week later, 216-195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R48566/R48566.3.pdf" target="_blank" rel="noopener">CRS Report R48566</a> (2026)'
     },
     'previous-question': {
@@ -6063,7 +6066,7 @@ At the President's address, the Speaker presides. At the electoral count, the Vi
 
 The House had recited the pledge as a practice since 1988. The rules adopted for the 104th Congress (H.Res. 6) wrote it into the daily order of business, after approval of the Journal, making the practice part of the rules.
 
-On days with morning-hour debate, the prayer, the Journal and the Pledge are put off until the House resumes after the debate.`,
+On days with morning-hour debate, the prayer, the Journal, and the Pledge are put off until the House resumes after the debate.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/RL/PDF/RL33610/RL33610.8.pdf" target="_blank" rel="noopener">CRS Report RL33610</a> (2012) and <a href="https://www.congress.gov/crs_external_products/R/PDF/R46626/R46626.4.pdf" target="_blank" rel="noopener">CRS Report R46626</a> (2025)'
     },
     'message-received': {
@@ -6135,7 +6138,7 @@ A written objection signed by one-fifth of the House and one-fifth of the Senate
 
 Each Congress is elected for a two-year term, so it has two regular annual sessions, numbered in order.
 
-In the first session, the House is normally convened by the Clerk of the previous House. It swears in its newly elected Members, establishes a quorum, adopts its rules and elects its officers. Those actions are valid for the whole Congress, so in the second session the House is convened by its existing presiding officers and can go straight to business.`,
+In the first session, the House is normally convened by the Clerk of the previous House. It swears in its newly elected Members, establishes a quorum, adopts its rules, and elects its officers. Those actions are valid for the whole Congress, so in the second session the House is convened by its existing presiding officers and can go straight to business.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R42977/R42977.13.pdf" target="_blank" rel="noopener">CRS Report R42977</a> (2016)'
     },
     'sine-die': {
@@ -6296,7 +6299,7 @@ function autoSwitchModeFromProceedings(items) {
         updateTellersSection(items);
         if (items[0].pubDate && elements.tellersTime) {
             elements.tellersTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6356,7 +6359,7 @@ function autoSwitchModeFromProceedings(items) {
         updateJointSessionSection(items);
         if (jsItem.pubDate && elements.jointSessionTime) {
             elements.jointSessionTime.textContent = new Date(jsItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6369,7 +6372,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectoralSection(items);
         if (certElectoralItem.pubDate && elements.certElectoralTime) {
             elements.certElectoralTime.textContent = new Date(certElectoralItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6388,7 +6391,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectionSection(items);
         if (certElectionItem.pubDate && elements.certElectionTime) {
             elements.certElectionTime.textContent = new Date(certElectionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6405,7 +6408,7 @@ function autoSwitchModeFromProceedings(items) {
         updateNewSessionSection(items);
         if (newSessionItem.pubDate && elements.newSessionTime) {
             elements.newSessionTime.textContent = new Date(newSessionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6420,7 +6423,7 @@ function autoSwitchModeFromProceedings(items) {
         updateAdminOathSection(items);
         if (adminOathItem.pubDate && elements.adminOathTime) {
             elements.adminOathTime.textContent = new Date(adminOathItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6440,7 +6443,7 @@ function autoSwitchModeFromProceedings(items) {
         updateJointMeetingSection(items);
         if (jmLatest.pubDate && elements.jointMeetingTime) {
             elements.jointMeetingTime.textContent = new Date(jmLatest.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6572,7 +6575,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('special-order');
             if (soItem.pubDate && elements.specialOrderTime) {
                 elements.specialOrderTime.textContent = new Date(soItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.specialOrderDescriptionLine) {
@@ -6582,7 +6585,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('one-minute');
             if (omItem.pubDate && elements.oneMinuteTime) {
                 elements.oneMinuteTime.textContent = new Date(omItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.oneMinuteDescriptionLine) {
@@ -6592,7 +6595,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('morning-hour');
             if (mhItem.pubDate && elements.morningHourTime) {
                 elements.morningHourTime.textContent = new Date(mhItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
         }
@@ -6806,7 +6809,7 @@ function nextMeetingHtml(next) {
     const p = globalThis.HouseWrapup.parseNext(raw);
     if (!p) return escapeHtml(raw);
     const [y, m, d] = p.day.split('-').map(Number);
-    const clock12 = `${String((p.hour + 11) % 12 + 1).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
+    const clock12 = `${(p.hour + 11) % 12 + 1}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
     const zone = new Date(Date.UTC(y, m - 1, d, 17)).toLocaleTimeString('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).split(' ').pop();
     return `<span class="today-time">${clock12} ${zone}</span> ${escapeHtml(globalThis.BoardUtil.fmtIsoLong(p.day))}`;
 }
@@ -6872,7 +6875,7 @@ function renderTodayInHouse(items) {
     const etDay = (d) => eastern(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
     const day = etDay(proceedingsDateOverride ? new Date(proceedingsDateOverride) : new Date(items[0].pubDate));
     const isToday = day === etDay(new Date());
-    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const rows = [];
     const { convened, adjourned } = HouseWrapup.summarize({ items });
 
@@ -6998,7 +7001,7 @@ function committeeItemHtml(item, withText) {
     if (!m) return item.url ? link(nice(item.title)) : escapeHtml(nice(item.title));
     const id = `${m[1].replace(/\s+/g, '')} ${m[2]}`;
     const rest = item.title.slice(m[0].length);
-    return `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(id)}</button>${escapeHtml(nice(rest))}${item.url ? ` ${link(withText || 'Text')}` : ''}`;
+    return `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(billLabel(id))}</button>${escapeHtml(nice(rest))}${item.url ? ` ${link(withText || 'Text')}` : ''}`;
 }
 // A markup's title is the list of bills it takes up, which can run to a paragraph. The window's heading says what it is instead, and the list is in the Text of Legislation section below it.
 function committeeHeading(ev, x) {
@@ -7169,7 +7172,7 @@ function dischargeItem(p) {
         return `<div class="dp-bar ${state}" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${p.signatures}" aria-label="${p.signatures} of ${need} signatures"><span style="width:${pct}%"></span></div>`;
     };
     // a bill or a resolution opens its modal here (data-bill-open), it does not leave the board
-    const billBtn = (id) => id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(id)}</button>` : '';
+    const billBtn = (id) => id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(billLabel(id))}</button>` : '';
     const item = (p) => {
         const { bill, what } = dischargeParts(p);
         const isDone = p.signatures >= need;
@@ -7329,7 +7332,7 @@ function renderPrivileged() {
             html: `
         <div class="dp-item pr-item${live ? ' is-eligible' : ''}">
             <div class="dp-top">
-                <span class="dp-id"><span class="dp-chip">Notice</span>${n.id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(n.id.replace(/^H\.\s?Res\./i, 'H.Res.'))}">${escapeHtml(n.id)}</button>` : ''}</span>
+                <span class="dp-id"><span class="dp-chip">Notice</span>${n.id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(n.id.replace(/^H\.\s?Res\./i, 'H.Res.'))}">${escapeHtml(billLabel(n.id))}</button>` : ''}</span>
                 <span class="dp-count-col"><span class="dp-count"><b>${n.days}</b> of 2 legislative days</span>${daysTracker(n.days)}</span>
             </div>
             <div class="dp-what">${escapeHtml(what)}</div>
@@ -7571,7 +7574,7 @@ function renderProceedingsFeedPanel(items, future) {
     const html = [...(future || []).map(i => ({ ...i, _future: true })), ...items].map(item => {
         const pubDate = new Date(item.pubDate);
         const timeStr = pubDate.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
         const agoStr = proceedingsAgo(pubDate.getTime());
         return `
@@ -7840,7 +7843,7 @@ function updateDebateSection(items) {
         const pubDate = activeItem?.pubDate;
         if (pubDate) {
             elements.debateTime.textContent = new Date(pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         } else {
             elements.debateTime.textContent = '';
@@ -8060,7 +8063,7 @@ function updateSilenceSection(items) {
     if (elements.silenceTime && silenceItem.pubDate) {
         const date = new Date(silenceItem.pubDate);
         elements.silenceTime.textContent = date.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -8142,7 +8145,7 @@ function updatePrayerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8311,7 +8314,7 @@ function updatePledgeSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8376,7 +8379,7 @@ async function updateJournalSection(items) {
     if (journalItem?.pubDate) {
         const d = new Date(journalItem.pubDate);
         elements.journalTime.textContent = d.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8625,7 +8628,7 @@ function updateSpeakerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8729,7 +8732,7 @@ function updatePrivilegeNoticeSection(item) {
     if (!item || !elements.privilegeNoticeSection) return;
     if (item.pubDate && elements.privilegeNoticeTime) {
         elements.privilegeNoticeTime.textContent = new Date(item.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
     const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT (?:TO|OF) OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
@@ -8762,7 +8765,7 @@ function updatePrivilegeSection(ppItem, kind, items, index) {
 
     if (ppItem.pubDate && elements.privilegeTime) {
         elements.privilegeTime.textContent = new Date(ppItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8892,7 +8895,7 @@ function updateCommitteeChairSection(items) {
 
     if (chairItem.pubDate && elements.committeeChairTime) {
         elements.committeeChairTime.textContent = new Date(chairItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -9019,7 +9022,7 @@ function updateOathSection(items) {
 
     if (oathItem.pubDate && elements.oathTime) {
         elements.oathTime.textContent = new Date(oathItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -9085,7 +9088,7 @@ function updateMessageSection(items) {
 
     if (msgItem.pubDate && elements.messageTime) {
         elements.messageTime.textContent = new Date(msgItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -9129,7 +9132,7 @@ function updateSineDieSection(items) {
     }
     if (items[0].pubDate && elements.sineDieTime) {
         elements.sineDieTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -9945,7 +9948,7 @@ function initWeatherPanel() {
 window.setDate = function(dateStr) {
     const normalized = dateStr.replace(/-/g, '/');
     if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(normalized)) {
-        return 'Invalid date format. Use mm/dd/yyyy, e.g. setDate("05/17/2026")';
+        return 'Invalid date format. Use mm/dd/yyyy, eg: setDate("05/17/2026")';
     }
     proceedingsDateOverride = normalized;
     billsFullyEnriched = false; // force full re-enrichment for the new date
@@ -11385,7 +11388,7 @@ async function updateQuorumStatus() {
     // The time the captions gave the event, in the Clerk's own format, and the
     // source the panel names while that is all there is. The Clerk's entry
     // replaces both: its time differs from ours, so it reads as reported.
-    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const sourceLink = (key) => document.querySelector(`.${key}-source a`);
     const CLERK_SOURCE = { text: 'Legislative Activity (House Clerk)', href: 'https://clerk.house.gov/FloorSummary' };
     // The words the captions gave, as the source manifest every other panel has (lib/source-pop.js), so "Captions" can be opened and read.

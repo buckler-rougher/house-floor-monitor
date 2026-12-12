@@ -209,7 +209,7 @@ function parseNextMeeting(text) {
   const day = Number(m[3]), year = Number(m[4]);
   const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).formatToParts(new Date(Date.UTC(year, mi, day, 17))).find((p) => p.type === 'timeZoneName');
   const weekday = DAYS[new Date(Date.UTC(year, mi, day)).getUTCDay()];
-  return `${weekday}, ${String(day).padStart(2, '0')} ${MONTHS[mi]} ${year} at ${String(hour).padStart(2, '0')}:${t[2] || '00'} ${t[3].toUpperCase()}M ${zone ? zone.value : 'ET'}`;
+  return `${weekday}, ${String(day).padStart(2, '0')} ${MONTHS[mi]} ${year} at ${hour}:${t[2] || '00'} ${t[3].toUpperCase()}M ${zone ? zone.value : 'ET'}`;
 }
 
 // the newest proceedings entry says the House adjourned: then the description says so and when it next meets; otherwise null (keep the page's own)
