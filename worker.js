@@ -5202,7 +5202,10 @@ async function handleAppropriationsBase(env) {
         try { got = JSON.parse((env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || 'null'); } catch { got = null; }
         if (got) return got;
         const tv = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}/text?limit=10`);
-        const file = (((tv?.textVersions || []).find((v) => /enrolled/i.test(v.type)) || {}).formats || []).find((f) => /formatted text/i.test(f.type))?.url || '';
+        // the enrolled text once it is printed; until then (a resolution just presented to the President) the newest engrossed amendment, which is the text both chambers agreed to
+        const versions = tv?.textVersions || [];
+        const best = versions.find((v) => /enrolled/i.test(v.type)) || versions.filter((v) => /engrossed amendment/i.test(v.type)).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+        const file = ((best || {}).formats || []).find((f) => /formatted text/i.test(f.type))?.url || '';
         const pkg = (file.match(/(BILLS-[A-Za-z0-9]+)\.htm$/) || [])[1];
         if (!pkg) return null;
         const textUrl = `https://www.govinfo.gov/content/pkg/${pkg}/html/${pkg}.htm`;
@@ -5221,7 +5224,7 @@ async function handleAppropriationsBase(env) {
       // Congress.gov's list of laws trails the signing (a resolution signed on the last day may not be in it for a day or more), and the resolution in it has by then ended. So once the
       // date read has passed (or none was read), look at the bills updated since for a newer continuing resolution that became law, and read its text the same way.
       const tdIso = `${td.slice(0, 4)}-${td.slice(4, 6)}-${td.slice(6, 8)}`;
-      if (!funding || funding.through < tdIso) {
+      {   // always: a resolution signed before the old date runs out replaces it too
         try {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
           const recent = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=50`);
