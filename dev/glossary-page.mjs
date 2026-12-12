@@ -93,7 +93,7 @@ ${body}
 
 ${SITE_FOOTER}
     <script defer src="lib/util.js?v=af981989c4"></script>
-    <script defer src="lib/source-pop.js?v=b5834f5684"></script>
+    <script defer src="lib/source-pop.js?v=52c7fedc02"></script>
     <script defer src="lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="lib/toc.js?v=b352a74a11"></script>
     <script defer src="lib/site-footer.js?v=034a3531a9"></script>

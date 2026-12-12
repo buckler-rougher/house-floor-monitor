@@ -1522,7 +1522,7 @@ function updateFloorDisplay(status = null) {
         // in overtime (becomes clock-hit-0 time) so we never read it for display.
         const openedAt = voteTimer.openedAt;
         if (openedAt) {
-            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
             timerStartElement.textContent = `OPENED ${startStr}`;
             timerStartElement.hidden = false;
         } else {
@@ -5268,7 +5268,7 @@ function debateReplayLink(iso) {
     const p = {}; for (const x of f.formatToParts(d)) p[x.type] = x.value;
     const day = `${p.year}-${p.month}-${p.day}`;
     const h12 = ((Number(p.hour) + 11) % 12) + 1, ampm = Number(p.hour) < 12 ? 'AM' : 'PM';
-    const clock = `${String(h12).padStart(2, '0')}:${p.minute} ${ampm}`;
+    const clock = `${h12}:${p.minute} ${ampm}`;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     const dayLabel = day === today ? '' : `${BoardUtil.fmtIso(day)}, `;
     return {
@@ -5349,7 +5349,7 @@ function openBillModal(billId, opts = {}) {
     if ((bill.actionSource === 'bluesky' || bill.actionSource === 'proceedings') && bill.latestActionDate) {
         try {
             actionTimeStr = new Date(bill.latestActionDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
             });
         } catch (_) {}
     }
@@ -6299,7 +6299,7 @@ function autoSwitchModeFromProceedings(items) {
         updateTellersSection(items);
         if (items[0].pubDate && elements.tellersTime) {
             elements.tellersTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6359,7 +6359,7 @@ function autoSwitchModeFromProceedings(items) {
         updateJointSessionSection(items);
         if (jsItem.pubDate && elements.jointSessionTime) {
             elements.jointSessionTime.textContent = new Date(jsItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6372,7 +6372,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectoralSection(items);
         if (certElectoralItem.pubDate && elements.certElectoralTime) {
             elements.certElectoralTime.textContent = new Date(certElectoralItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6391,7 +6391,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectionSection(items);
         if (certElectionItem.pubDate && elements.certElectionTime) {
             elements.certElectionTime.textContent = new Date(certElectionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6408,7 +6408,7 @@ function autoSwitchModeFromProceedings(items) {
         updateNewSessionSection(items);
         if (newSessionItem.pubDate && elements.newSessionTime) {
             elements.newSessionTime.textContent = new Date(newSessionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6423,7 +6423,7 @@ function autoSwitchModeFromProceedings(items) {
         updateAdminOathSection(items);
         if (adminOathItem.pubDate && elements.adminOathTime) {
             elements.adminOathTime.textContent = new Date(adminOathItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6443,7 +6443,7 @@ function autoSwitchModeFromProceedings(items) {
         updateJointMeetingSection(items);
         if (jmLatest.pubDate && elements.jointMeetingTime) {
             elements.jointMeetingTime.textContent = new Date(jmLatest.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6575,7 +6575,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('special-order');
             if (soItem.pubDate && elements.specialOrderTime) {
                 elements.specialOrderTime.textContent = new Date(soItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.specialOrderDescriptionLine) {
@@ -6585,7 +6585,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('one-minute');
             if (omItem.pubDate && elements.oneMinuteTime) {
                 elements.oneMinuteTime.textContent = new Date(omItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.oneMinuteDescriptionLine) {
@@ -6595,7 +6595,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('morning-hour');
             if (mhItem.pubDate && elements.morningHourTime) {
                 elements.morningHourTime.textContent = new Date(mhItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
         }
@@ -6809,7 +6809,7 @@ function nextMeetingHtml(next) {
     const p = globalThis.HouseWrapup.parseNext(raw);
     if (!p) return escapeHtml(raw);
     const [y, m, d] = p.day.split('-').map(Number);
-    const clock12 = `${String((p.hour + 11) % 12 + 1).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
+    const clock12 = `${(p.hour + 11) % 12 + 1}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
     const zone = new Date(Date.UTC(y, m - 1, d, 17)).toLocaleTimeString('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).split(' ').pop();
     return `<span class="today-time">${clock12} ${zone}</span> ${escapeHtml(globalThis.BoardUtil.fmtIsoLong(p.day))}`;
 }
@@ -6875,7 +6875,7 @@ function renderTodayInHouse(items) {
     const etDay = (d) => eastern(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
     const day = etDay(proceedingsDateOverride ? new Date(proceedingsDateOverride) : new Date(items[0].pubDate));
     const isToday = day === etDay(new Date());
-    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const rows = [];
     const { convened, adjourned } = HouseWrapup.summarize({ items });
 
@@ -7574,7 +7574,7 @@ function renderProceedingsFeedPanel(items, future) {
     const html = [...(future || []).map(i => ({ ...i, _future: true })), ...items].map(item => {
         const pubDate = new Date(item.pubDate);
         const timeStr = pubDate.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
         const agoStr = proceedingsAgo(pubDate.getTime());
         return `
@@ -7843,7 +7843,7 @@ function updateDebateSection(items) {
         const pubDate = activeItem?.pubDate;
         if (pubDate) {
             elements.debateTime.textContent = new Date(pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         } else {
             elements.debateTime.textContent = '';
@@ -8063,7 +8063,7 @@ function updateSilenceSection(items) {
     if (elements.silenceTime && silenceItem.pubDate) {
         const date = new Date(silenceItem.pubDate);
         elements.silenceTime.textContent = date.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -8145,7 +8145,7 @@ function updatePrayerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8314,7 +8314,7 @@ function updatePledgeSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8379,7 +8379,7 @@ async function updateJournalSection(items) {
     if (journalItem?.pubDate) {
         const d = new Date(journalItem.pubDate);
         elements.journalTime.textContent = d.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8628,7 +8628,7 @@ function updateSpeakerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8732,7 +8732,7 @@ function updatePrivilegeNoticeSection(item) {
     if (!item || !elements.privilegeNoticeSection) return;
     if (item.pubDate && elements.privilegeNoticeTime) {
         elements.privilegeNoticeTime.textContent = new Date(item.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
     const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT (?:TO|OF) OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
@@ -8765,7 +8765,7 @@ function updatePrivilegeSection(ppItem, kind, items, index) {
 
     if (ppItem.pubDate && elements.privilegeTime) {
         elements.privilegeTime.textContent = new Date(ppItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8895,7 +8895,7 @@ function updateCommitteeChairSection(items) {
 
     if (chairItem.pubDate && elements.committeeChairTime) {
         elements.committeeChairTime.textContent = new Date(chairItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -9022,7 +9022,7 @@ function updateOathSection(items) {
 
     if (oathItem.pubDate && elements.oathTime) {
         elements.oathTime.textContent = new Date(oathItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -9088,7 +9088,7 @@ function updateMessageSection(items) {
 
     if (msgItem.pubDate && elements.messageTime) {
         elements.messageTime.textContent = new Date(msgItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -9132,7 +9132,7 @@ function updateSineDieSection(items) {
     }
     if (items[0].pubDate && elements.sineDieTime) {
         elements.sineDieTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -11388,7 +11388,7 @@ async function updateQuorumStatus() {
     // The time the captions gave the event, in the Clerk's own format, and the
     // source the panel names while that is all there is. The Clerk's entry
     // replaces both: its time differs from ours, so it reads as reported.
-    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const sourceLink = (key) => document.querySelector(`.${key}-source a`);
     const CLERK_SOURCE = { text: 'Legislative Activity (House Clerk)', href: 'https://clerk.house.gov/FloorSummary' };
     // The words the captions gave, as the source manifest every other panel has (lib/source-pop.js), so "Captions" can be opened and read.
