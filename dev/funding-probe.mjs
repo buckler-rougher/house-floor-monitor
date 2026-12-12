@@ -1,5 +1,7 @@
-const r = await fetch(`https://api-staging.evanhollander.org/api/appropriations?x=${Date.now()}`);
-const j = await r.json();
-console.log('STATUS', r.status, 'at', new Date(j.at).toISOString(), 'cache', r.headers.get('cf-cache-status'), r.headers.get('age'));
-console.log('DISC', JSON.stringify(j.discovery).slice(0, 800));
-console.log('FUND', JSON.stringify({ ...j.funding, expires: undefined }), 'checked', j.fundingChecked);
+for (const h of ['https://api-staging.evanhollander.org', 'https://api.evanhollander.org']) {
+  const r = await fetch(`${h}/api/appropriations?x=${Date.now()}`).catch((e) => ({ status: 0, json: async () => ({}), headers: new Map() }));
+  const j = await r.json().catch(() => ({}));
+  console.log('HOST', h, r.status);
+  console.log('DISC', JSON.stringify(j.discovery || {}).slice(0, 700));
+  console.log('FUND', JSON.stringify({ ...(j.funding || {}), expires: (j.funding?.expires || []).length }), 'checked', j.fundingChecked);
+}
