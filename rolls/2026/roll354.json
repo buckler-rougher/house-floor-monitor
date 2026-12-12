@@ -1,0 +1,37 @@
+{
+ "roll": "354",
+ "legis": "H CON RES 126",
+ "question": "On Agreeing to the Resolution",
+ "type": "YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/10/2026",
+ "time": "5:38 PM",
+ "desc": "Directing the President, pursuant to section 5(c) of the War Powers Resolution, to remove United States Armed Forces from hostilities with Iran",
+ "totals": {
+  "yeas": 213,
+  "nays": 208,
+  "present": 0,
+  "notVoting": 11
+ },
+ "parties": {
+  "R": {
+   "yeas": 4,
+   "nays": 207,
+   "present": 0,
+   "notVoting": 7
+  },
+  "D": {
+   "yeas": 209,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 4
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 1,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-12T09:24:04.220Z"
+}

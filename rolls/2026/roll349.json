@@ -1,0 +1,37 @@
+{
+ "roll": "349",
+ "legis": "H RES 1692",
+ "question": "On Agreeing to the Resolution",
+ "type": "RECORDED VOTE",
+ "result": "Failed",
+ "date": "12/10/2026",
+ "time": "3:00 PM",
+ "desc": "Providing for consideration of the bill (S. 4668) Protect College Sports Act",
+ "totals": {
+  "yeas": 205,
+  "nays": 220,
+  "present": 0,
+  "notVoting": 7
+ },
+ "parties": {
+  "R": {
+   "yeas": 202,
+   "nays": 12,
+   "present": 0,
+   "notVoting": 4
+  },
+  "D": {
+   "yeas": 2,
+   "nays": 208,
+   "present": 0,
+   "notVoting": 3
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-12T09:24:04.995Z"
+}

@@ -1,0 +1,37 @@
+{
+ "roll": "346",
+ "legis": "H R 11235",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/09/2026",
+ "time": "5:49 PM",
+ "desc": "Stop Insider Trading Act",
+ "totals": {
+  "yeas": 296,
+  "nays": 126,
+  "present": 0,
+  "notVoting": 10
+ },
+ "parties": {
+  "R": {
+   "yeas": 212,
+   "nays": 1,
+   "present": 0,
+   "notVoting": 5
+  },
+  "D": {
+   "yeas": 83,
+   "nays": 125,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-12T09:24:05.208Z"
+}

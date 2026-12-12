@@ -1,0 +1,37 @@
+{
+ "roll": "355",
+ "legis": "H R 11270",
+ "question": "On Passage",
+ "type": "YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/11/2026",
+ "time": "10:53 AM",
+ "desc": "Farm, Food, and National Security Act",
+ "totals": {
+  "yeas": 376,
+  "nays": 43,
+  "present": 0,
+  "notVoting": 12
+ },
+ "parties": {
+  "R": {
+   "yeas": 168,
+   "nays": 43,
+   "present": 0,
+   "notVoting": 6
+  },
+  "D": {
+   "yeas": 207,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 6
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-12T09:24:04.024Z"
+}

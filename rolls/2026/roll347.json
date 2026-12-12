@@ -1,0 +1,37 @@
+{
+ "roll": "347",
+ "legis": "ADJOURN",
+ "question": "On Motion to Adjourn",
+ "type": "YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/10/2026",
+ "time": "11:35 AM",
+ "desc": "",
+ "totals": {
+  "yeas": 12,
+  "nays": 343,
+  "present": 0,
+  "notVoting": 77
+ },
+ "parties": {
+  "R": {
+   "yeas": 12,
+   "nays": 149,
+   "present": 0,
+   "notVoting": 57
+  },
+  "D": {
+   "yeas": 0,
+   "nays": 193,
+   "present": 0,
+   "notVoting": 20
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 1,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-12T09:24:05.149Z"
+}
