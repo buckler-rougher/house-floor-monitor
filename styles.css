@@ -14792,3 +14792,12 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .tm-ag-row.is-now:hover { background: rgba(63, 185, 80, .14); }
 /* a row with a separator line under it: on hover the hairline replaces the separator, so there is one line, not two */
 .mem-row:hover, .reporter-search-result:hover { border-bottom-color: transparent; }
+
+/* MEMBER CARDS AND BUTTONS (audit 2026-12-13): the "votes most like theirs" card (.mem-like) is a bordered card, so it takes the card hover (the shared fill and a muted border, no blue). "Show more", "Back" and "Read" are outlined neutral
+   buttons: muted hairline, white text, shared fill. A Member's meeting row turns its title white like every other row, not blue. */
+:root { --ghost-border: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); }
+.mem-like { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
+.mem-like:hover { background: var(--ghost-bg-solid); border-color: var(--ghost-border); }
+.mem-more, .mem-back, .rec-read { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.mem-more:hover, .mem-back:hover, .rec-read:hover { background: var(--ghost-bg); color: var(--text-primary); border-color: var(--text-muted); }
+.mem-meet:hover .mem-meet-what b { color: var(--text-primary); }

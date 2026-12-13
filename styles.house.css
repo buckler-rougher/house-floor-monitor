@@ -13583,3 +13583,10 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .tm-ag-row.is-now:hover { background: rgba(63, 185, 80, .14); }
 
 .mem-row:hover, .reporter-search-result:hover { border-bottom-color: transparent; }
+
+:root { --ghost-border: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); }
+.mem-like { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
+.mem-like:hover { background: var(--ghost-bg-solid); border-color: var(--ghost-border); }
+.mem-more, .mem-back, .rec-read { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.mem-more:hover, .mem-back:hover, .rec-read:hover { background: var(--ghost-bg); color: var(--text-primary); border-color: var(--text-muted); }
+.mem-meet:hover .mem-meet-what b { color: var(--text-primary); }

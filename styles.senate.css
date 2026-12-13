@@ -7876,3 +7876,4 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 }
 .amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }
 .reporter-search-result:hover { border-bottom-color: transparent; }
+:root { --ghost-border: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); }
