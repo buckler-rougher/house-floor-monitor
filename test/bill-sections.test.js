@@ -54,7 +54,7 @@ ok('a name is escaped, so a quote or bracket cannot break the markup', () => {
 
 ok('the support bar: widths are shares of the total to one decimal, and the label counts cosponsors', () => {
   const html = B.support({ D: 1, R: 2, I: 0, total: 3, cosponsorCount: 2 });
-  assert.ok(html.includes('SUPPORT — 2 COSPONSORS'));
+  assert.ok(html.includes('SUPPORT • 2 COSPONSORS'));
   assert.ok(html.includes('support-fill dem" style="width:33.3%" title="1 Democrat"'));
   assert.ok(html.includes('support-fill rep" style="width:66.7%" title="2 Republicans"'));
   assert.ok(!html.includes('support-fill ind') && !html.includes('>0I<'), 'a party with none is not drawn');
@@ -62,14 +62,14 @@ ok('the support bar: widths are shares of the total to one decimal, and the labe
 });
 
 ok('one cosponsor is singular, none is "NO COSPONSORS"', () => {
-  assert.ok(B.support({ D: 2, R: 0, I: 0, total: 2, cosponsorCount: 1 }).includes('SUPPORT — 1 COSPONSOR<'));
+  assert.ok(B.support({ D: 2, R: 0, I: 0, total: 2, cosponsorCount: 1 }).includes('SUPPORT • 1 COSPONSOR<'));
   assert.ok(B.support({ D: 1, R: 0, I: 0, total: 1, cosponsorCount: 0 }).includes('NO COSPONSORS'));
 });
 
 ok('committees: chips, the report on the FIRST chip only, and its date to the right', () => {
   const html = B.committees({
     committees: [{ name: 'Ways and Means Committee', chamber: 'House' }, { name: 'Finance Committee', chamber: 'Senate' }],
-    report: 'Reported by Committee 34 – 12', reportDate: '2026-06-01', formatDate: (d) => `D(${d})`,
+    report: 'Reported by Committee 34‒12', reportDate: '2026-06-01', formatDate: (d) => `D(${d})`,
   });
   assert.strictEqual((html.match(/class="bill-modal-committee(?: |")/g) || []).length, 2);
   assert.strictEqual((html.match(/ct-aye/g) || []).length, 1, 'the tally is on one chip');

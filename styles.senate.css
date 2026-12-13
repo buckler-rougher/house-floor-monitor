@@ -2452,7 +2452,7 @@
     font-weight: 600;
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    text-transform: uppercase;
+    text-transform: none;
 }
   .absentee-content {
   padding: var(--sp-16) var(--sp-24);
@@ -2993,9 +2993,9 @@
     flex-direction: column;
     align-items: center;
     flex: 1;
-    cursor: pointer;
     transition: opacity var(--dur-200) ease;
 }
+  .party-metric[data-filter] { cursor: pointer; }
   .party-metric.dim {
     opacity: 0.28;
 }
@@ -3165,11 +3165,6 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    transition: border-color var(--dur-200) ease, box-shadow var(--dur-200) ease;
-}
-  .voting-calendar-month:hover {
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
   .voting-calendar-month-center {
     background: rgba(88, 166, 255, 0.04);
@@ -3207,13 +3202,9 @@
     transition: background var(--dur-100);
     border: 1px solid transparent;
 }
-  .cal-day:not(.cal-day-empty):hover { background: rgba(255,255,255,0.06); }
   .cal-day-vote { background: rgba(63,185,80,0.16); }
-  .cal-day-vote:hover { background: rgba(63,185,80,0.26); }
   .cal-day-added { background: rgba(210,153,34,0.16); }
-  .cal-day-added:hover { background: rgba(210,153,34,0.26); }
   .cal-day-cancelled { background: rgba(139,148,158,0.10); }
-  .cal-day-cancelled:hover { background: rgba(139,148,158,0.18); }
   .cal-day-today { border-color: rgba(88, 166, 255, 0.35); }
   .cal-day.cal-day-past { opacity: 0.42; filter: saturate(0.5); }
   .cal-num {
@@ -4692,7 +4683,7 @@ font-family: var(--font-mono);
     color: var(--text-muted);
     font-family: var(--font-mono);
     letter-spacing: var(--track-wide);
-    text-transform: uppercase;
+    text-transform: none;
     opacity: 0.8;
 }
   .vote-timer-value.active {
@@ -6182,6 +6173,8 @@ font-family: var(--font-mono);
   .cr-vd { color: var(--text-muted); white-space: nowrap; }
   .cr-law { display: flex; align-items: baseline; gap: var(--sp-8); min-width: 0; font-size: var(--fs-sm); color: var(--text-muted); }
   .cr-pl { font-family: var(--font-mono); font-weight: 600; color: var(--text-secondary); flex: none; }
+  a.cr-pl.ext { color: var(--accent-blue); text-decoration: none; }
+  a.cr-pl.ext:hover { text-decoration: underline; }
   .cr-law-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .cr-clock { flex: none; display: flex; align-items: center; gap: var(--sp-8); color: var(--text-primary); }
   .cr-dial { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; }
@@ -6242,7 +6235,7 @@ font-family: var(--font-mono);
   .pipe-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-sm); font-weight: 700; color: var(--text-primary); }
   .pipe-sub { margin: var(--sp-2) 0 var(--sp-8); padding: 0 var(--sp-12);
    font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.4; }
-  .pipe-list { max-height: 420px; overflow-y: auto; display: grid; align-content: start; gap: var(--sp-8); padding-bottom: var(--sp-4); }
+  .pipe-list { max-height: 420px; overflow-y: auto; display: grid; align-content: start; gap: var(--sp-8); padding: 1px 1px var(--sp-4); margin: -1px -1px 0; }
   .pipe-list .bill-meta { align-items: flex-start; }
   .pipe-list .bill-action { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
   .pipe-list .bill-date { flex: none; white-space: nowrap; }
@@ -6558,7 +6551,7 @@ font-family: var(--font-mono);
   .wn-list { display: flex; flex-direction: column; }
   .wn-entry { display: grid; grid-template-columns: 96px 1fr; gap: var(--sp-14); padding: var(--sp-14) 0; border-top: 1px solid var(--table-rule); }
   .wn-entry:first-child { border-top: 0; }
-  .wn-date { padding-top: 2px; font-family: var(--font-mono); font-size: var(--fs-sm); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+  .wn-date { padding-top: 2px; font-family: var(--font-mono); font-size: var(--fs-sm); letter-spacing: var(--track-wide); text-transform: none; color: var(--text-muted); }
   .wn-title { display: flex; align-items: center; gap: var(--sp-8); font-size: var(--fs-xl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--sp-4); }
   .wn-text { margin: 0; font-size: var(--fs-lg); line-height: 1.5; color: var(--text-secondary); }
   .wn-entry.is-new .wn-title::after { content: 'New'; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 14%, transparent); }
@@ -7846,10 +7839,48 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 [class$="-constitution-source"] a:is(:hover, :focus-visible) { text-decoration: underline; }
 .committee-more { justify-self: start; text-align: left; margin-top: var(--sp-6); font: inherit; font-size: var(--fs-sm); }
 .cm-meta-time { font-family: var(--font-mono); color: var(--accent-green); }
-.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--text-muted); }
+.mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: none; color: var(--text-muted); }
 .debate-amendments-count, .nom-count, .pipe-count {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5rem; height: 1.5rem; padding: 0 var(--sp-4); vertical-align: middle;
   font-family: var(--font-mono); font-style: normal; font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; line-height: 1;
   border-radius: var(--radius-7); background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); opacity: 1; margin-left: var(--sp-6);
 }
 .debate-amendments-count:empty, .nom-count:empty, .pipe-count:empty { display: none; }
+.mer { text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.02em; }
+.amendments-table tbody tr, .info-popup-table tbody tr, .reporter-search-result, .bill-link-group > .info-btn.bill-link-help, .amdt-vote-card, .amdt-vote-connector, .proceedings-measure {
+    transition: background-color var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease, box-shadow var(--dur-150) ease, opacity var(--dur-150) ease, transform var(--dur-150) ease;
+}
+.progress-fill { transition: width 0.5s ease, transform var(--dur-200) ease, box-shadow var(--dur-200) ease, filter var(--dur-200) ease; }
+@media (prefers-reduced-motion: reduce) {
+  .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; }
+}
+:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); --ghost-radius: var(--radius-8); }
+.reporter-search-result, .lead-card[data-open-member], .absentee-member[data-open-member] {
+    transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
+}
+.reporter-search-result:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
+.airport-delay-item { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
+.airport-delay-item-link:hover { opacity: 1; }
+.airport-delay-item-link:hover .airport-delay-item { background: var(--ghost-bg); border-color: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); }
+.reporter-search-result, .lead-card[data-open-member], .absentee-member[data-open-member] { border-radius: var(--ghost-radius); }
+.bill-card[data-status="passed"]:hover { box-shadow: none; border-color: rgba(63, 185, 80, 0.4); }
+.bill-card[data-status="failed"]:hover { box-shadow: none; border-color: rgba(248, 81, 73, 0.4); }
+.bill-card[data-status="roll-call"]:hover { box-shadow: none; border-color: rgba(210, 153, 34, 0.4); }
+.bill-card[data-status="scheduled"]:hover, .bill-card[data-status="pending"]:hover, .bill-card[data-status="disposed"]:hover, .bill-card:not([data-status]):hover { box-shadow: none; border-color: rgba(139, 148, 158, 0.35); }
+.panel-skeleton { position: relative; }
+.panel-skeleton > i::before, .panel-skeleton > i::after { animation: pending-shimmer 1.4s linear infinite, skeleton-late 0.4s ease 20s forwards; }
+.panel-skeleton::after { content: "Still waiting on the source."; position: absolute; left: var(--sp-24); right: var(--sp-24); top: 50%; transform: translateY(-50%); text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); opacity: 0; animation: skeleton-late-note 0.4s ease 20s forwards; pointer-events: none; }
+@keyframes skeleton-late { to { opacity: 0.25; } }
+@keyframes skeleton-late-note { to { opacity: 1; } }
+.panel-skeleton[data-kind="rows"] > i { height: 44px; border-bottom: 1px solid var(--border-color); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; }
+}
+.amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }
+.reporter-search-result:hover { border-bottom-color: transparent; }
+:root { --ghost-border: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); }
+:root { --chip-hover-bg: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
+.clamp-toggle, .bill-copy-link, .bill-modal-link { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.clamp-toggle:hover, .clamp-toggle:focus-visible, .bill-copy-link:hover { background: var(--ghost-bg-solid); color: var(--text-primary); border-color: var(--text-muted); }
+.bill-modal-link.rule:hover, .bill-modal-link.senate:hover, .bill-link-group > .info-btn.bill-link-help.rule:hover, .bill-link-group > .info-btn.bill-link-help.senate:hover { background: var(--chip-hover-bg); border-color: var(--accent-blue); box-shadow: none; }
+.bill-modal-link.suspension:hover, .bill-link-group > .info-btn.bill-link-help.suspension:hover { background: color-mix(in srgb, var(--accent-amber) 16%, transparent); border-color: var(--accent-amber); box-shadow: none; }
