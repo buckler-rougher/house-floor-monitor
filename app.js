@@ -2201,8 +2201,14 @@ function whipRestyleTimes(v) {
     }).join('\n');
 }
 function whipSchedStatsHtml(stats, showOrig) {
+    if (showOrig) {
+        // the original: plain text, nothing shortened or reflowed into cards, every line exactly as the Whip wrote it
+        const full = { 'MEETS': 'House Meets', 'FIRST VOTES': 'First Votes', 'LAST VOTES': 'Last Votes' };
+        return `<div class="whip-sched-raw">${stats.map(([label, raw]) =>
+            `<div><strong>${full[label] || label}:</strong> ${escapeHtml(String(raw)).replace(/\n/g, '<br>')}</div>`).join('')}</div>`;
+    }
     return stats.map(([label, raw]) => {
-        const v = showOrig ? raw : whipRestyleTimes(raw);
+        const v = whipRestyleTimes(raw);
         return `<div class="whip-sched-stat"><div class="whip-sched-label">${label}</div><div class="whip-sched-val">${escapeHtml(v).replace(/\n/g, '<br>')}</div></div>`;
     }).join('');
 }
