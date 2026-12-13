@@ -10,7 +10,7 @@ const ITEMS = [
   ['Senate: Back to ballot (.se-back)', '.se-back', '<div style="display:flex"><button type="button" class="se-back">Back to ballot 3</button></div>'],
   ['Balance of Power bars (.progress-fill)', '.progress-fill.yeas, .progress-fill.nays', '<div style="display:flex;height:26px;background:#21262d;border-radius:6px;width:100%"><div class="progress-fill yeas" style="width:50%"></div><div class="progress-fill present" style="width:6%"></div><div class="progress-fill nays" style="width:44%"></div></div>'],
   ['Vote record button (.vrec-vote-btn)', '.vrec-vote-btn', '<button type="button" class="vrec-vote-btn">Yea</button>'],
-  ['Reporter search result', '.reporter-search-result', '<button type="button" class="reporter-search-result" style="display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:6px 10px">Example Reporter, @example</button>'],
+  ['Reporter search result', '.reporter-search-result', '<button type="button" class="reporter-search-result" style="display:block;width:100%;text-align:left">Example Reporter, @example</button>'],
   ['Leadership card (.lead-card)', '.lead-card', '<div class="has-members" style="width:100%"><div class="lead-card" data-open-member="x" style="padding:10px"><span class="lead-name">Speaker of the House</span></div></div>'],
   ['Missing Members row (.absentee-member)', '.absentee-member', '<div class="has-members" style="width:100%"><div id="absentee-list"><div class="absentee-member" data-open-member="x"><span class="absentee-name">Rep. Example (D-ST)</span></div></div></div>'],
   ['Bill card: passed', '.bill-card', '<div style="width:100%"><button type="button" class="bill-card" data-status="passed"><span class="bill-status"></span><span style="flex:1">HR 1234—Example Act</span><span class="bill-chevron">›</span></button></div>'],
@@ -45,4 +45,16 @@ async function main() {
     }
   }
 }
-main();
+function metrics() {
+  const cells = [...document.querySelectorAll('#grid .cell')], names = [...document.querySelectorAll('#grid .nm')].map((e) => e.textContent);
+  const rgb = (v) => v.replace(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+) \/ ([\d.]+)\)/, (m, r, g, b, a) => `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a})`);
+  let h = '<h2>Measured on the hover cells (computed styles, After stylesheet)</h2><table id="m"><tr><th>Element</th><th>Corner radius</th><th>Fill</th><th>Hairline / border</th><th>Padding</th><th>Height</th></tr>';
+  names.forEach((n, i) => {
+    const el = cells[i * 6 + 3].shadowRoot.querySelector('.fh'); if (!el) return;
+    const c = getComputedStyle(el), r = el.getBoundingClientRect();
+    const line = c.boxShadow !== 'none' ? rgb(c.boxShadow).replace(/ 0px 0px 0px 1px inset/, ' inset 1px') : (c.borderTopWidth !== '0px' ? c.borderTopWidth + ' ' + rgb(c.borderTopColor) : 'none');
+    h += `<tr><td>${n}</td><td>${c.borderRadius}</td><td>${rgb(c.backgroundColor)}</td><td>${line}</td><td>${c.padding}</td><td>${Math.round(r.height)}px</td></tr>`;
+  });
+  const t = document.createElement('div'); t.innerHTML = h + '</table>'; document.body.appendChild(t);
+}
+main().then(() => setTimeout(metrics, 300));
