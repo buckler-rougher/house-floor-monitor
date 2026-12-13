@@ -44,6 +44,11 @@
         .adm-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 0.28s ease, opacity 0.28s ease, visibility 0s linear 0.28s; }
         .adm-collapse.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 0.28s ease, opacity 0.28s ease; }
         .adm-collapse-in { min-height: 0; overflow: hidden; }
+        #bo-more { margin-top: calc(-1 * var(--sp-16)); transition: grid-template-rows 0.28s ease, opacity 0.28s ease, margin-top 0.28s ease, visibility 0s linear 0.28s; }   /* shut, it takes no room in the form's row gap */
+        #bo-more.open { margin-top: 0; transition: grid-template-rows 0.28s ease, opacity 0.28s ease, margin-top 0.28s ease; }
+        #bo-more .adm-row { padding-top: var(--sp-16); }
+        #bo-more .adm-row[hidden] { display: none; }
+        @media (prefers-reduced-motion: reduce) { #bo-more, #bo-more.open { transition: none; } }
         .panel-header-right .adm-remove { margin-left: var(--sp-12); }
         @media (prefers-reduced-motion: reduce) { .adm-collapse, .adm-collapse.open { transition: none; } }
         .adm-fund .adm-fold-in, #wn-form .adm-fold-in { overflow: visible; }
@@ -188,7 +193,7 @@
             <span class="panel-label" data-icon="doc" id="h-bo">Hide or fix a bill</span>
         </div>
         <div class="adm-body">
-            <p class="adm-lead">Hide a bill from Bills This Week, or mark it passed, failed, or postponed when the sources are late or wrong. It holds until you clear it, and shows within a couple of minutes.</p>
+            <p class="adm-lead">Hide a bill, mark it passed, failed, or postponed, move it to another place under Waiting for the floor, or correct its title, when the sources are late or wrong. It holds until you clear it, and shows within a couple of minutes.</p>
             <form class="adm-form" id="bo-form" novalidate>
                 <div class="adm-row">
                     <div class="adm-field">
@@ -202,9 +207,31 @@
                             <button type="button" class="bills-sort-btn" data-v="passed" aria-pressed="false">Passed</button>
                             <button type="button" class="bills-sort-btn" data-v="failed" aria-pressed="false">Failed</button>
                             <button type="button" class="bills-sort-btn" data-v="postponed" aria-pressed="false">Postponed</button>
+                            <button type="button" class="bills-sort-btn" data-v="place" aria-pressed="false">Move</button>
+                            <button type="button" class="bills-sort-btn" data-v="title" aria-pressed="false">Title</button>
                         </div>
                     </div>
                 </div>
+                <div class="adm-collapse" id="bo-more"><div class="adm-collapse-in">
+                <div class="adm-row" id="bo-place-row" hidden>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="bo-p-l">WAITING FOR THE FLOOR</span>
+                        <div class="bills-sort-switcher" id="bo-p" role="group" aria-labelledby="bo-p-l">
+                            <button type="button" class="bills-sort-btn active" data-v="house:calendar" aria-pressed="true">House: reported</button>
+                            <button type="button" class="bills-sort-btn" data-v="house:from" aria-pressed="false">House: from the Senate</button>
+                            <button type="button" class="bills-sort-btn" data-v="senate:calendar" aria-pressed="false">Senate: on the calendar</button>
+                            <button type="button" class="bills-sort-btn" data-v="senate:from" aria-pressed="false">Senate: from the House</button>
+                            <button type="button" class="bills-sort-btn" data-v="off" aria-pressed="false">Not waiting</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row" id="bo-title-row" hidden>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="bo-title">TITLE <span class="suggest-req">*</span></label>
+                        <input class="suggest-input" id="bo-title" type="text" maxlength="160" autocomplete="off">
+                    </div>
+                </div>
+                </div></div>
                 <p class="adm-say" id="bo-say" role="status"></p>
                 <button type="submit" class="adm-add" id="bo-add">Apply</button>
             </form>

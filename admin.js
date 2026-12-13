@@ -284,7 +284,7 @@
   // ── Hide or fix a bill ──────────────────────────────────────────────────────
   // The map is kept by the Worker (/admin/api/bills); the site applies it to the bills it draws. On staging nothing is saved.
   const BO_SAVE = '/admin/api/bills';
-  const bo = { map: {}, verb: 'hidden' };
+  const bo = { map: {}, verb: 'hidden', place: 'house:calendar' };
   const boSay = (text, kind) => { const x = $('bo-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
   const boCall = async (method, body) => {
     const r = await fetch(BO_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
@@ -295,30 +295,42 @@
   };
   const normBill = (s) => String(s || '').toUpperCase().replace(/[.\s]/g, '');
   const prettyBill = (k) => k.replace(/^(HCONRES|HJRES|HRES|HR|SCONRES|SJRES|SRES|S)(\d+)$/, (m, t, n) => ({ HR: 'HR', HRES: 'H.Res.', HJRES: 'H.J.Res.', HCONRES: 'H.Con.Res.', S: 'S', SRES: 'S.Res.', SJRES: 'S.J.Res.', SCONRES: 'S.Con.Res.' }[t]) + ' ' + n);
+  const PLACE_NAMES = { 'house:calendar': 'House: reported by committees', 'house:from': 'House: from the Senate', 'senate:calendar': 'Senate: on the calendar', 'senate:from': 'Senate: from the House', off: 'not waiting' };
+  const boNote = (o) => [o.hidden && 'Hidden from the boards', o.status && 'Marked ' + o.status, o.place && 'Waiting for the floor: ' + PLACE_NAMES[o.place], o.title && 'Title: ' + o.title].filter(Boolean).join(' \u00b7 ');
   const drawBo = () => {
     const box = $('bo'); box.textContent = '';
     const keys = Object.keys(bo.map);
     if (!keys.length) { box.appendChild(el('p', 'adm-empty', 'No bill is hidden or set by hand.')); return; }
     keys.forEach((k) => {
       const o = bo.map[k];
-      const row = item(prettyBill(k), o.hidden ? 'Hidden from Bills This Week' : 'Marked ' + o.status, o.at ? 'Since ' + nice(o.at) : '', '', async () => {
+      const row = item(prettyBill(k), boNote(o), o.at ? 'Since ' + nice(o.at) : '', '', async () => {
         try { bo.map = STAGING ? (delete bo.map[k], bo.map) : await boCall('POST', { action: 'clear', id: k }); drawBo(); boSay('Cleared. The site goes back to its own reading.', 'good'); } catch (err) { boSay(err.message, 'bad'); }
       });
       const rm = row.lastElementChild; rm.textContent = 'Clear'; rm.classList.remove('adm-danger');
       box.appendChild(row);
     });
   };
-  $('bo-v').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; bo.verb = b.dataset.v; pick($('bo-v'), bo.verb, 'v'); });
+  // the Move and Title rows slide open and shut (.adm-collapse)
+  const boRows = () => {
+    const place = bo.verb === 'place', title = bo.verb === 'title';
+    if (place || title) { $('bo-place-row').hidden = !place; $('bo-title-row').hidden = !title; }   // switch which row the fold holds only while it is open, so closing keeps its height
+    $('bo-more').classList.toggle('open', place || title);
+  };
+  $('bo-v').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; bo.verb = b.dataset.v; pick($('bo-v'), bo.verb, 'v'); boRows(); });
+  $('bo-p').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; bo.place = b.dataset.v; pick($('bo-p'), bo.place, 'v'); });
   $('bo-form').addEventListener('submit', async (ev) => {
     ev.preventDefault(); boSay('');
     const id = normBill($('bo-bill').value);
     if (!id) { boSay('A bill number is needed.', 'bad'); return; }
-    const body = bo.verb === 'hidden' ? { action: 'set', id, hidden: true } : { action: 'set', id, status: bo.verb };
+    const title = $('bo-title').value.trim();
+    if (bo.verb === 'title' && !title) { boSay('A title is needed.', 'bad'); return; }
+    const body = bo.verb === 'hidden' ? { action: 'set', id, hidden: true } : bo.verb === 'place' ? { action: 'set', id, place: bo.place } : bo.verb === 'title' ? { action: 'set', id, title } : { action: 'set', id, status: bo.verb };
     const btn = $('bo-add'); btn.disabled = true;
     try {
-      if (STAGING) bo.map[id] = bo.verb === 'hidden' ? { hidden: true, at: iso(new Date()) } : { status: bo.verb, at: iso(new Date()) };
+      if (STAGING) { const e = { ...(bo.map[id] || {}), at: iso(new Date()) }; if (body.hidden) { e.hidden = true; delete e.status; } else if (body.status) { e.status = body.status; delete e.hidden; } else if (body.place) e.place = body.place; else e.title = body.title; bo.map[id] = e; }
       else bo.map = await boCall('POST', body);
-      $('bo-bill').value = ''; drawBo(); boSay(bo.verb === 'hidden' ? 'Hidden. It leaves Bills This Week within a couple of minutes.' : 'Marked ' + bo.verb + '. It shows within a couple of minutes.', 'good');
+      $('bo-bill').value = ''; $('bo-title').value = ''; drawBo();
+      boSay(bo.verb === 'hidden' ? 'Hidden. It leaves the boards within a couple of minutes.' : bo.verb === 'place' ? 'Moved. It shows within a minute.' : bo.verb === 'title' ? 'Title set. It shows within a couple of minutes.' : 'Marked ' + bo.verb + '. It shows within a couple of minutes.', 'good');
     } catch (err) { boSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => { try { if (!STAGING) bo.map = await boCall('GET'); } catch (err) { boSay(err.message, 'bad'); } drawBo(); })();
