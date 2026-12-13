@@ -14175,7 +14175,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .has-members .lead-card[data-open-member] { border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
 .has-members .lead-card[data-open-member]:not(.is-big) { padding: var(--sp-8); margin: calc(-1 * var(--sp-8)); }
 .has-members .lead-card.is-big[data-open-member] { border-radius: var(--radius-12); }
-.has-members .lead-card[data-open-member]:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.has-members .lead-card[data-open-member]:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .has-members .lead-card.is-big[data-open-member]:hover { background: color-mix(in srgb, var(--bg-elevated) 100%, white 4%); }
 .has-members .lead-card[data-open-member]:hover .lead-name { color: var(--text-primary); }
 .has-members .pip-speaker[data-open-member] .pip-speaker-name { cursor: pointer; }
@@ -14234,7 +14234,7 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 
 /* Missing Members: a row opens its Member, and says so with a ghost container on hover (a faint fill and a hairline), not with a blue name. The padding is matched by a negative margin, so the text does not move. */
 .has-members #absentee-list .absentee-member[data-open-member] { padding-left: var(--sp-8); padding-right: var(--sp-8); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
-.has-members #absentee-list .absentee-member[data-open-member]:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.has-members #absentee-list .absentee-member[data-open-member]:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .has-members #absentee-list .absentee-member[data-open-member]:hover .absentee-name { color: var(--text-primary); }
 
 /* Missing Members: the same room under the numbers as above them, and the sort at the right of the key row */
@@ -14683,7 +14683,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .cw-lead { grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
 .cw-person { display: flex; align-items: center; gap: var(--sp-10); width: 100%; padding: 6px var(--sp-8); background: none; border: 0; border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
 /* the shared Member card hover (the leadership and Missing Members cards): a faint fill and a hairline ring */
-.cw-person:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.cw-person:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .cw-person:hover .mem-who b { color: var(--text-primary); }
 .cw-role { margin-left: auto; flex: none; font-style: normal; font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: uppercase; color: var(--accent-amber); white-space: nowrap; }
 .cw-h4 { margin: var(--sp-10) 0 var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
@@ -14691,7 +14691,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .cw-meet { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
 /* a meeting row's hover is the shared one (as a Member card's), with room inside it so the fill never starts at the text's edge */
 .cw-meet { box-sizing: border-box; padding: 8px var(--sp-10); border-radius: var(--radius-8); box-shadow: inset 0 0 0 1px transparent; transition: background var(--dur-150) ease, box-shadow var(--dur-150) ease; }
-.cw-meet:hover { background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px var(--border-color); }
+.cw-meet:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .mem-meet-time small { display: block; white-space: nowrap; margin-bottom: 2px; font-size: var(--fs-xs); letter-spacing: var(--track-wide); text-transform: none; color: var(--text-muted); }
 .cw-meetings { border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent); }
 .cw-bills, .mem-body .mem-floor { list-style: none; margin: 0; padding: 2px; }   /* room for the hover ring inside the clamp's clip; the rows give the 2px back */
@@ -14761,12 +14761,13 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 
 /* ONE GHOST HOVER (audit 2026-12-13): every clickable row or card that is not a bill card lights up the same way, a faint fill and a 1px inset hairline, easing over --dur-150. The inset hairline cannot be clipped by a
    scrolling list. Bill cards and the committee card keep their status colour, but as a border colour, not an outer ring (which a scroll container cuts off). */
-:root { --ghost-bg: rgba(255, 255, 255, 0.035); --ghost-ring: inset 0 0 0 1px var(--border-color); }
+:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 45%, transparent); --ghost-radius: var(--radius-8); }
 .mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
 .mem-row:hover, .cw-sub-head:hover, .whip-sched-toggle:hover, .reporter-search-result:hover, .vrec-vote-btn:hover, .airport-delay-item-link:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
-.airport-delay-item-link { padding: var(--sp-6) var(--sp-8); margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); border-radius: var(--radius-8); }
+.airport-delay-item-link { padding: var(--sp-6) var(--sp-8); margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); }
+.mem-row, .cw-sub-head, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member], .cw-person, .cw-meet { border-radius: var(--ghost-radius); }
 .committee-card:hover, .committee-card:focus-visible { background: rgba(139, 148, 158, 0.06); border-color: rgba(139, 148, 158, 0.35); box-shadow: none; }
 .bill-card[data-status="passed"]:hover { box-shadow: none; border-color: rgba(63, 185, 80, 0.4); }
 .bill-card[data-status="failed"]:hover { box-shadow: none; border-color: rgba(248, 81, 73, 0.4); }
