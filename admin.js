@@ -217,7 +217,10 @@
     box.scrollTop = keep;   // an edit or removal redraws the list; stay where you were
   };
   (async () => {
-    try { await apLoad(); drawAp(); drawFd(); } catch { $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
+    try { await apLoad(); drawAp(); drawFd(); } catch (e) {
+      // staging cannot always reach the live API; show the funding field with a sample date so the change can still be tried
+      if (STAGING) { apData = { fiscalYear: 2027, stages: [], bills: [], funding: { through: '2027-03-19' } }; drawAp(); drawFd(); $('ap').appendChild(el('p', 'adm-empty', 'Sample data: the live appropriations bills could not be read from here.')); return; }
+      $('ap').textContent = ''; $('ap').appendChild(el('p', 'adm-empty', 'The appropriations bills could not be read just now.')); }
   })();
   // ── What's new ──────────────────────────────────────────────────────────────
   // The whole list is saved at once to /admin/api/whats-new. Until something is saved the site uses the list built into lib/whats-new.js, so the first save starts from that list and nothing disappears.
