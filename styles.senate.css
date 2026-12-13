@@ -7853,12 +7853,14 @@ body:has(.rules-page-rule) { overflow-x: clip; }
   .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; }
 }
 :root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); --ghost-radius: var(--radius-8); }
-.reporter-search-result, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
+.reporter-search-result, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
-.reporter-search-result:hover, .airport-delay-item-link:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
-.airport-delay-item-link { padding: var(--sp-6) var(--sp-8); margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); }
-.reporter-search-result, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] { border-radius: var(--ghost-radius); }
+.reporter-search-result:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
+.airport-delay-item { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
+.airport-delay-item-link:hover { opacity: 1; }
+.airport-delay-item-link:hover .airport-delay-item { background: var(--ghost-bg); border-color: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); }
+.reporter-search-result, .lead-card[data-open-member], .absentee-member[data-open-member] { border-radius: var(--ghost-radius); }
 .bill-card[data-status="passed"]:hover { box-shadow: none; border-color: rgba(63, 185, 80, 0.4); }
 .bill-card[data-status="failed"]:hover { box-shadow: none; border-color: rgba(248, 81, 73, 0.4); }
 .bill-card[data-status="roll-call"]:hover { box-shadow: none; border-color: rgba(210, 153, 34, 0.4); }
@@ -7873,3 +7875,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
   .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; }
 }
 .amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }
+.reporter-search-result:hover { border-bottom-color: transparent; }
+:root { --ghost-border: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); }
