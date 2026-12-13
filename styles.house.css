@@ -13578,3 +13578,9 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .tm-ag-row { border-radius: var(--ghost-radius); }
 .tm-ag-row:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .tm-ag-row.is-now:hover { background: rgba(63, 185, 80, .14); }
+
+:root { --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); --chip-hover-bg: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
+.clamp-toggle, .amdt-pdf-btn, .bill-copy-link, .dp-toggle, .dp-signers-btn, .bill-doc-link { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.clamp-toggle:hover, .clamp-toggle:focus-visible, .bill-copy-link:hover { background: var(--ghost-bg-solid); color: var(--text-primary); border-color: var(--text-muted); }
+.amdt-pdf-btn:hover { background: var(--ghost-bg); color: var(--text-primary); border-color: var(--text-muted); }
+.dp-toggle:hover, .dp-signers-btn:hover, .bill-doc-link:hover { background: var(--chip-hover-bg); border-color: var(--accent-blue); }

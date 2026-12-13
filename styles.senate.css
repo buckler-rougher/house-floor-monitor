@@ -7873,3 +7873,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }
   .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; }
 }
 .amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }
+:root { --ghost-bg-solid: color-mix(in srgb, var(--bg-elevated) 95%, white); --chip-hover-bg: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
+.clamp-toggle, .bill-copy-link { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.clamp-toggle:hover, .clamp-toggle:focus-visible, .bill-copy-link:hover { background: var(--ghost-bg-solid); color: var(--text-primary); border-color: var(--text-muted); }
