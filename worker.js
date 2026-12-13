@@ -5718,12 +5718,19 @@ async function handleHouseCalendar(env, dateParam) {
 // ── /api/special-rule?n=1656 ─────────────────────────────────────────────────
 // What a special rule does, read from its text by lib/special-rule.js (patterns, no model) and put in the shape the page draws (lib/special-rule-model.js). The text is GovInfo's
 // enrolled or reported print of the resolution (BILLS-119hres<N>rh | eh | ih), never anything but the House's own words. An extension is a chain across rules (a later rule changes an
-// earlier one's dates), so the rules are kept together in KV (`special-rules-corpus-v1`: text by number, and the date each was agreed to). It starts with the 61 of the 119th Congress
-// (SPECIAL_RULE_SEED) and grows by the rules asked for; a call reads at most SPECIAL_RULE_BATCH missing ones (Worker subrequest budget) and says `complete: false` until they are in,
-// so the page asks again. A rule nobody has asked for yet and not in the seed is not in a chain: BETA, and the modal says so.
+// earlier one's dates, and Congress.gov does not link an old rule forward to the ones that amend it), so every rule of the Congress is read and kept together in KV
+// (`special-rules-corpus-v1`: text by number, what became of each, and the list of rules found).
+//
+// Nothing here is typed in. The rules are DISCOVERED: Congress.gov's list of H.Res. is scanned for titles that begin "Providing for consideration" (a first pass over the whole list, a few
+// pages a call, then only what changed since); a resolution still sitting in the Rules Committee with no report, or a discharge petition, is not a rule yet and is left out until its
+// latest action says otherwise. What became of each is read from its actions (SpecialRule.outcome): the date it was agreed to, or that the vote on agreeing failed or it was laid on
+// the table, in which case it starts and extends nothing. SPECIAL_RULE_SEED and SPECIAL_RULE_AGREED_SEED are only the fallback, used while Congress.gov cannot be read (no key, or
+// nothing found yet). A call reads at most SPECIAL_RULE_BATCH texts and SPECIAL_RULE_OUTCOMES outcomes (Worker subrequest budget) and says `complete: false` until all are in, so the page asks again.
 const SPECIAL_RULE_SEED = [53, 93, 122, 161, 177, 211, 242, 282, 294, 313, 354, 377, 405, 426, 436, 458, 489, 499, 530, 566, 580, 672, 682, 707, 722, 873, 879, 916, 936, 951, 953, 977, 988, 992, 1009, 1014, 1032, 1042, 1057, 1075, 1095, 1115, 1131, 1174, 1175, 1189, 1224, 1247, 1275, 1300, 1333, 1345, 1377, 1398, 1423, 1438, 1499, 1530, 1596, 1650, 1656];
-const SPECIAL_RULE_AGREED_SEED = { 211: '2025-03-11', 313: '2025-04-09', 354: '2025-04-29', 707: '2025-09-16', 722: '2025-09-17', 1042: '2026-02-10', 1131: '2026-03-25' };
+const SPECIAL_RULE_AGREED_SEED = { 211: '2025-03-11', 313: '2025-04-09', 354: '2025-04-29', 707: '2025-09-16', 722: '2025-09-17', 1131: '2026-03-25' };
 const SPECIAL_RULE_BATCH = 14;
+const SPECIAL_RULE_OUTCOMES = 10;
+const SPECIAL_RULE_PAGES = 2;   // list pages a call
 
 async function fetchSpecialRuleText(n) {
   for (const v of ['rh', 'eh', 'ih']) {   // reported, engrossed (agreed), introduced: the first print that exists
@@ -5736,26 +5743,68 @@ async function fetchSpecialRuleText(n) {
   return null;
 }
 
-// the date the House agreed to a resolution: the Congress.gov action "Agreed to ..." / "On agreeing to the resolution ... Passed". null when it has not or cannot be read.
-async function fetchSpecialRuleAgreed(n) {
+// what became of a resolution: { state: 'agreed', date } | 'failed' | 'tabled' | 'pending'. null when Congress.gov cannot be read (nothing is concluded from a failed call).
+async function fetchSpecialRuleOutcome(n) {
   if (!_congressApiKey) return null;
   const r = await fetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres/${n}/actions?api_key=${_congressApiKey}&limit=250&format=json`, { headers: BOT_HEADERS, signal: AbortSignal.timeout(10_000) });
   if (!r.ok) return null;
-  const acts = (await r.json()).actions || [];
-  const hit = acts.find((a) => /^(agreed to|on agreeing to the resolution|passed)/i.test(String(a.text || '').trim()) && !/not agreed|failed|motion to reconsider/i.test(a.text || ''));
-  return hit && /^\d{4}-\d{2}-\d{2}$/.test(hit.actionDate || '') ? hit.actionDate : null;
+  return globalThis.SpecialRule.outcome((await r.json()).actions || []);
+}
+
+// A special rule's title; "Providing for consideration of…" is the House's own form (the 1,696 H.Res. of the 119th hold no other kind that is reported).
+const isSpecialRuleTitle = (t) => /^providing for (the )?consideration of/i.test(String(t || ''));
+// not a rule yet: never reported by the Rules Committee, or a discharge petition filed on it
+const isUnreportedRule = (la) => /^referred to the house committee on rules|^motion to discharge committee filed/i.test(String(la || '').trim());
+const congressStamp = (ms) => new Date(ms).toISOString().slice(0, 19) + 'Z';
+
+// Walks Congress.gov's H.Res. list into state.found ({ number: latest action text }). state.scan: { offset, startedAt, done } for the first pass, then { at, inc } for the changes since.
+async function discoverSpecialRules(state) {
+  if (!_congressApiKey) return false;
+  const sc = state.scan = state.scan || { offset: 0, startedAt: null, done: false, at: null, inc: 0, checked: 0, sweep: null };
+  const now = Date.now();
+  if (sc.done && now - sc.checked < 3 * 3600e3 && !sc.inc) return true;
+  if (!sc.done && !sc.startedAt) sc.startedAt = now - 3600e3;
+  const incremental = sc.done;
+  if (incremental && !sc.inc) sc.sweep = now - 3600e3;   // a sweep for what changed since `at` starts here; `at` moves to this only when the sweep has read everything
+  let ok = true;
+  for (let i = 0; i < SPECIAL_RULE_PAGES; i++) {
+    const off = incremental ? sc.inc : Math.max(0, sc.offset - 5);   // the first pass sorts oldest-update first and overlaps a little: a bill updated mid-pass moves
+    const q = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres?api_key=${_congressApiKey}&limit=250&offset=${off}&sort=updateDate+asc&format=json` + (incremental ? `&fromDateTime=${congressStamp(sc.at)}` : '');
+    const r = await fetch(q, { headers: BOT_HEADERS, signal: AbortSignal.timeout(12_000) });
+    if (!r.ok) { ok = false; break; }
+    const j = await r.json();
+    const bills = j.bills || [];
+    for (const b of bills) if (isSpecialRuleTitle(b.title)) state.found[b.number] = (b.latestAction && b.latestAction.text) || '';
+    const count = (j.pagination && j.pagination.count) || 0;
+    const next = off + bills.length;
+    if (incremental) sc.inc = next >= count ? 0 : next; else sc.offset = next;
+    if (next >= count || !bills.length) {
+      if (incremental) { sc.at = sc.sweep; sc.inc = 0; } else { sc.done = true; sc.at = sc.startedAt; }
+      sc.checked = now;
+      break;
+    }
+  }
+  return ok;
 }
 
 async function handleSpecialRule(env, nRaw) {
   const n = Number(nRaw);
   if (!Number.isInteger(n) || n < 1 || n > 99999) return new Response(JSON.stringify({ error: 'n must be a resolution number' }), { status: 400, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   const today = getTodayDateET(); const iso = `${today.slice(0, 4)}-${today.slice(4, 6)}-${today.slice(6, 8)}`;
-  return kvCache(env, `special-rule-${n}-${iso}-v2`, 600, async () => {
+  return kvCache(env, `special-rule-${n}-${iso}-v3`, 600, async () => {
     const KEY = `special-rules-corpus-v1`;
-    const state = (env.HLS_CACHE && await env.HLS_CACHE.get(KEY, 'json')) || { bodies: {}, agreed: { ...SPECIAL_RULE_AGREED_SEED }, none: {} };
+    const state = (env.HLS_CACHE && await env.HLS_CACHE.get(KEY, 'json')) || {};
+    for (const k of ['bodies', 'agreed', 'none', 'found', 'notAdopted', 'tried']) state[k] = state[k] || {};
     const before = JSON.stringify(state);
-    // the asked-for rule first, then the seed, SPECIAL_RULE_BATCH texts at most
-    const want = [n, ...SPECIAL_RULE_SEED].filter((x, i, a) => a.indexOf(x) === i && !state.bodies[x] && !(state.none[x] > Date.now() - 6 * 3600e3));
+    if (state.v !== 2) { state.agreed = {}; state.v = 2; }   // dates of the first version came from a typed list (and one of its rules had in fact failed): read again from the actions
+    // the rules of the Congress, found on Congress.gov. The seed stands in only while that has found nothing.
+    let discovered = false;
+    try { discovered = await discoverSpecialRules(state); } catch (e) { console.warn('[special-rule] discover', e.message); }
+    const found = Object.keys(state.found).map(Number).filter((x) => !isUnreportedRule(state.found[x]));
+    const listed = (found.length ? found : SPECIAL_RULE_SEED).sort((a, b) => b - a);   // newest first: a new rule matters before an old one
+    const known = (x) => state.notAdopted[x];
+    // the asked-for rule first, then the rest, SPECIAL_RULE_BATCH texts at most (a rule the House did not adopt is read only when it is the one asked for)
+    const want = [n, ...listed].filter((x, i, a) => a.indexOf(x) === i && !state.bodies[x] && !(state.none[x] > Date.now() - 6 * 3600e3) && (x === n || !known(x)));
     const batch = want.slice(0, SPECIAL_RULE_BATCH);
     let askedFailed = null;
     for (let i = 0; i < batch.length; i += 5) {
@@ -5764,23 +5813,28 @@ async function handleSpecialRule(env, nRaw) {
       }));
     }
     if (askedFailed && !state.bodies[n]) throw askedFailed;   // govinfo down: an error, not a held "no such rule"
+    // what became of each: agreed (with its date), failed, laid on the table, or still pending (looked at again soon, since a rule is voted on the day it is reported)
+    const needsOutcome = (x) => !state.agreed[x] && !state.notAdopted[x] && !(state.tried[x] > Date.now() - 20 * 60e3);
+    const pendingList = [n, ...listed].filter((x, i, a) => a.indexOf(x) === i && state.bodies[x] && needsOutcome(x)).slice(0, SPECIAL_RULE_OUTCOMES);
+    await Promise.all(pendingList.map(async (x) => {
+      try {
+        const o = await fetchSpecialRuleOutcome(x);
+        if (!o) return;
+        if (o.state === 'agreed') state.agreed[x] = o.date;
+        else if (o.state === 'failed' || o.state === 'tabled') state.notAdopted[x] = o.state;
+        else state.tried[x] = Date.now();
+      } catch (e) { console.warn('[special-rule]', e.message); }
+    }));
     const rules = {};
-    for (const [k, b] of Object.entries(state.bodies)) rules[k] = { parsed: globalThis.SpecialRule.parse(b), agreed: state.agreed[k] || null };
-    // dates for the rules in the chains of the one asked for
-    if (rules[n]) {
-      const chainNums = new Set([n]);
-      for (const p of rules[n].parsed.provisions) {
-        if (p.kind === 'amends-earlier') chainNums.add(Number(p.resolution));
-        if (p.kind === 'days-not-count' || p.kind === 'nea-not-apply') for (const later of Object.keys(rules)) for (const q of rules[later].parsed.provisions) if (q.kind === 'amends-earlier' && Number(q.resolution) === n) chainNums.add(Number(later));
-      }
-      const missing = [...chainNums].filter((x) => rules[x] && !state.agreed[x] && !(state.agreedTried && state.agreedTried[x] > Date.now() - 6 * 3600e3)).slice(0, 5);
-      state.agreedTried = state.agreedTried || {};
-      await Promise.all(missing.map(async (x) => { try { const d = await fetchSpecialRuleAgreed(x); if (d) { state.agreed[x] = d; rules[x].agreed = d; } else state.agreedTried[x] = Date.now(); } catch (e) { console.warn('[special-rule]', e.message); } }));
+    for (const [k, b] of Object.entries(state.bodies)) {
+      if (state.notAdopted[k] && Number(k) !== n) continue;   // a lost or tabled rule is no step in anyone's chain
+      rules[k] = { parsed: globalThis.SpecialRule.parse(b), agreed: state.agreed[k] || SPECIAL_RULE_AGREED_SEED[k] || null, notAdopted: state.notAdopted[k] || null };
     }
     if (env.HLS_CACHE && JSON.stringify(state) !== before) await env.HLS_CACHE.put(KEY, JSON.stringify(state));   // written only when it changed
-    const complete = SPECIAL_RULE_SEED.every((x) => state.bodies[x] || state.none[x]);
+    const settled = (x) => (state.bodies[x] || state.none[x]) && (!state.bodies[x] || !_congressApiKey || state.agreed[x] || state.notAdopted[x] || state.tried[x]);
+    const complete = (discovered ? !!(state.scan && state.scan.done) : !_congressApiKey) && listed.every(settled);
     const model = rules[n] ? globalThis.SpecialRuleModel.build(rules, n, iso, globalThis.HouseRuleClauses) : null;
-    return new Response(JSON.stringify({ n, model, complete, source: `https://www.govinfo.gov/app/details/BILLS-${CURRENT_CONGRESS}hres${n}`, today: iso }), {
+    return new Response(JSON.stringify({ n, model, complete, adopted: model ? !model.notAdopted : null, source: `https://www.govinfo.gov/app/details/BILLS-${CURRENT_CONGRESS}hres${n}`, today: iso }), {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${complete ? 600 : 20}` },
     });
   }, 600, { ttlOf: (body) => { try { return JSON.parse(body).complete ? 600 : 20; } catch { return 20; } } });
