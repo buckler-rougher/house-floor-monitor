@@ -18,7 +18,7 @@ const ITEMS = [
   ['Bill card: roll call', '.bill-card', '<div style="width:100%"><button type="button" class="bill-card" data-status="roll-call"><span class="bill-status"></span><span style="flex:1">HR 3456—Third Act</span><span class="bill-chevron">›</span></button></div>'],
   ['Bill card: scheduled', '.bill-card', '<div style="width:100%"><button type="button" class="bill-card" data-status="scheduled"><span class="bill-status"></span><span style="flex:1">HR 4567—Fourth Act</span><span class="bill-chevron">›</span></button></div>'],
   ['Committee card', '.committee-card', '<div style="width:100%"><button type="button" class="committee-card"><span class="committee-room">2118 RHOB</span><span class="committee-what">Rules Committee</span></button></div>'],
-  ['Airport delay', '.airport-delay-item', '<div style="width:100%"><a href="#" class="airport-delay-item-link"><div class="airport-delay-item"><div class="airport-info-col"><span class="airport-info">DCA · Ronald Reagan National Airport</span><span class="airport-item-sub">No delay reported</span></div><span class="airport-status normal">No delays</span></div></a></div>'],
+  ['Airport delay', '.airport-delay-item-link', '<div style="width:100%"><a href="#" class="airport-delay-item-link"><div class="airport-delay-item"><div class="airport-info-col"><span class="airport-info">DCA · Ronald Reagan National Airport</span><span class="airport-item-sub">No delay reported</span></div><span class="airport-status normal">No delays</span></div></a></div>'],
   ['Members window: subcommittee header (.cw-sub-head)', '.cw-sub-head', '<div style="width:100%"><button type="button" class="cw-sub-head"><span class="cw-sub-name"><b>Subcommittee on Example</b></span></button></div>'],
   ['Whip schedule toggle', '.whip-sched-toggle', '<button type="button" class="whip-sched-toggle">Show original text</button>'],
   ['Member card: votes most like theirs (.mem-like)', '.mem-like', '<div class="mem-likes" style="grid-template-columns:1fr"><button type="button" class="mem-like"><span class="mem-photo" style="width:34px;height:34px"></span><span><b>Michael K. Simpson</b><i>R-ID</i></span><em>99%</em></button></div>'],
@@ -54,7 +54,7 @@ function metrics() {
   let h = '<h2>Measured on the hover cells (computed styles, After stylesheet)</h2><table id="m"><tr><th>Element</th><th>Corner radius</th><th>Fill</th><th>Hairline / border</th><th>Padding</th><th>Height</th></tr>';
   names.forEach((n, i) => {
     const el = cells[i * 6 + 3].shadowRoot.querySelector('.fh'); if (!el) return;
-    const c = getComputedStyle(el), r = el.getBoundingClientRect();
+    const mel = el.querySelector('.airport-delay-item') || el; const c = getComputedStyle(mel), r = mel.getBoundingClientRect();
     const line = c.boxShadow !== 'none' ? rgb(c.boxShadow).replace(/ 0px 0px 0px 1px inset/, ' inset 1px') : (c.borderTopWidth !== '0px' ? c.borderTopWidth + ' ' + rgb(c.borderTopColor) : 'none');
     h += `<tr><td>${n}</td><td>${c.borderRadius}</td><td>${rgb(c.backgroundColor)}</td><td>${line}</td><td>${c.padding}</td><td>${Math.round(r.height)}px</td></tr>`;
   });
