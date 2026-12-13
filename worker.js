@@ -7361,7 +7361,7 @@ async function handleSenateLeadership(env) {
 // Uses Congress.gov to find recent H.Res. bills whose titles indicate they are
 // "providing for consideration of" a floor bill.
 async function handleRules(request, env) {
-  return kvCache(env, 'rules_v7', 30 * 60, async () => {
+  return kvCache(env, 'rules_v8', 30 * 60, async () => {
     try {
       // Fetch the most recently-updated H.Res. bills for the current Congress.
       // Special rules are always H.Res. and their titles start with "Providing for consideration of…"
@@ -7392,6 +7392,7 @@ async function handleRules(request, env) {
             // Find the House passage action that contains a vote count (e.g. "208 - 207")
             let passageVote = null;
             let passageRoll = null;
+            let passageFailed = false;
             if (actionsResp.ok) {
               const actionsData = await actionsResp.json();
               const passageAction = (actionsData.actions || []).find(a => {
@@ -7404,17 +7405,21 @@ async function handleRules(request, env) {
                 if (m) passageVote = `${m[1].replace(/,/g,'')}-${m[2].replace(/,/g,'')}`;
                 const r = passageAction.text.match(/\(\s*Roll\s*(?:no\.?|call)\s*(\d+)\s*\)/i);
                 if (r) passageRoll = r[1];
+                // A rule that lost reads "On agreeing to the resolution Failed by the Yeas and Nays: 205 - 220", and the later "Motion to reconsider laid on the table. Agreed to" is
+                // what the latest action says: the tally and the word "Failed" decide, not that motion.
+                const [ys, ns] = [Number(m && m[1].replace(/,/g, '')), Number(m && m[2].replace(/,/g, ''))];
+                passageFailed = /\b(failed|not agreed to|rejected)\b/i.test(passageAction.text) || (ys < ns);
               }
             }
-            return { billDetail, passageVote, passageRoll };
-          } catch { return { billDetail: null, passageVote: null, passageRoll: null }; }
+            return { billDetail, passageVote, passageRoll, passageFailed };
+          } catch { return { billDetail: null, passageVote: null, passageRoll: null, passageFailed: false }; }
         })
       );
 
       const rules = [];
       for (let i = 0; i < candidates.length; i++) {
         const bill = candidates[i];
-        const { billDetail, passageVote, passageRoll } = details[i] || {};
+        const { billDetail, passageVote, passageRoll, passageFailed } = details[i] || {};
         const title = bill.title || '';
 
         // Extract all bill IDs mentioned in the title (the bills this rule covers).
@@ -7429,7 +7434,8 @@ async function handleRules(request, env) {
 
         // Status: passed = cleared the House; reported = out of Rules Committee only
         const actionText = (bill.latestAction?.text || '').toLowerCase();
-        const ruleStatus = /passed|agreed to/i.test(actionText) ? 'passed'
+        const ruleStatus = passageFailed ? 'failed'
+                         : /passed|agreed to/i.test(actionText) ? 'passed'
                          : /reported|ordered reported/i.test(actionText) ? 'reported'
                          : 'filed';
 

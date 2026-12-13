@@ -4854,6 +4854,7 @@ function updateBillsDisplay() {
             if (rule && !seen.has(rule.hresNum)) {
                 seen.add(rule.hresNum);
                 const statusClass = rule.ruleStatus === 'passed' ? 'passed'
+                    : rule.ruleStatus === 'failed' ? 'failed'
                     : rule.ruleStatus === 'reported' ? 'scheduled'
                     : 'scheduled';
                 const statusSymbol = StatusMarks.card(rule.ruleStatus);
@@ -4864,6 +4865,7 @@ function updateBillsDisplay() {
                     ? (rule.passageRoll ? ` (Roll Call ${rule.passageRoll}): ${rule.passageVote}` : ` ${rule.passageVote}`)
                     : '';
                 const actionText = rule.ruleStatus === 'passed' ? `Passed${voteStr}`
+                    : rule.ruleStatus === 'failed' ? `Failed${voteStr}`
                     : rule.ruleStatus === 'reported' ? 'Reported by Rules Committee'
                     : 'Pending';
                 const ruleCardId = `hres-${rule.hresNum}`;
@@ -4872,7 +4874,7 @@ function updateBillsDisplay() {
                     id: rule.hres,
                     title: rule.title || 'Special rule governing floor consideration',
                     procedure: 'hres',
-                    status: rule.ruleStatus === 'passed' ? 'passed' : 'scheduled',
+                    status: rule.ruleStatus === 'passed' ? 'passed' : rule.ruleStatus === 'failed' ? 'failed' : 'scheduled',
                     statusText: actionText,
                     latestAction: actionText,
                     congressUrl,
