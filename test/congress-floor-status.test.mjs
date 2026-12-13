@@ -14,7 +14,7 @@ const ok = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 ok('agreeing to a motion to refer disposes of the resolution, with the roll call and tally', () => {
   const s = act('On motion to refer Agreed to by the Yeas and Nays: 211 - 204 (Roll no. 317).');
   assert.strictEqual(s.status, 'disposed');
-  assert.strictEqual(s.statusText, 'Referred (Roll Call 317): 211-204');
+  assert.strictEqual(s.statusText, 'Referred (Roll Call 317): 211‒204');
 });
 
 ok('agreeing to a motion to table does the same', () => {
@@ -37,7 +37,7 @@ ok('motion to reconsider laid on the table is nothing', () => {
 });
 
 ok('passage is still passage: recorded, voice, suspension; failure is still failure', () => {
-  assert.strictEqual(act('On passage Passed by the Yeas and Nays: 295 - 128 (Roll no. 321).').statusText, 'Passed (Roll Call 321): 295-128');
+  assert.strictEqual(act('On passage Passed by the Yeas and Nays: 295 - 128 (Roll no. 321).').statusText, 'Passed (Roll Call 321): 295‒128');
   assert.strictEqual(act('On passage Passed by voice vote.').statusText, 'Passed (voice vote)');
   assert.strictEqual(act('On motion to suspend the rules and pass the bill Agreed to by voice vote.').status, 'passed');
   assert.strictEqual(act('On passage Failed by the Yeas and Nays: 200 - 220 (Roll no. 9).').status, 'failed');

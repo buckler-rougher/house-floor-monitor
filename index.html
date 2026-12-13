@@ -29,7 +29,7 @@
           href="https://cdn.evanhollander.org/fonts/EMHMono.woff2">
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="https://cdn.evanhollander.org/fonts/EMHGrotesk.woff2">
-    <link rel="stylesheet" href="styles.house.css?v=0eed5e5cd6">
+    <link rel="stylesheet" href="styles.house.css?v=c0c4debbd5">
     <link rel="manifest" href="house.webmanifest">
     <link rel="icon" type="image/svg+xml" href="house-favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="house-favicon.png">
@@ -37,7 +37,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="house-apple-touch-icon.png">
     <!-- Dev harness (dev/README.md): fixtures, mode forcing and a frozen clock for
          CSS work. Only fetched when ?fixtures / ?mode / ?freeze is present, so
-         normal page views cost nothing. document.write is deliberate — the shim
+         normal page views cost nothing. document.write is deliberate; the shim
          must install before hls.js and app.js run. -->
     <script>
         if (/[?&](fixtures|mode|freeze|demo)=?/.test(location.search) || /^\/demo\/?$/.test(location.pathname)) {
@@ -195,7 +195,7 @@
     </div>
     <input type="text" name="website" class="suggest-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <input type="hidden" name="ref" value="house-floor" />
-    <input type="hidden" name="subject" value="House Floor Monitor — Suggestion" />
+    <input type="hidden" name="subject" value="House Floor Monitor • Suggestion" />
     <input type="hidden" name="name" value="Anonymous" />
     <div class="suggest-fields" id="suggest-error-fields" hidden>
       <label class="suggest-label" for="suggest-panel">PANEL</label>
@@ -216,7 +216,7 @@
   </form>
   <div id="suggest-success" class="suggest-success" style="display:none">
     <div class="suggest-success-icon"><span class="gi gi-check" role="img" aria-label="Sent"></span></div>
-    <div class="suggest-success-msg">GOT IT — THANKS.</div>
+    <div class="suggest-success-msg">GOT IT, THANKS.</div>
   </div>
 </div>
 
@@ -302,7 +302,7 @@
                     <span id="debate-rule-tag"></span>
                     <span class="panel-source debate-source" id="debate-source">Source: <a id="debate-source-link" href="https://clerk.house.gov/FloorSummary" target="_blank" rel="noopener">Legislative Activity (House Clerk)</a></span>
                 </div>
-                <!-- Panel nav — only shown when bill has amendments -->
+                <!-- Panel nav; only shown when bill has amendments -->
                 <div class="bill-panel-nav" id="debate-panel-nav" style="display:none">
                     <button class="bill-panel-nav-btn is-active" data-panel="bill">Bill Details</button>
                     <button class="bill-panel-nav-btn" data-panel="amendments">Amendments<span class="debate-amendments-count" id="debate-amendments-count"></span></button>
@@ -430,7 +430,7 @@
                         <div class="calendar-card ai-card">
                             <div class="calendar-card-body">
                                 <p class="special-order-explainer">
-                                    Special-order speeches generally follow the end of legislative business, in a period of up to four hours that may not run past 10 p.m., divided evenly between the parties. Members reserve time through their party leadership and are limited to one special-order speech a week. Each party may reserve its first hour for its leaders, and its second hour is divided into two 30-minute periods. A speech may last no more than one hour during a party's first hour and 30 minutes during its second, and those allocations cannot be extended by unanimous consent.
+                                    Special-order speeches generally follow the end of legislative business, in a period of up to four hours that may not run past 10 PM, divided evenly between the parties. Members reserve time through their party leadership and are limited to one special-order speech a week. Each party may reserve its first hour for its leaders, and its second hour is divided into two 30-minute periods. A speech may last no more than one hour during a party's first hour and 30 minutes during its second, and those allocations cannot be extended by unanimous consent.
                                 </p>
                             </div>
                             <button class="calendar-card-toggle" type="button" aria-expanded="false" aria-label="Show all"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h9" /><path class="v" d="M6 1.5v9" /></svg></button>
@@ -1133,7 +1133,7 @@
                 </div>
                 <div class="new-session-content">
                     <div class="new-session-description-line" id="new-session-description-line">
-                        The House has convened pursuant to the 20th Amendment to the Constitution.
+                        The House has convened pursuant to the Twentieth Amendment to the Constitution.
                     </div>
                 </div>
             
@@ -1582,7 +1582,7 @@
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.73" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                         TRACKED
                     </button>
-                    <button class="bills-sort-btn bills-alerts-btn" id="bills-alerts-btn" data-tooltip="Notifies you while this tab stays open (background is fine) — closing the tab or browser stops alerts">
+                    <button class="bills-sort-btn bills-alerts-btn" id="bills-alerts-btn" data-tooltip="Notifies you while this tab stays open (background is fine); closing the tab or browser stops alerts">
                         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.73" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                         ALERTS
                     </button>
@@ -1596,7 +1596,7 @@
                 <div class="bills-columns">
                     <!-- col 1: SPECIAL RULE(S) + UNDER RULE + MAY BE CONSIDERED -->
                     <div class="bills-column">
-                        <!-- SPECIAL RULE(S) — shown above UNDER RULE when a rule is in play -->
+                        <!-- SPECIAL RULE(S); shown above UNDER RULE when a rule is in play -->
                         <div class="bills-column-header" id="rule-governing-section" style="display:none">
                             <div class="bills-column-header-left">
                                 <span class="bills-column-title" id="special-rules-header">SPECIAL RULES</span>
@@ -1604,7 +1604,7 @@
                             <button class="info-btn" data-info="under-rule" aria-label="About special rules">?</button>
                         </div>
                         <div class="bills-list" id="rule-tags-container" style="display:none"></div>
-                        <!-- UNDER RULE header — bills-column-header-sub added by JS only when Special Rules section above is visible -->
+                        <!-- UNDER RULE header; bills-column-header-sub added by JS only when Special Rules section above is visible -->
                         <div class="bills-column-header">
                             <div class="bills-column-header-left">
                                 <span class="bills-column-title" id="rule-bills-title">SUBJECT TO A RULE</span>
@@ -1854,7 +1854,7 @@
      hls.js still executes before app.js exactly as it did when synchronous. -->
 <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.6.16/dist/hls.min.js" integrity="sha384-5E8B0pTlZZJMabWpC0fyYf6OUpe15jJij34BqBAh4NXoHAlLNOjCPRrwtOXOQFAn" crossorigin="anonymous"></script>
 
-        <!-- PiP — always-on live feed, click to expand -->
+        <!-- PiP; always-on live feed, click to expand -->
         <div id="pip-backdrop" class="pip-backdrop"></div>
         <div id="floor-feed" class="floor-feed" aria-label="Live floor feed">
             <div class="floor-feed-header">
@@ -1889,12 +1889,12 @@
             <div class="pip-speaker" id="pip-speaker" hidden>
                 <!-- Says what the name means. Without it the row is a member's face and
                      party under a live camera, which reads as "who is on screen" rather
-                     than "who has the floor" — and those differ constantly, since the
+                     than "who has the floor"; and those differ constantly, since the
                      camera holds on the chair while somebody else is speaking. -->
                 <!-- A real level meter, not a picture of one: the bars are driven from
                      the floor audio by the tap in app.js, so they move when somebody is
                      actually talking. They rest at a flat idle height when there is no
-                     signal — House adjourned, stream paused, or the audio tap refused —
+                     signal; House adjourned, stream paused, or the audio tap refused —
                      so the row still reads as an icon rather than disappearing. -->
                 <svg class="pip-speaker-wave" id="pip-speaker-wave" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
                     <rect x="2.6" y="9.7" width="2.6" height="4.6" rx="1.3"/>
@@ -2044,7 +2044,8 @@
     <!-- Shared bill-id rules, used by app.js and worker.js alike. Plain script,
          loaded before app.js so it is a simple synchronous global. -->
     <script defer src="lib/status-marks.js?v=c6e8386aa9"></script>
-    <script defer src="lib/bill-id.js?v=7d996ce74b"></script>
+    <script defer src="lib/bill-id.js?v=3c47f2d046"></script>
+    <script defer src="lib/meridiem.js?v=efa51c7b77"></script>
     <script defer src="lib/util.js?v=af981989c4"></script>
     <script defer src="lib/source-error.js?v=faa0d27d72"></script>
     <script defer src="lib/placeholders.js?v=468ac3f9c1"></script>
@@ -2054,14 +2055,14 @@
     <script defer src="lib/panel-notices.js?v=6a52c7af9b"></script>
     <script defer src="lib/actions.js?v=e745328fd8"></script>
     <script defer src="lib/segmented.js?v=05b927a89b"></script>
-    <script defer src="lib/search-field.js?v=4723884e8c"></script>
-    <script defer src="lib/convening.js?v=1cf0660272"></script>
+    <script defer src="lib/search-field.js?v=c70b0c45d4"></script>
+    <script defer src="lib/convening.js?v=e2cc39214b"></script>
     <script defer src="lib/party-balance.js?v=fca28b6cb3"></script>
     <script defer src="lib/leadership.js?v=a9cc7f084d"></script>
-    <script defer src="lib/committees.js?v=1959a26376"></script>
+    <script defer src="lib/committees.js?v=4b2658ea40"></script>
     <script defer src="lib/committee-filter.js?v=a4407e3b55"></script>
-    <script defer src="lib/bill-sections.js?v=185cf422e9"></script>
-    <script defer src="lib/remote-bill.js?v=6b03d51f3b"></script>
+    <script defer src="lib/bill-sections.js?v=145a11bd89"></script>
+    <script defer src="lib/remote-bill.js?v=a006cb0db4"></script>
     <script defer src="lib/special-rule-model.js?v=5c9234f5f9"></script>
     <script defer src="lib/rule-modal.js?v=f4fb039fd3"></script>
     <script defer src="lib/list-sync.js?v=a2606202a4"></script>
@@ -2071,43 +2072,43 @@
     <script defer src="lib/scroll-guard.js?v=8f26383c31"></script>
     <script defer src="lib/scroll-restore.js?v=eb12614619"></script>
     <script defer src="lib/toc.js?v=b352a74a11"></script>
-    <script defer src="lib/pipeline-panel.js?v=11b8bd3067"></script>
-    <script defer src="lib/approps-panel.js?v=7a0eb65eef"></script>
+    <script defer src="lib/pipeline-panel.js?v=23b5775bd1"></script>
+    <script defer src="lib/approps-panel.js?v=eb8de24c7a"></script>
     <script defer src="lib/speaker-election.js?v=7a945141c9"></script>
     <script defer src="lib/speaker-panel.js?v=38a47d0cdb"></script>
-    <script defer src="lib/opening-day.js?v=ba97e83657"></script>
+    <script defer src="lib/opening-day.js?v=7e9784a5d7"></script>
     <script defer src="lib/debate-panel.js?v=df6e13bf3a"></script>
-    <script defer src="lib/source-pop.js?v=b5834f5684"></script>
+    <script defer src="lib/source-pop.js?v=52c7fedc02"></script>
     <script defer src="lib/display-style.js?v=4871d8abea"></script>
     <script defer src="lib/bill-notes.js?v=56c22e0867"></script>
     <script defer src="lib/house-wrapup.js?v=4ca9b6018b"></script>
-    <script defer src="lib/source-status.js?v=9a2b5c5c1f"></script>
+    <script defer src="lib/source-status.js?v=80747f125c"></script>
     <script defer src="lib/info-popup.js?v=83fe468fdf"></script>
     <script defer src="lib/info-content.js?v=f0a9460a57"></script>
     <script defer src="lib/clocks.js?v=41dc4fe2be"></script>
-    <script defer src="lib/session-clock.js?v=e3874181dc"></script>
-    <script defer src="lib/airport-delays.js?v=5dcb61955b"></script>
-    <script defer src="lib/voting-calendar.js?v=d2455d2817"></script>
+    <script defer src="lib/session-clock.js?v=7824518e71"></script>
+    <script defer src="lib/airport-delays.js?v=914dab8c23"></script>
+    <script defer src="lib/voting-calendar.js?v=4ae4db62fd"></script>
     <script defer src="lib/animations.js?v=a4134e6360"></script>
-    <script defer src="lib/suggest-box.js?v=b591cda49e"></script>
+    <script defer src="lib/suggest-box.js?v=2884df8975"></script>
     <script defer src="lib/header-buttons.js?v=eb437f4246"></script>
     <script defer src="lib/member-stats-core.js?v=4824de3702"></script>
     <script defer src="lib/crec-index.js?v=d54471c6b2"></script>
     <script defer src="lib/bill-record.js?v=db210b67a2"></script>
     <script defer src="lib/members.js?v=2cc2dab1d6"></script>
     <script defer src="lib/committee-window.js?v=3ca072343d"></script>
-    <script defer src="lib/floor-feed.js?v=922cef521b"></script>
+    <script defer src="lib/floor-feed.js?v=0c3bf0275b"></script>
     <script src="lib/replay-lazy.js?v=a7f9dde310"></script>
     <script defer src="lib/speaker-meter.js?v=fde26691ea"></script>
-    <script defer src="lib/reporters.js?v=97c3da71b8"></script>
+    <script defer src="lib/reporters.js?v=0e1c7840f2"></script>
     <script defer src="lib/capcam.js?v=55e8757203"></script>
     <script defer src="lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="lib/weather.js?v=9c41ebf464"></script>
     <script defer src="lib/missing-members.js?v=e85fc0e8c8"></script>
-    <script defer src="lib/floor-speaker.js?v=bc65c84d30"></script>
+    <script defer src="lib/floor-speaker.js?v=5a97f5ea00"></script>
     <script defer src="lib/caption-panels.js?v=9fcc183cd1"></script>
     <script src="lib/empty-state.js?v=414b7f0749"></script>
-    <script defer src="app.js?v=de7508e56a"></script>
+    <script defer src="app.js?v=e0f9efc982"></script>
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d4681f2dc9f7443eaa9eecbab8360f7a"}'></script>
 </body>
 </html>

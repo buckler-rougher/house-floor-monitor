@@ -27,7 +27,7 @@ const key = Object.keys(statuses).find((k) => /1655/.test(k));
 ok('the referral is the outcome of H. Res. 1655: the terminal status "disposed" (not passed, not failed) with the words saying what happened', () => {
   assert.ok(key, `no status for 1655 in ${JSON.stringify(Object.keys(statuses))}`);
   assert.strictEqual(statuses[key].status, 'disposed');
-  assert.strictEqual(statuses[key].statusText, 'Referred (Roll Call 317): 211-204');
+  assert.strictEqual(statuses[key].statusText, 'Referred (Roll Call 317): 211‒204');
 });
 
 ok('it is not given to the rule whose row follows it in the feed', () => {

@@ -2,6 +2,9 @@
 
 // Helpers both boards share (lib/util.js). Declared first so nothing can reach them early.
 const { escapeHtml, setIfChanged, MONTH_NAMES, DAY_NAMES, fmtDate, fmtDateLong } = globalThis.BoardUtil;
+// A bill number as the owner's style guide writes it: "HR 123", "S 123", "H.Res. 123". Display only; keys and data attributes keep the source's spelling (lib/bill-id.js).
+const billLabel = (x) => (globalThis.BillId ? globalThis.BillId.label(x) : String(x == null ? '' : x));
+
 
 // The groups of the Bills panel, in the order they are drawn. The first three are the Majority Leader's schedule; ALSO ON THE FLOOR is what the Clerk's floor log shows the House taking
 // up that the schedule never listed (the Worker's offScheduleBills). Every place that looks a bill up across the groups, or updates one from the proceedings, reads this one list.
@@ -12,7 +15,7 @@ const isFinalBillStatus = (s) => s === 'passed' || s === 'failed' || s === 'disp
 // Shared member photo placeholder: US flag (left) + person silhouette, scales to any size
 // The Office of the Clerk's quill, lifted out of their wordmark where it forms
 // the K. Inline and drawn in currentColor so it takes the row's colour and dims
-// with every other state, which a flat image could not do — the source art is
+// with every other state, which a flat image could not do; the source art is
 // solid navy and would vanish against this panel.
 const CLERK_QUILL = `<svg class="pip-speaker-quill" viewBox="0 0 38.82 51.71" fill="currentColor" aria-hidden="true"><path transform="translate(-153.94152,-0.020019)" d="m 167.11,18.28 c -7,9.88 -10.38,21.33 -11.93,28.17 l -1.22755,4.836119 a 0.35545882,0.35545882 52.153335 0 0 0.34414,0.442911 l 0.40824,4.57e-4 c 0.26243,2.94e-4 0.51457,-0.208562 0.5698,-0.465106 0.67491,-3.13484 2.60619,-8.850302 4.74537,-11.474362 2.92,-3.58 13.79,-7.75 19,-14.62 -5.02052,0.640969 -9.95418,1.838329 -14.71,3.57 3.39,-2.75 9.55,-5.85 17.16,-7.67 0.95314,-2.400178 1.60478,-4.909346 1.94,-7.47 -4.06722,0.666082 -8.06187,1.717482 -11.93,3.14 3.86036,-2.873623 8.19176,-5.05286 12.8,-6.44 0.38845,-1.1089223 0.88413,-2.1773136 1.48,-3.19 1.74,-3 7,-7.09 7,-7.09 0,0 -14.61,2.59 -25.65,18.26 z"/></svg>`;
 
@@ -20,7 +23,7 @@ const CLERK_QUILL = `<svg class="pip-speaker-quill" viewBox="0 0 38.82 51.71" fi
 const GAVEL_SVG = '<svg viewBox="0 -256 1792 1792" aria-hidden="true"><g transform="matrix(1,0,0,-1,-7.5932203,1262.6441)"><path fill="currentColor" d="m 1771,0 q 0,-53 -37,-90 l -107,-108 q -39,-37 -91,-37 -53,0 -90,37 l -363,364 q -38,36 -38,90 0,53 43,96 L 832,608 706,482 q -14,-14 -34,-14 -20,0 -34,14 2,-2 12.5,-12 10.5,-10 12.5,-13 2,-3 10,-11.5 8,-8.5 10,-13.5 2,-5 6,-13.5 4,-8.5 5.5,-16.5 1.5,-8 1.5,-18 0,-38 -28,-68 -3,-3 -16.5,-18 Q 638,283 632.5,277.5 627,272 614,261 q -13,-11 -22,-15.5 -9,-4.5 -22,-9 -13,-4.5 -26,-4.5 -40,0 -68,28 L 68,668 q -28,28 -28,68 0,13 4.5,26 4.5,13 9,22 4.5,9 15.5,22 11,13 16.5,18.5 5.5,5.5 20.5,19 15,13.5 18,16.5 30,28 68,28 10,0 18,-1.5 8,-1.5 16.5,-5.5 8.5,-4 13.5,-6 5,-2 13.5,-10 8.5,-8 11.5,-10 3,-2 13,-12.5 10,-10.5 12,-12.5 -14,14 -14,34 0,20 14,34 l 348,348 q 14,14 34,14 20,0 34,-14 -2,2 -12.5,12 -10.5,10 -12.5,13 -2,3 -10,11.5 -8,8.5 -10,13.5 -2,5 -6,13.5 -4,8.5 -5.5,16.5 -1.5,8 -1.5,18 0,38 28,68 3,3 16.5,18 13.5,15 19,20.5 5.5,5.5 18.5,16.5 13,11 22,15.5 9,4.5 22,9 13,4.5 26,4.5 40,0 68,-28 l 408,-408 q 28,-28 28,-68 0,-13 -4.5,-26 -4.5,-13 -9,-22 -4.5,-9 -15.5,-22 -11,-13 -16.5,-18.5 -5.5,-5.5 -20.5,-19 -15,-13.5 -18,-16.5 -30,-28 -68,-28 -10,0 -18,1.5 -8,1.5 -16.5,5.5 -8.5,4 -13.5,6 -5,2 -13.5,10 -8.5,8 -11.5,10 -3,2 -13,12.5 -10,10.5 -12,12.5 14,-14 14,-34 0,-20 -14,-34 L 928,704 1184,448 q 43,43 96,43 52,0 91,-37 L 1734,91 q 37,-39 37,-91 z"/></g></svg>';
 const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="28" height="28" fill="#2a3a5c"/><g transform="translate(-1.5 0)"><rect y="0" width="12" height="4" fill="#a83a45"/><rect y="4" width="12" height="4" fill="#cfd4e0"/><rect y="8" width="12" height="4" fill="#a83a45"/><rect y="12" width="12" height="4" fill="#cfd4e0"/><rect y="16" width="12" height="4" fill="#a83a45"/><rect y="20" width="12" height="4" fill="#cfd4e0"/><rect y="24" width="12" height="4" fill="#a83a45"/><rect width="5" height="12" fill="#34407a"/><rect x="9" width="19" height="28" fill="#2a3a5c" opacity="0.6"/></g><circle cx="15.5" cy="11" r="5" fill="#9fb0c4"/><path d="M4.5 28C4.5 20 9.5 17 15.5 17C21.5 17 26.5 20 26.5 28Z" fill="#9fb0c4"/></svg>`;
 
-// Current Congress number — auto-advances on Jan 3 of each odd year.
+// Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
 const CURRENT_CONGRESS = (function() {
     const now = new Date();
@@ -41,14 +44,14 @@ const CURRENT_CONGRESS_SLUG = (function(n) {
     return `${n}th-congress`;
 }(CURRENT_CONGRESS));
 
-// Guard against unnecessary DOM thrashing — skip innerHTML update if content unchanged
+// Guard against unnecessary DOM thrashing; skip innerHTML update if content unchanged
 // Set a member profile link, showing friendly text instead of raw URL
 // Put a photograph in a panel, and do nothing at all if it is already there.
 //
 // Every one of these panels refreshes on each poll of the proceedings feed, a few
 // times a minute, and each one set opacity to 0 and then assigned src. Assigning
 // the SAME src does not fire load again, so the picture faded out and stayed out
-// until something else happened to change — which on screen is a photograph
+// until something else happened to change; which on screen is a photograph
 // blinking every few seconds. The Speaker pro tempore's is the one anybody
 // notices, because that panel is up for long stretches, but it was all of them.
 //
@@ -278,7 +281,7 @@ async function fetchVotingDays() {
 const { setData: setVotingCalendarData, renderThisWeek, renderVotingDaysCalendar } = globalThis.VotingCalendar;
 
 // Fly-in day = today is on the ICS calendar but yesterday is not.
-// Simple calendar check — no KV heuristics.
+// Simple calendar check; no KV heuristics.
 function checkIfFlyInDay(today, events) {
     const pad = n => String(n).padStart(2, '0');
     const toStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -382,12 +385,12 @@ let floorData = {
 let rollLog = [];           // in-memory mirror of what's been POSTed to worker
 let rollLogCurrentRoll = null; // roll number we're currently tracking
 
-// floorData.rollCall stays populated with the LAST roll's info indefinitely — DomeWatch
+// floorData.rollCall stays populated with the LAST roll's info indefinitely; DomeWatch
 // doesn't clear it just because the vote concluded or the House adjourned. Treating its
 // mere presence as "this roll is still in progress" (as every call site here used to)
 // means a roll's real, final result can never be read out of rollLog once the House
 // moves on: the "skip the active roll" guards below would skip it forever. Only trust
-// rollCall.number as "active" when the floor status itself says a vote is underway —
+// rollCall.number as "active" when the floor status itself says a vote is underway;
 // matching the same currentStatus check worker.js's maybeWriteRollLog already uses.
 // A roll-log entry the Worker has not yet replaced with the Clerk's final roll call is only the last tally seen while the vote was open (it read 211–211 and "failed" for a
 // previous question that passed). It decides nothing for ten minutes; after that, the Clerk has either replaced it or is not going to.
@@ -429,7 +432,7 @@ function applyRollLogData(entries) {
     updateVoteTimelineStatus(); // refresh absence badges with newly loaded data
 }
 
-// Cold-DO fallback only (see the SSE 'connected' listener) — one combined request
+// Cold-DO fallback only (see the SSE 'connected' listener); one combined request
 // instead of separate roll-log/whip-floor-updates/whip-notices-feed calls.
 // When the live stream's Durable Object is out of quota (Cloudflare's free tier, 3 December 2026: "Exceeded allowed volume of requests in Durable Objects free tier"), the
 // stream's first event says so (sourceOfTruth 'worker-singleton-fallback') and it carries only the DomeWatch votes: no bills, rules, whip notices, or proceedings ever
@@ -483,7 +486,7 @@ function applyRollLogToBills(entries, activeRoll) {
             const nays = entry.totals?.nays || 0;
             if (yeas + nays > 0) {
                 // Try question string first, then fall back to the dedicated bill field.
-                // parseBillId directly, not billIdFromRollCallQuestion — an MTR is a
+                // parseBillId directly, not billIdFromRollCallQuestion; an MTR is a
                 // procedural motion, which that helper deliberately rejects, and here
                 // the procedural motion is exactly what we are recording.
                 const qm = BillId.parseBillId(q, { anchored: true })
@@ -494,7 +497,7 @@ function applyRollLogToBills(entries, activeRoll) {
                     const status = yeas > nays ? 'passed' : 'failed';
                     if (!existing || existing.status === 'pending' || !existing.type) {
                         const mtrType = /recommit/i.test(q) ? 'recommit' : 'commit';
-                        const mtrData = { type: mtrType, status, voteText: `${yeas}-${nays}` };
+                        const mtrData = { type: mtrType, status, voteText: `${yeas}‒${nays}` };
                         motionsToRecommit.set(bid, mtrData);
                         // Persist onto bill object so it survives proceedings rollover
                         for (const key of BILL_GROUPS) {
@@ -512,7 +515,7 @@ function applyRollLogToBills(entries, activeRoll) {
         const yeas = entry.totals?.yeas || 0;
         const nays = entry.totals?.nays || 0;
         if (yeas + nays === 0) continue;
-        // null for procedural motions and amendment votes — both name a bill
+        // null for procedural motions and amendment votes; both name a bill
         // number without being a vote on the bill itself.
         const billNorm = BillId.billIdFromRollCallQuestion(q);
         if (!billNorm) continue;
@@ -525,7 +528,7 @@ function applyRollLogToBills(entries, activeRoll) {
             const bill = (billsData[key] || []).find(b => normalizeBillIdForRules(b.id) === billNorm);
             if (bill && !isFinalBillStatus(bill.status)) {
                 bill.status = passed ? 'passed' : 'failed';
-                bill.latestAction = passed ? `Passed (Roll Call ${entry.roll}): ${yeas}-${nays}` : `Failed (Roll Call ${entry.roll}): ${yeas}-${nays}`;
+                bill.latestAction = passed ? `Passed (Roll Call ${entry.roll}): ${yeas}‒${nays}` : `Failed (Roll Call ${entry.roll}): ${yeas}‒${nays}`;
                 changed = true;
             }
         }
@@ -536,7 +539,7 @@ function applyRollLogToBills(entries, activeRoll) {
                 for (const e of specialRulesMap.values()) {
                     if (String(e.hresNum) === String(hresNum) && e.ruleStatus !== 'passed' && e.ruleStatus !== 'failed') {
                         e.ruleStatus = passed ? 'passed' : 'failed';
-                        e.passageVote = `${yeas}-${nays}`;
+                        e.passageVote = `${yeas}‒${nays}`;
                         e.passageRoll = entry.roll;
                         changed = true;
                     }
@@ -554,7 +557,7 @@ let sseConnection = null;
 let isStreaming = false;
 let lastSseTallyAt  = 0;   // ms timestamp of last vote.tally received (for stale detection)
 let lastFloorSseAt  = 0;   // ms timestamp of last event: floor received from DO
-let _lastVoteAbsences = null;  // { d, r, roll, question } — committed when vote ends
+let _lastVoteAbsences = null;  // { d, r, roll, question }; committed when vote ends
 let _stagedVoteAbsences = null; // staging: updated every tally, never shown directly
 let _wasInVote = false;         // tracks vote→non-vote transition
 let lastSseReconnectAt = 0; // ms timestamp of last watchdog-forced reconnect (loop guard only)
@@ -780,13 +783,13 @@ function syncVoteTimer(timerData) {
             sessionStorage.setItem(VOTE_OVERTIME_KEY, String(anchor));
         }
     } else {
-        // Normal countdown — clear any stale overtime anchor
+        // Normal countdown; clear any stale overtime anchor
         sessionStorage.removeItem(VOTE_OVERTIME_KEY);
         voteTimer.seconds  = newSeconds;
         voteTimer.syncedAt = Date.now();
     }
 
-    // Only update openedAt during countdown — in overtime, DomeWatch repurposes
+    // Only update openedAt during countdown; in overtime, DomeWatch repurposes
     // timestamp to mean "moment the clock hit 0", not "when the vote opened".
     // Preserving the last countdown value keeps the OPENED label correct.
     // DomeWatch can hand a tally a timer whose timestamp was left over from an
@@ -825,7 +828,7 @@ function tickVoteTimer() {
         el.textContent = display;
     }
 
-    // Drive SVG timer arc — fills from 0→full as 15-min constitutional floor elapses
+    // Drive SVG timer arc; fills from 0→full as 15-min constitutional floor elapses
     const arcFill = document.getElementById('vta-fill');
     if (arcFill) {
         const CIRC = 125.66; // 2π × r=20
@@ -839,7 +842,7 @@ function tickVoteTimer() {
                 ? 'var(--accent-amber)'
                 : 'var(--accent-green)';
     }
-    // Don't clear — keep running in overtime until the 30s REST poll confirms vote ended
+    // Don't clear; keep running in overtime until the 30s REST poll confirms vote ended
 }
 
 function clearVoteTimer() {
@@ -854,9 +857,9 @@ function clearVoteTimer() {
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Fast-path vote count update — called on every SSE tick, touches only the count
+// Fast-path vote count update; called on every SSE tick, touches only the count
 // DOM elements. Keeps the numbers in sync without triggering the full render.
-// Flip-clock digit animator — animates only the digit places that changed.
+// Flip-clock digit animator; animates only the digit places that changed.
 // e.g. 68→69 flips only the last digit; 69→70 flips both; 9→10 flips all.
 function flipToNumber(el, newVal) {
     const newStr = (newVal === null || newVal === undefined)
@@ -868,7 +871,7 @@ function flipToNumber(el, newVal) {
 
     const FLIP_MS = 180;
 
-    // First render or to/from placeholder — no animation, just build structure
+    // First render or to/from placeholder; no animation, just build structure
     if (!oldStr || oldStr.includes('-') || newStr.includes('-')) {
         el.innerHTML = [...newStr].map(ch =>
             `<span class="flip-digit"><span class="flip-digit-char">${ch}</span></span>`
@@ -877,7 +880,7 @@ function flipToNumber(el, newVal) {
     }
 
     if (oldStr.length === newStr.length) {
-        // Same digit count — animate only changed positions
+        // Same digit count; animate only changed positions
         const digitEls = el.querySelectorAll('.flip-digit');
         [...newStr].forEach((newCh, i) => {
             if (newCh === oldStr[i]) return;
@@ -893,7 +896,7 @@ function flipToNumber(el, newVal) {
             newSpan.addEventListener('animationend', () => newSpan.classList.remove('entering'), { once: true });
         });
     } else {
-        // Digit count changed — exit ALL old digits, then enter ALL new digits
+        // Digit count changed; exit ALL old digits, then enter ALL new digits
         el.querySelectorAll('.flip-digit-char:not(.exiting)').forEach(span => span.classList.add('exiting'));
         setTimeout(() => {
             el.innerHTML = [...newStr].map(ch =>
@@ -943,7 +946,7 @@ function updateVoteCountsDisplay(counts) {
         elements.naysCount.style.fontWeight = nays > yeas ? 'bold' : 'normal';
     }
 
-    // Stage D/R absences — only committed to _lastVoteAbsences when the vote ends,
+    // Stage D/R absences; only committed to _lastVoteAbsences when the vote ends,
     // so mid-vote "not_voting" (people who haven't cast yet) never pollutes the display.
     const blue = counts.blue || {};
     const red  = counts.red  || {};
@@ -1036,12 +1039,12 @@ function startSSEStreaming() {
             }
         };
 
-        // DomeWatch sends named events — onmessage only fires for unnamed events,
+        // DomeWatch sends named events; onmessage only fires for unnamed events,
         // so we must use addEventListener for each event type.
 
         // vote.tally: real-time tally during an active roll call vote
         // Data shape: { tickAt, vote: { counts, roll_call, timer } }
-        // Throttled full render — at most once per 2 seconds from SSE ticks
+        // Throttled full render; at most once per 2 seconds from SSE ticks
         let sseRenderPending = false;
         const scheduleFullRender = () => {
             if (sseRenderPending) return;
@@ -1088,9 +1091,9 @@ function startSSEStreaming() {
             }
         });
 
-        // connected: initial handshake — starts the ping loop, and tells us whether the
+        // connected: initial handshake; starts the ping loop, and tells us whether the
         // DO actually had roll-log/whip-feed cached to replay (a warm DO) or not (just
-        // instantiated — its first poll hasn't resolved yet). Only fall back to a direct
+        // instantiated; its first poll hasn't resolved yet). Only fall back to a direct
         // REST fetch in the cold case; a warm DO already delivered this data above via
         // sendCachedDataToClient, so firing REST unconditionally on every connect was
         // pure duplicate cost (scattered across edge isolates, hitting KV) for no benefit.
@@ -1102,7 +1105,7 @@ function startSSEStreaming() {
             } catch {}
         });
 
-        // Proceedings pushed from DO every 5s — replaces per-client REST polling
+        // Proceedings pushed from DO every 5s; replaces per-client REST polling
         eventSource.addEventListener('proceedings', (event) => {
             try {
                 const data = JSON.parse(event.data);
@@ -1129,7 +1132,7 @@ function startSSEStreaming() {
             } catch {}
         });
 
-        // All data pushed from DO — one shared fetch for all connected clients
+        // All data pushed from DO; one shared fetch for all connected clients
         eventSource.addEventListener('floor', (event) => {
             try {
                 const data = JSON.parse(event.data);
@@ -1214,7 +1217,7 @@ function startSSEStreaming() {
 }
 
 // Fetch DomeWatch Floor Data (fallback)
-// Process a floor state payload — called by both the SSE event: floor handler
+// Process a floor state payload; called by both the SSE event: floor handler
 // and the fallback fetchFloorData() REST fetch. All transition logic lives here.
 // DomeWatch's own test votes ("JOURNAL - K 342 This is a test vote.") sit in its feed as an open vote, sometimes for hours. The tally stream already drops them; the floor poll did not, so a
 // debate showed the test vote's title, its stale clock (and its leftover timestamp as OPENED) and the vote mode. A test vote is no vote: nothing of it reaches the page.
@@ -1251,7 +1254,7 @@ function applyFloorData(data) {
     }
 
     // During an active vote, the DomeWatch tally SSE delivers live counts every ~1s
-    // while the floor REST is cached up to 10s — using stale REST counts would snap
+    // while the floor REST is cached up to 10s; using stale REST counts would snap
     // the display backwards. Keep SSE-sourced voteCounts when the stream is fresh.
     const sseRecentlyTallied = lastSseTallyAt > 0 && (Date.now() - lastSseTallyAt) < 15_000;
     floorData = {
@@ -1306,7 +1309,7 @@ function applyFloorData(data) {
     updateFloorDisplay();
 }
 
-// Fetch floor data directly — used for initial page load and as SSE fallback.
+// Fetch floor data directly; used for initial page load and as SSE fallback.
 // Under normal operation the DO pushes event: floor every 5s; this only fires
 // when the SSE stream hasn't delivered a floor event recently.
 async function fetchFloorData(silent = false) {
@@ -1327,7 +1330,7 @@ async function fetchFloorData(silent = false) {
 // Returns the billDataMap entry matching the current roll call vote, or null.
 // Used to show/hide the VIEW BILL button during votes.
 // DomeWatch question format: "H R 8464 - On Passage" or "H Res 100 - On Agreeing"
-// (space-separated, no dots) — same format reconcileVoteWithBills expects.
+// (space-separated, no dots); same format reconcileVoteWithBills expects.
 function findBillForCurrentVote() {
     if (!floorData?.rollCall?.question || !billDataMap.size) return null;
     const q = floorData.rollCall.question;
@@ -1389,7 +1392,7 @@ function syncVoteBillBtn() {
 // Update Floor Display with DomeWatch Data
 function updateFloorDisplay(status = null) {
     if (status === 'error') {
-        // Don't overwrite live vote data with an error message — just silently skip.
+        // Don't overwrite live vote data with an error message; just silently skip.
         // The SSE stream is still updating tallies; a transient REST error is not user-facing.
         return;
     }
@@ -1402,8 +1405,8 @@ function updateFloorDisplay(status = null) {
     const statusValue = floorData.currentStatus.value || 'unknown';
     
     // Auto-switch mode based on DomeWatch status.
-    // REST API returns value "voting"; SSE handler sets value "vote" — handle both.
-    // Switch INTO vote mode whenever REST says so (don't require SSE — SSE may be slow
+    // REST API returns value "voting"; SSE handler sets value "vote"; handle both.
+    // Switch INTO vote mode whenever REST says so (don't require SSE; SSE may be slow
     // to connect on page load, leaving the app stuck in debate mode during a live vote).
     // Switch OUT of vote mode only when REST says non-vote AND SSE has gone quiet (>90s),
     // so stale cached REST data can't snap us out of vote mode while tallies still flow.
@@ -1482,7 +1485,7 @@ function updateFloorDisplay(status = null) {
         // updateVoteCountsDisplay handles all count/percent/bar DOM writes
         updateVoteCountsDisplay(floorData.voteCounts);
 
-        // Update state for floor grid — include per-party breakdown if available
+        // Update state for floor grid; include per-party breakdown if available
         const iv = v => Math.max(parseInt(v) || 0, 0);
         const blue = floorData.voteCounts.blue || {};
         const red  = floorData.voteCounts.red  || {};
@@ -1498,11 +1501,11 @@ function updateFloorDisplay(status = null) {
         };
         updateThresholdAnalysis();
         // updateFloorGrid() is called from updateVoteCountsDisplay() on every SSE tick
-        // and from fetchFloorData() on the 30s poll — not needed here.
+        // and from fetchFloorData() on the 30s poll; not needed here.
 
         // updateQuorumStatus() reaches the Clerk's XML on its fallback path, which
         // is why it used to be left to the 30s REST poll. But when a vote is live
-        // it answers from floorData.voteCounts and returns before either fetch —
+        // it answers from floorData.voteCounts and returns before either fetch;
         // and that is exactly when the panel should be tracking the tally rather
         // than lagging up to half a minute behind it. Run it here for the live
         // case only; the network path stays on the poll.
@@ -1515,11 +1518,11 @@ function updateFloorDisplay(status = null) {
     // Here we only update the "STARTED HH:MM" label from the timer's open timestamp.
     const timerStartElement = document.getElementById('vote-timer-start');
     if (timerStartElement) {
-        // Use voteTimer.openedAt only — floorData.timer.timestamp changes meaning
+        // Use voteTimer.openedAt only; floorData.timer.timestamp changes meaning
         // in overtime (becomes clock-hit-0 time) so we never read it for display.
         const openedAt = voteTimer.openedAt;
         if (openedAt) {
-            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            const startStr = new Date(openedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
             timerStartElement.textContent = `OPENED ${startStr}`;
             timerStartElement.hidden = false;
         } else {
@@ -1557,7 +1560,7 @@ function reconcileVoteWithBills(force = false) {
     const question = floorData.rollCall.question || '';
 
     // Procedural motions are not passage votes, and the roll-call question spells
-    // ids "H RES 1499" / "H 8464" while the schedule spells them "H. Res. 1499" —
+    // ids "H RES 1499" / "H 8464" while the schedule spells them "H. Res. 1499";
     // both rules live in lib/bill-id.js.
     const billNorm = BillId.billIdFromRollCallQuestion(question);
     if (!billNorm) return;
@@ -1577,8 +1580,8 @@ function reconcileVoteWithBills(force = false) {
             const rollNum = floorData.rollCall.number ? ` (Roll Call ${floorData.rollCall.number})` : '';
             bill.status = passed ? 'passed' : 'failed';
             bill.latestAction = passed
-                ? `Passed${rollNum}: ${yeas}-${nays}`
-                : `Failed${rollNum}: ${yeas}-${nays}`;
+                ? `Passed${rollNum}: ${yeas}‒${nays}`
+                : `Failed${rollNum}: ${yeas}‒${nays}`;
             bill.considered = true;
             found = true;
             break;
@@ -1595,7 +1598,7 @@ function reconcileVoteWithBills(force = false) {
             for (const entry of specialRulesMap.values()) {
                 if (String(entry.hresNum) === String(hresNum)) {
                     entry.ruleStatus = passed ? 'passed' : 'failed';
-                    entry.passageVote = `${yeas}-${nays}`;
+                    entry.passageVote = `${yeas}‒${nays}`;
                     entry.passageRoll = floorData.rollCall.number || null;
                     ruleUpdated = true;
                 }
@@ -1838,7 +1841,7 @@ if (elements.voteBillBtn) {
 // RSS Feed Configuration
 const RSS_CONFIG = {
     workerUrl: 'https://api.evanhollander.org/house-floor/api/proceedings',
-    refreshInterval: 5000 // 5 seconds — proceedings drives mode switching
+    refreshInterval: 5000 // 5 seconds; proceedings drives mode switching
 };
 
 // Date override for testing proceedings from a specific date (set via console)
@@ -1873,7 +1876,7 @@ let _absenteePanel = null; // lib/missing-members.js, made in initEventListeners
 let houseMakeup = null;
 let vacancies = [];
 let lastUpdatedDate = null;
-let _chaplainPhotoCache = null; // { name, url } — avoids repeat Wikipedia lookups
+let _chaplainPhotoCache = null; // { name, url }; avoids repeat Wikipedia lookups
 let _lastChaplainName = null;   // last House Chaplain name seen; drives the info popup
 
 // Congress Information
@@ -1887,14 +1890,14 @@ const MEMBER_DATA_CONFIG = {
     refreshInterval: 3600000 // 1 hour
 };
 
-// getMemberXml() — alias for getMemberDataXml(), defined further below
+// getMemberXml(); alias for getMemberDataXml(), defined further below
 
 const CONGRESS_INDEX_CONFIG = {
     workerUrl: 'https://api.evanhollander.org/house-floor/api/congress-index',
     refreshInterval: 300000 // 5 minutes
 };
 
-// ISO 7001 PI TF 016 (Arrivals — landing plane) and a vertical-flip of the same for Departures.
+// ISO 7001 PI TF 016 (Arrivals; landing plane) and a vertical-flip of the same for Departures.
 // PI TF 016 path renders reliably at small sizes; PI TF 015 (departures) does not, so we derive
 // the departure glyph by flipping PI TF 016 vertically (plane ascending instead of descending).
 // Airport delays live in lib/airport-delays.js so the Senate board renders the
@@ -1954,7 +1957,7 @@ function formatDate(dateStr) {
         return fmtDate(d);
     }
 
-    // ISO or any other parseable string — parse as local date to avoid UTC offset shifting the day
+    // ISO or any other parseable string; parse as local date to avoid UTC offset shifting the day
     const isoLocal = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (isoLocal) {
         const d = new Date(parseInt(isoLocal[1]), parseInt(isoLocal[2]) - 1, parseInt(isoLocal[3]));
@@ -1985,7 +1988,7 @@ let votingDaysData = {
 // Bills This Week Configuration
 const BILLS_CONFIG = {
     workerUrl: 'https://api.evanhollander.org/house-floor/api/bills',
-    refreshInterval: 300000 // 5 minutes — SSE + fetchFloorData() already trigger bills refresh on vote events
+    refreshInterval: 300000 // 5 minutes; SSE + fetchFloorData() already trigger bills refresh on vote events
 };
 
 // State for bills data
@@ -2007,7 +2010,7 @@ const { committeeChipHtml } = Committees;
 
 // Normalize a bill ID to match the rules.house.gov slug format, e.g. "H.R. 1041" -> "HR1041"
 function normalizeBillIdForRules(billId) {
-    // One rule, shared with worker.js — see lib/bill-id.js. Kept as a wrapper
+    // One rule, shared with worker.js; see lib/bill-id.js. Kept as a wrapper
     // because this name is used in ~30 places here.
     return BillId.normalizeBillId(billId);
 }
@@ -2044,11 +2047,11 @@ function getCasualtyStatus(match) {
     return null;
 }
 
-// fetchSpecialRules() and fetchWhipRecs() removed — both are delivered via
+// fetchSpecialRules() and fetchWhipRecs() removed; both are delivered via
 // the SSE event: bills payload (rules + whip bundled by the Durable Object).
 
 // ── Whip Floor Updates (Firestore ActivityFeeds via worker proxy) ────────────
-// Shared cache of the last fetched items — lets updateVoteTimelineStatus()
+// Shared cache of the last fetched items; lets updateVoteTimelineStatus()
 // refresh circle states on each SSE tick without re-fetching Firestore.
 let whipFloorItems = [];
 let whipNoticeFilter = null; // null = all; 'floor'|'daily'|'nightly'|'weekly' = filtered
@@ -2147,14 +2150,14 @@ function applyWhipFeedData({ floor = [], notices = [] }) {
     // Firestore floor timestamps are real UTC. Add the EDT offset (4h) to DomeWatch
     // timestamps so the two series sort chronologically against each other.
     const EDT_OFFSET_MS = 4 * 60 * 60 * 1000;
-    // Sort purely by real (corrected) publishedAt — a prior version anchored non-floor
+    // Sort purely by real (corrected) publishedAt; a prior version anchored non-floor
     // notices (daily/nightly/weekly previews) to a fixed noon-UTC point derived from
     // publishDate instead, ignoring their actual publish time entirely. Since a Daily
     // and Nightly notice for the same target date share that identical artificial
     // anchor, and it lands later than same-day floor updates published in the morning,
     // real chronology got scrambled: e.g. a 9:01am Daily preview and a 6:16pm-the-
     // PRIOR-evening Nightly preview would both outrank a 10:51am floor update. True
-    // timestamps (with the EDT correction, which is a genuine and separate fix — see
+    // timestamps (with the EDT correction, which is a genuine and separate fix; see
     // above) sort correctly with no special-casing needed.
     const sortKey = (item) => {
         const t = item.publishedAt ? new Date(item.publishedAt).getTime() : 0;
@@ -2177,6 +2180,57 @@ const WHIP_NOTICE_TYPE_LABEL = {
     nightly:        'NIGHTLY PREVIEW',
     weekly:         'WEEKLY PREVIEW',
 };
+
+// Whip schedule times, restyled: "9:45 – 10:00 a.m." becomes "9:45–10:00 AM", "Approximately 4:45 p.m." becomes "~4:45 PM".
+// Anything that does not match exactly is left as written.
+const whipShowOriginal = new Set();
+function whipRestyleTimes(v) {
+    return String(v).split('\n').map(line => {
+        const t = line.trim();
+        let m = /^(Approximately\s+)?(\d{1,2}(?::\d{2})?)\s*[–-]\s*(\d{1,2}(?::\d{2})?)\s*([ap])\.?m\.?$/i.exec(t);
+        if (m) {
+            const h = n => parseInt(n, 10) % 12;
+            if (h(m[2]) > h(m[3])) return line;   // meridiem ambiguous across the range
+            return (m[1] ? '~' : '') + m[2] + '\u2013' + m[3] + ' ' + m[4].toUpperCase() + 'M';
+        }
+        m = /^(.*?)(\d{1,2}(?::\d{2})?)\s*([ap])\.?m\.?(.*)$/i.exec(t);
+        if (m && !/\d\s*[ap]\.?m/i.test(m[4]) && !/\d{1,2}:\d{2}/.test(m[1])) {
+            return (m[1].replace(/\bApproximately\s+$/i, '~')) + m[2] + ' ' + m[3].toUpperCase() + 'M' + m[4];
+        }
+        return line;
+    }).join('\n');
+}
+function whipSchedStatsHtml(stats, showOrig) {
+    if (showOrig) {
+        // the original: plain text, nothing shortened or reflowed into cards, every line exactly as the Whip wrote it
+        const full = { 'MEETS': 'House Meets', 'FIRST VOTES': 'First Votes', 'LAST VOTES': 'Last Votes' };
+        return `<div class="whip-sched-raw">${stats.map(([label, raw]) =>
+            `<div><strong>${full[label] || label}:</strong> ${escapeHtml(String(raw)).replace(/\n/g, '<br>')}</div>`).join('')}</div>`;
+    }
+    return stats.map(([label, raw]) => {
+        const v = whipRestyleTimes(raw);
+        return `<div class="whip-sched-stat"><div class="whip-sched-label">${label}</div><div class="whip-sched-val">${escapeHtml(v).replace(/\n/g, '<br>')}</div></div>`;
+    }).join('');
+}
+document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-whip-orig]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-whip-orig');
+    const on = !whipShowOriginal.has(id);
+    on ? whipShowOriginal.add(id) : whipShowOriginal.delete(id);
+    const box = btn.closest('.whip-update-item')?.querySelector('.whip-notice-schedule');
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? 'Show formatted' : 'Show original text';
+    const item = (typeof whipFloorItems !== 'undefined' ? whipFloorItems : []).find(i => String(i.id) === id);
+    if (!box || !item) return;
+    const stats = [
+        item.houseMeetsAt ? ['MEETS', item.houseMeetsAt] : null,
+        item.firstVotes   ? ['FIRST VOTES', item.firstVotes] : null,
+        item.lastVotes    ? ['LAST VOTES', item.lastVotes] : null,
+    ].filter(Boolean);
+    box.classList.add('is-swapping');
+    setTimeout(() => { box.innerHTML = whipSchedStatsHtml(stats, on); box.classList.remove('is-swapping'); }, 150);
+});
 
 function renderWhipNoticesFeed(items) {
     const feed = document.getElementById('whip-updates-feed');
@@ -2202,7 +2256,7 @@ function renderWhipNoticesFeed(items) {
 
         // Always show a timestamp. Format: "10 Jun at 3:41 PM EDT" for all types.
         // Floor: accurate Firestore UTC timestamps → convert to user's local TZ.
-        // Daily/nightly/weekly: DomeWatch stores ET as +00:00 UTC — render in UTC
+        // Daily/nightly/weekly: DomeWatch stores ET as +00:00 UTC; render in UTC
         // to recover the correct ET send time. No weekday, day-before-month.
         let whenStr = '';
         if (item.publishedAt) {
@@ -2216,21 +2270,17 @@ function renderWhipNoticesFeed(items) {
             whenStr = `${day} ${month} at ${time}${tzLabel}`;
         }
 
-        // Schedule block for daily/nightly/weekly — horizontal stat cards
+        // Schedule block for daily/nightly/weekly; horizontal stat cards
         let schedHtml = '';
         if (!isFloor && (item.houseMeetsAt || item.firstVotes || item.lastVotes)) {
-            // Clean up values: "Approximately X" → "~X", newlines → " · "
-            const fmt = v => escapeHtml(v.replace(/\bApproximately\b\s*/gi, '~').replace(/\n/g, ' · '));
+            const showOrig = whipShowOriginal.has(String(item.id));
             const stats = [
-                item.houseMeetsAt ? ['MEETS',       fmt(item.houseMeetsAt)] : null,
-                item.firstVotes   ? ['FIRST VOTES', fmt(item.firstVotes)]   : null,
-                item.lastVotes    ? ['LAST VOTES',  fmt(item.lastVotes)]    : null,
+                item.houseMeetsAt ? ['MEETS',       item.houseMeetsAt] : null,
+                item.firstVotes   ? ['FIRST VOTES', item.firstVotes]   : null,
+                item.lastVotes    ? ['LAST VOTES',  item.lastVotes]    : null,
             ].filter(Boolean);
-            schedHtml = `<div class="whip-notice-schedule">${
-                stats.map(([label, val]) =>
-                    `<div class="whip-sched-stat"><div class="whip-sched-label">${label}</div><div class="whip-sched-val">${val}</div></div>`
-                ).join('')
-            }</div>`;
+            schedHtml = `<div class="whip-notice-schedule" data-notice-id="${escapeHtml(String(item.id))}">${whipSchedStatsHtml(stats, showOrig)}</div>
+                <div class="whip-sched-toggle-row"><button type="button" class="whip-sched-toggle" data-whip-orig="${escapeHtml(String(item.id))}" aria-pressed="${showOrig}">${showOrig ? 'Show formatted' : 'Show original text'}</button></div>`;
         }
 
         return `
@@ -2344,7 +2394,7 @@ function parseVoteItemsFromHtml(htmlBody) {
     const results = [];
     const SUSPENSION_RE = /under\s+suspension\s+of\s+the\s+rules/i;
 
-    // Elements that contain a bill reference but are NOT actual vote items —
+    // Elements that contain a bill reference but are NOT actual vote items;
     // scheduling context, reminders, postponements, cancellations.
     const NON_VOTE_RE = new RegExp([
         /^[\*\s]*members\s+are\s+(?:advised|reminded|further\s+advised)\b/,
@@ -2353,13 +2403,13 @@ function parseVoteItemsFromHtml(htmlBody) {
         /\bhave\s+been\s+postponed\b/,
         // A forecast of votes still to come, not an item in THIS series. Unanchored and
         // tolerant of the Whip's variants ("Next votes predicted:", "Next/Last expected
-        // votes predicted:") — the anchored, literal-"next/last" version this replaces
+        // votes predicted:"); the anchored, literal-"next/last" version this replaces
         // matched neither of the forms the feed actually publishes, and the phrase is
         // appended to the end of a paragraph as often as it starts one.
         /\bnext(?:\/last)?(?:\s+expected)?\s+votes?\s+predicted\b/,
         // Scheduling sentences for LATER business: "At approximately 5:00 p.m., the
         // House will take a vote on passage of H.R. 8035." They name a bill, so without
-        // this they became phantom rows carrying no action — across the Whip's whole
+        // this they became phantom rows carrying no action; across the Whip's whole
         // feed this was the ONLY reason a series ever showed more votes than the notice
         // announced. Real items open with an action ("Passage of…", "Adoption of…",
         // "Motion on Ordering…") or a bare bill ID, never with a clock time.
@@ -2372,7 +2422,7 @@ function parseVoteItemsFromHtml(htmlBody) {
         // Intro/connector sentences ("The House is now taking the following votes on
         // H.R. 8800 – ...:" / "...the House will take the following vote on a bill
         // considered under suspension...:") often name the bill under consideration,
-        // which made them get parsed as if they were a real vote item for that bill —
+        // which made them get parsed as if they were a real vote item for that bill;
         // showing up as a phantom entry with whatever rollLog result happened to match
         // that bill number first, unrelated to any real vote/action.
         /\bthe\s+following\s+votes?\b/,
@@ -2388,13 +2438,13 @@ function parseVoteItemsFromHtml(htmlBody) {
     // this item's own words.
     // No leading \b: <br> contributes no text, so the element reads
     // "…15 minutesFollowing this vote…" with no separator at all.
-    // A connector at position 0 is deliberately left alone — nothing precedes it, so
+    // A connector at position 0 is deliberately left alone; nothing precedes it, so
     // the element really is pure connector text and NON_VOTE_RE should still veto it
     // (that guard is what stops intro sentences naming a bill from becoming phantom
     // vote entries).
     const NEXT_VOTE_CONNECTOR_RE = /(?:following\s+(?:this|that|these)\s+votes?\b|after\s+(?:this|these)\s+votes?\b|the\s+house\s+will\s+then\s+take\b)/i;
 
-    // Full action-prefix regex — order matters (longer/more-specific first)
+    // Full action-prefix regex; order matters (longer/more-specific first)
     const ACTION_RE = /^(?:\(IF\s+(?:REQUESTED|OFFERED)\)\s*)?(?:(?:democratic|republican)\s+)?(concurring\s+in\s+the\s+senate\s+amendments?\s+to|final\s+passage\s+of|adoption\s+of|passage\s+of|consideration\s+of|amendment\s+to|motion\s+on\s+ordering\s+the\s+previous\s+question\s*(?:\([^)]*\))?|motion\s+to\s+recommit\s+on|motion\s+to\s+(?:re)?commit\s+on|motion\s+to\s+discharge\s+(?:on\s+)?|motion\s+to\s+table\s+(?:on\s+)?|motion\s+to\s+refer\s+(?:on\s+)?)\s*/i;
 
     // Normalize raw action string → canonical token
@@ -2421,17 +2471,17 @@ function parseVoteItemsFromHtml(htmlBody) {
         const rawFull = el.textContent.trim();
         if (!rawFull) continue;
 
-        // Suspension context is read from the full text — it can be stated in the same
+        // Suspension context is read from the full text; it can be stated in the same
         // element that carries a trailing connector.
         if (SUSPENSION_RE.test(rawFull)) suspensionContext = true;
 
         const connM = NEXT_VOTE_CONNECTOR_RE.exec(rawFull);
         const raw = (connM && connM.index > 0) ? rawFull.slice(0, connM.index).trim() : rawFull;
         if (!raw) continue;
-        if (NON_VOTE_RE.test(raw)) continue; // scheduling/reminder text — not a vote item
+        if (NON_VOTE_RE.test(raw)) continue; // scheduling/reminder text; not a vote item
 
         // Check for the "Sponsor #N" amendment format FIRST, before the generic bill-ID
-        // scan below — an amendment's own summary text can legitimately reference some
+        // scan below; an amendment's own summary text can legitimately reference some
         // OTHER, unrelated bill (e.g. "Self #28 – ... This amendment is identical to
         // H.R.8769, introduced by Rep. Keith Self..."), which the generic scan would
         // otherwise match and mistake for this item's actual subject, hiding it from the
@@ -2453,7 +2503,7 @@ function parseVoteItemsFromHtml(htmlBody) {
                     amdtStatus = entry.status; amdtVoteText = entry.voteText; amdtAbsences = entry.absences || null;
                 }
                 // billId stays null (this item's status/label must NOT be driven by the
-                // underlying bill's own votes — a passed suspension vote on the same bill
+                // underlying bill's own votes; a passed suspension vote on the same bill
                 // would otherwise make an unrelated, still-pending amendment show as
                 // "passed"). amdtBillId/amdtNum/amdtEnBlocNums are only used to make the
                 // item clickable and to narrow the Amendments panel to the right entry.
@@ -2468,7 +2518,7 @@ function parseVoteItemsFromHtml(htmlBody) {
         const m = raw.match(/(H\.J\.\s*Res\.|H\.Con\.\s*Res\.|H\.\s*Res\.|H\.R\.|S\.J\.\s*Res\.|S\.Con\.\s*Res\.|S\.\s*Res\.|S\.)\s*(\d+)/i);
 
         // Items with no bill reference: include <li> elements that aren't connector
-        // phrases — covers things like "Quorum Call" and "Manual Roll Call Vote on the
+        // phrases; covers things like "Quorum Call" and "Manual Roll Call Vote on the
         // Election of the Speaker" that appear in FDOC notices without a bill ID.
         if (!m) {
             if (el.tagName.toLowerCase() !== 'li') continue;
@@ -2517,7 +2567,7 @@ function parseVoteItemsFromHtml(htmlBody) {
 
 // Map action token → patterns that a roll call's question should match.
 // Used to disambiguate two items with the same billId (e.g. PQ and Rule adoption
-// both reference H.Res. 722 — we only mark the one whose question type matches).
+// both reference H.Res. 722; we only mark the one whose question type matches).
 const ACTION_QUESTION_PATTERNS = {
     'previous question':   [/previous\s+question/i],
     'motion to recommit':  [/recommit/i],
@@ -2539,12 +2589,12 @@ function questionMatchesAction(question, action) {
     // the measure's plain row (the rule's adoption showing the previous question's 212–210) is a wrong total.
     if (!action) return !/previous\s+question|motion\s+to\s+(?:re)?commit|motion\s+to\s+table|motion\s+to\s+refer|motion\s+to\s+discharge/i.test(question || '');
     const patterns = ACTION_QUESTION_PATTERNS[action.toLowerCase()];
-    if (!patterns) return true; // unknown action — don't filter
+    if (!patterns) return true; // unknown action; don't filter
     return patterns.some(re => re.test(question));
 }
 
 // Actions that are a motion ON a bill rather than a vote on the bill itself. Their
-// outcome only ever lives in that motion's own roll call — never in the bill-level
+// outcome only ever lives in that motion's own roll call; never in the bill-level
 // status billDataMap/specialRulesMap carry.
 const PROCEDURAL_TL_ACTIONS = new Set([
     'previous question', 'motion to recommit', 'motion to commit', 'motion to table',
@@ -2552,14 +2602,14 @@ const PROCEDURAL_TL_ACTIONS = new Set([
 ]);
 
 // Resolve one vote-timeline item's status AND where that verdict came from:
-//   'active'   — this is the roll call currently on the floor
-//   'rollcall' — a completed roll call matching this bill AND this question type
-//   'rules'    — specialRulesMap's recorded outcome for an H.Res. rule
-//   'billdata' — the bill's own status (Clerk proceedings feed / Congress.gov). Weak:
+//   'active'  ; this is the roll call currently on the floor
+//   'rollcall'; a completed roll call matching this bill AND this question type
+//   'rules'   ; specialRulesMap's recorded outcome for an H.Res. rule
+//   'billdata'; the bill's own status (Clerk proceedings feed / Congress.gov). Weak:
 //                it is ONE status for the whole bill, not one per question, so it says
-//                nothing about where the series has actually got to — see the ordering
+//                nothing about where the series has actually got to; see the ordering
 //                guard in resolveVoteSeriesStatuses().
-//   'none'     — nothing resolved it (pending)
+//   'none'    ; nothing resolved it (pending)
 // Status is one of 'pending' | 'active' | 'passed' | 'failed'.
 function getVoteTlStatusDetail(billId, action = null) {
     if (!billId) return { status: 'pending', source: 'none' };
@@ -2582,7 +2632,7 @@ function getVoteTlStatusDetail(billId, action = null) {
         const activeQ = activeRC.question || '';
         // Match via extractBillNormFromText, NOT a literal-period regex. A resolution's
         // question routinely carries no bill number at all ("On Agreeing to the
-        // Resolution"), leaving rollCall.bill.legisNum as the only handle — and that
+        // Resolution"), leaving rollCall.bill.legisNum as the only handle; and that
         // arrives in the Clerk/DomeWatch dotless form ("H RES 1490"), which a
         // /H\.\s*Res\./-style pattern never matches. The vote actually on the floor
         // therefore never resolved to 'active' and sat there reading pending while the
@@ -2598,7 +2648,7 @@ function getVoteTlStatusDetail(billId, action = null) {
 
         // PQ votes often omit the H.Res. number from the question text entirely.
         // If the question matches a PQ pattern and this item's action is 'previous
-        // question', treat it as active — the question type alone is sufficient since
+        // question', treat it as active; the question type alone is sufficient since
         // there can only be one PQ vote at a time.
         // Only when the live roll names no measure at all: with one named (H RES 1692), a Previous Question row for another rule (1691, 1693) is not the vote on the floor.
         if (!billMatches && !qNorm && !lNorm && action === 'previous question' && /previous\s+question/i.test(activeQ)) {
@@ -2606,7 +2656,7 @@ function getVoteTlStatusDetail(billId, action = null) {
         }
     }
 
-    // For H.Res. resolutions, check specialRulesMap — rule votes store their
+    // For H.Res. resolutions, check specialRulesMap; rule votes store their
     // outcome in ruleStatus, not in billDataMap.status. ruleStatus describes the
     // resolution's own adoption, so it must not answer for a procedural motion on
     // that same H.Res. (its Previous Question item has its own roll call).
@@ -2619,7 +2669,7 @@ function getVoteTlStatusDetail(billId, action = null) {
         }
     }
 
-    // Check rollLog directly — also check entry.bill (not just entry.question)
+    // Check rollLog directly; also check entry.bill (not just entry.question)
     // since some procedural votes ("On Ordering the Previous Question") don't
     // include the H.Res. number in the question text.
     // extractBillNormFromText handles flexible spacing ("H. R." vs "H.R.").
@@ -2627,15 +2677,15 @@ function getVoteTlStatusDetail(billId, action = null) {
     // even if they haven't been updated in billDataMap yet (e.g., during final vote).
     // Also skip the currently active roll to avoid marking in-progress votes as completed.
     const activeRoll = getActiveRollNumber();
-    let anyMatchedRoll = null; // roll number of a resolved entry for this bill (any action) — used for the PQ fallback below
+    let anyMatchedRoll = null; // roll number of a resolved entry for this bill (any action); used for the PQ fallback below
     for (const entry of rollLog) {
         if (activeRoll && String(entry.roll) === activeRoll) continue; // Skip active roll
         if (isProvisionalRoll(entry)) continue;   // not final yet: the row stays pending
         const qNorm = extractBillNormFromText(entry.question);
         const bNorm = extractBillNormFromText(entry.bill);
         if (qNorm !== billNorm && bNorm !== billNorm) continue;
-        // Guard against a DIFFERENT vote on the same bill number — e.g. an amendment
-        // roll call ("H R 8595 - Boebert ... - On Agreeing to the Amendment") — being
+        // Guard against a DIFFERENT vote on the same bill number; e.g. an amendment
+        // roll call ("H R 8595 - Boebert ... - On Agreeing to the Amendment"); being
         // misattributed to this item just because the bill number matches. Require the
         // question text to actually match the expected type. Skip this guard for
         // 'previous question' items: the branch below intentionally needs to find the
@@ -2648,9 +2698,9 @@ function getVoteTlStatusDetail(billId, action = null) {
             if (action !== 'previous question') return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
             // If this entry IS the PQ roll (question contains "previous question"), resolve directly.
             // (DomeWatch often includes the bill ID in the PQ question text, so qNorm matches billNorm
-            // here even though rc.bill is empty — we can read the result straight from this entry.)
+            // here even though rc.bill is empty; we can read the result straight from this entry.)
             if (/previous\s+question/i.test(entry.question || '')) return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
-            // Otherwise it's a substantive vote for the same bill — save roll for adjacency fallback below.
+            // Otherwise it's a substantive vote for the same bill; save roll for adjacency fallback below.
             anyMatchedRoll = entry.roll;
         }
     }
@@ -2658,7 +2708,7 @@ function getVoteTlStatusDetail(billId, action = null) {
     // PQ roll-call entries sometimes carry no bill reference at all (DomeWatch's rc.bill
     // is empty for "On Ordering the Previous Question"), so the loop above never
     // matches by billNorm. PQ always votes on the immediately preceding roll number
-    // relative to the substantive vote on the same bill — use that adjacency.
+    // relative to the substantive vote on the same bill; use that adjacency.
     if (action === 'previous question' && anyMatchedRoll != null) {
         const pqRoll = String(Number(anyMatchedRoll) - 1);
         const pqEntry = rollLog.find(e => String(e.roll) === pqRoll && /previous\s+question/i.test(e.question || ''));
@@ -2671,14 +2721,14 @@ function getVoteTlStatusDetail(billId, action = null) {
 
     // A procedural motion stops here. billDataMap holds ONE status for the whole bill,
     // so reading it for a Motion to Recommit / Previous Question stamps the BILL's
-    // outcome onto the motion's item — that is how a single H.R. could show both its
+    // outcome onto the motion's item; that is how a single H.R. could show both its
     // Motion to Recommit AND its Passage as PASSED off one flag, neither vote taken.
     if (isProcedural) return { status: 'pending', source: 'none' };
 
     // Check billDataMap (updated by applyRollLogToBills via SSE)
     let bill = billDataMap.get(billId);
     if (!bill && hresNum) bill = billDataMap.get(`hres-${hresNum}`);
-    // Normalized scan — handles "H. Res. 1335" (XML) vs "H.Res. 1335" (Whip) spacing mismatch
+    // Normalized scan; handles "H. Res. 1335" (XML) vs "H.Res. 1335" (Whip) spacing mismatch
     if (!bill) {
         for (const [key, val] of billDataMap) {
             if (normalizeBillIdForRules(key) === billNorm) { bill = val; break; }
@@ -2694,7 +2744,7 @@ function getVoteTlStatusDetail(billId, action = null) {
 // that an EARLIER vote in the series hasn't happened yet, and that context is what
 // separates a real result from a misattributed one.
 // Items may carry a live amendment status instead of a billId (amendment items
-// deliberately have none — see parseVoteItemsFromHtml).
+// deliberately have none; see parseVoteItemsFromHtml).
 function resolveVoteSeriesStatuses(votes) {
     const details = votes.map(({ billId, action, amdtStatus }) => {
         if (amdtStatus === 'passed') return { status: 'passed', source: 'amendment' };
@@ -2706,7 +2756,7 @@ function resolveVoteSeriesStatuses(votes) {
     // below the vote currently on the floor can already be finished. Only 'billdata'
     // verdicts are walked back: those are inferences about the bill, not a record of
     // this question being called, and they are the ones that jump ahead of the series.
-    // Roll-call/rule/amendment outcomes are left alone — an item whose proceedings were
+    // Roll-call/rule/amendment outcomes are left alone; an item whose proceedings were
     // postponed legitimately stays pending while later votes complete.
     let sawUnfinished = false;
     return details.map(({ status, source }) => {
@@ -2756,7 +2806,7 @@ function voteTlResultText(billId, status, action = null) {
     }
     if (status === 'active') {
         // Live DomeWatch counts nest the running tally under .totals (with .blue/.red
-        // holding the party splits) — the same shape getVoteTlAbsences reads just below
+        // holding the party splits); the same shape getVoteTlAbsences reads just below
         // and every other consumer of floorData.voteCounts uses. Reading vc.yeas/vc.nays
         // off the top level always found undefined, so this badge rendered a frozen
         // "VOTING 0–0" that never moved no matter how many tally ticks arrived.
@@ -2769,23 +2819,23 @@ function voteTlResultText(billId, status, action = null) {
         }
         return 'VOTING';
     }
-    // passed/failed — find the vote counts from specialRulesMap, rollLog, or billDataMap.
+    // passed/failed; find the vote counts from specialRulesMap, rollLog, or billDataMap.
     // Every lookup below is narrowed to this item's own question type: a bill can carry
     // several roll calls (Motion to Recommit, Previous Question, Passage), and matching
     // on the bill number alone printed whichever tally came first onto all of them.
     const isProcedural = PROCEDURAL_TL_ACTIONS.has((action || '').toLowerCase());
     const hresNum = billId?.match(/^H\.Res\.\s*(\d+)/i)?.[1];
-    // For H.Res., specialRulesMap stores passageVote as "yeas-nays" — the resolution's
+    // For H.Res., specialRulesMap stores passageVote as "yeas-nays"; the resolution's
     // own adoption, so it can't answer for a procedural motion on that resolution.
     if (hresNum && !isProcedural) {
         for (const entry of specialRulesMap.values()) {
             if (String(entry.hresNum) === hresNum && entry.passageVote) {
-                return `${status.toUpperCase()} ${entry.passageVote.replace('-', '–')}`;
+                return `${status.toUpperCase()} ${entry.passageVote.replace('-', '‒')}`;
             }
         }
     }
     // extractBillNormFromText (same helper getVoteTlStatusDetail/getVoteTlAbsences use) allows
-    // "H R 9237" (no periods, as rollLog question text actually reads) — the previous
+    // "H R 9237" (no periods, as rollLog question text actually reads); the previous
     // inline regex here required literal periods ("H.R."), so it never matched rollLog's
     // real format and this always fell through to the billDataMap fallback below,
     // silently dropping the vote count even once status correctly resolved to passed/failed.
@@ -2801,7 +2851,7 @@ function voteTlResultText(billId, status, action = null) {
         const n = entry.totals?.nays || 0;
         if (y + n > 0) return `${status.toUpperCase()} ${y}–${n}`;
     }
-    // A procedural motion has no bill-level fallback — its result exists only as its own
+    // A procedural motion has no bill-level fallback; its result exists only as its own
     // roll call, so report the outcome without a tally rather than the bill's.
     if (isProcedural) return status.toUpperCase();
     // Fallback to billDataMap latestAction vote counts
@@ -2831,19 +2881,19 @@ function getVoteTlAbsences(billId, status, action = null) {
         const i = Math.max(tNV - d - r, 0);
         return { d, r, i };
     }
-    // passed / failed — match against roll log
+    // passed / failed; match against roll log
     if (!billId) return null;
     const billNorm = normalizeBillIdForRules(billId);
     const activeRoll = getActiveRollNumber();
     for (const entry of rollLog) {
         if (activeRoll && String(entry.roll) === activeRoll) continue; // in-progress tally isn't this item's result
-        // Search question first, then fall back to bill legisNum — same as applyRollLogToBills.
+        // Search question first, then fall back to bill legisNum; same as applyRollLogToBills.
         // extractBillNormFromText allows spaces inside bill-type prefixes ("H. R." etc.)
         // and no-space formats ("H.R.3633") that DomeWatch sometimes returns.
         const qNorm = extractBillNormFromText(entry.question);
         const bNorm = extractBillNormFromText(entry.bill);
         if (qNorm !== billNorm && bNorm !== billNorm) continue;
-        // Narrowed to this item's question type, as in voteTlResultText — otherwise the
+        // Narrowed to this item's question type, as in voteTlResultText; otherwise the
         // absences from a different roll call on the same bill get shown here.
         if (!questionMatchesAction(entry.question || '', action)) continue;
         const d = entry.dem?.notVoting ?? null;
@@ -2853,7 +2903,7 @@ function getVoteTlAbsences(billId, status, action = null) {
     return null;
 }
 
-// Build colored HTML for the absences badge. Safe — content is numbers only.
+// Build colored HTML for the absences badge. Safe; content is numbers only.
 // `status` matters because not_voting means two different things. On a closed
 // vote it is the absence count. On one still open it is everyone who has not
 // reached the floor yet -- two minutes into a fifteen-minute vote that is most
@@ -2875,11 +2925,11 @@ function updateVoteTimelineStatus() {
     const body = document.getElementById('vote-series-body');
     if (!body) return;
     const items = Array.from(body.querySelectorAll('.vote-tl-item'));
-    // Pass 1 — collect each item's live inputs. Amendment-vote items have no
+    // Pass 1; collect each item's live inputs. Amendment-vote items have no
     // data-bill-id (see parseVoteItemsFromHtml/renderVoteTimeline) so the bill lookup
     // always reads 'pending' for them. Re-resolve the LIVE entry from amendmentVotes by
     // sponsor+number on every call (not the amdtStatus/amdtVoteText snapshotted onto
-    // currentVotesList at whip-notice-parse time) — that snapshot only gets refreshed by
+    // currentVotesList at whip-notice-parse time); that snapshot only gets refreshed by
     // a full renderVoteTimeline re-render, which can be ~2min+ apart (or longer, since
     // it only fires when the notice text itself changes), so trusting it here left
     // amendments stuck showing whatever status they had when the notice was last parsed
@@ -2896,7 +2946,7 @@ function updateVoteTimelineStatus() {
             amdtAbsences: liveAmdt?.absences ?? vote.amdtAbsences,
         };
     });
-    // Pass 2 — status the series as a whole, so the ordering guard can see every item
+    // Pass 2; status the series as a whole, so the ordering guard can see every item
     // (resolving one at a time can't tell an earlier vote hasn't been taken yet).
     const liveStatuses = resolveVoteSeriesStatuses(liveVotes);
     items.forEach((item, idx) => {
@@ -2913,7 +2963,7 @@ function updateVoteTimelineStatus() {
             result.textContent = text;
             result.style.display = text ? '' : 'none';
         } else if (text) {
-            // Item was rendered as pending (no result span) — inject one now
+            // Item was rendered as pending (no result span); inject one now
             let badges = item.querySelector('.vote-tl-badges');
             if (!badges) {
                 badges = document.createElement('div');
@@ -2960,7 +3010,7 @@ function updateVoteTimelineStatus() {
         const infoEl = badgesEl && badgesEl.querySelector('.vote-tl-info');
         if (infoEl && infoEl.nextElementSibling) badgesEl.appendChild(infoEl);
     });
-    // Once every vote has a terminal result the series is over — hide immediately
+    // Once every vote has a terminal result the series is over; hide immediately
     // rather than waiting for the next full re-render (matches renderVoteTimeline).
     if (liveStatuses.length && liveStatuses.every(s => s === 'passed' || s === 'failed')) {
         currentVotesList = [];
@@ -2978,14 +3028,14 @@ function updateVoteTimelineStatus() {
 }
 
 // Build the display label and description for a vote-timeline item.
-// Prefers billDataMap title over Whip raw text — cleaner and authoritative.
+// Prefers billDataMap title over Whip raw text; cleaner and authoritative.
 // Motion types (Motion to Commit, Previous Question, etc.) are appended
 // when detectable from rollLog or the Whip text.
 // Returns { label, desc, canOpenModal }.
 function voteTlLabelAndDesc(billId, whipText, action) {
     const hresNum = billId?.match(/^H\.Res\.\s*(\d+)/i)?.[1];
 
-    // Resolve the billDataMap entry — try direct, hres-XXXX, then normalized scan
+    // Resolve the billDataMap entry; try direct, hres-XXXX, then normalized scan
     // to handle spacing differences between Whip text and schedule XML legisNum.
     let bill = billId ? billDataMap.get(billId) : null;
     if (!bill && hresNum) bill = billDataMap.get(`hres-${hresNum}`);
@@ -2996,7 +3046,7 @@ function voteTlLabelAndDesc(billId, whipText, action) {
         }
     }
 
-    // Build label — bill ID first, qualifier in parens
+    // Build label; bill ID first, qualifier in parens
     // e.g. "H.Res. 1335 (Adoption)", "H.R. 9238 (Suspend the Rules and Pass)"
     const baseLabel = billId || whipText.split(/\s[–\-]\s/)[0].trim();
     const ACTION_QUALIFIER_MAP = {
@@ -3042,7 +3092,7 @@ function voteTlLabelAndDesc(billId, whipText, action) {
     desc = desc.replace(/^[–\-]\s*/, '');   // the Whip's "– Democrats are urged…" lead-in dash
 
     // If the action qualifier already covers the motion type (e.g. "Motion to Recommit"),
-    // skip the motionKeywords scan — avoids duplicating it in both label and desc.
+    // skip the motionKeywords scan; avoids duplicating it in both label and desc.
     // Still run the scan if action is a procedural qualifier (passage/adoption/suspension)
     // so that any motion embedded in the rollLog question still surfaces in desc.
     const actionIsMotion = actionQualifier && /motion|previous question/i.test(actionQualifier);
@@ -3074,7 +3124,7 @@ function voteTlLabelAndDesc(billId, whipText, action) {
             }
         }
         if (motion && desc && !desc.toLowerCase().includes(motion.toLowerCase())) {
-            desc = `${motion} — ${desc}`;
+            desc = `${motion} • ${desc}`;
         } else if (motion && !desc) {
             desc = motion;
         }
@@ -3137,7 +3187,7 @@ function selectVoteSeries(items) {
     // Always use the MOST RECENT matching notice as the authoritative list
     // (stale high-vote-count notices from earlier series must not win).
     // Then look back up to 90 minutes to find bills that appeared in the
-    // previous notice but were dropped once they completed — that way a
+    // previous notice but were dropped once they completed; that way a
     // follow-up "1 vote" notice doesn't erase already-voted items.
     // ONE series at a time: the newest notice that announces votes, whether by a "Floor Update – N Votes" title or in a sentence (prose), is the series. An
     // earlier series' votes are not carried into it (12 rows once the day's earlier series were all merged in).
@@ -3146,14 +3196,14 @@ function selectVoteSeries(items) {
     const currentItem = seriesItems[0]; // newest-first from Firestore
 
     const currentVotes = parseSeriesItems(currentItem);
-    // Dedup key must include the action, not just the bill — a single bill can have
+    // Dedup key must include the action, not just the bill; a single bill can have
     // several distinct vote-series entries (e.g. Motion to Recommit AND Final Passage
     // both on H.R. 8800). Keying by billId alone meant that once ANY entry for a bill
     // was in the current list, every OTHER entry for that same bill got silently
-    // dropped when merging in completed votes from older notices below — e.g. once
+    // dropped when merging in completed votes from older notices below; e.g. once
     // Final Passage of H.R. 8800 was in the current list, its earlier Motion to
     // Recommit (a different action, same bill) could never be merged back in from the
-    // older notice that still had it, and vice versa — exactly the "Final Passage is
+    // older notice that still had it, and vice versa; exactly the "Final Passage is
     // missing" symptom reported. Amendment items (billId null, tracked via amdtBillId/
     // amdtSponsorKey/amdtNum instead) get an analogous composite key.
     const voteKey = v => v.billId ? `${v.billId}::${v.action ?? ''}`
@@ -3208,20 +3258,20 @@ function renderVoteTimeline(items) {
     }
 
     // Hide the section once the most-recent series is no longer useful:
-    //  (a) every vote has a terminal result (all passed/failed) — the series concluded; or
-    //  (b) it's stale — the latest notice is too old to be the current session's series
+    //  (a) every vote has a terminal result (all passed/failed); the series concluded; or
+    //  (b) it's stale; the latest notice is too old to be the current session's series
     //      (its roll-log data may also have been purged, which would render blank circles).
     // Staleness is measured in elapsed time (not calendar day) so an overnight series
     // posted the previous night still shows the next morning.
     // Amendment items carry their own real status (from the amendment-vote map, keyed
-    // by sponsor+number) since billId is intentionally null for them — see
+    // by sponsor+number) since billId is intentionally null for them; see
     // parseVoteItemsFromHtml. 'requested' (not yet a recorded-vote result) maps to
     // the normal 'pending' circle.
     const statuses = resolveVoteSeriesStatuses(votes);
     const meta = parseVoteSeriesMeta(currentItem, votes);
     const allComplete = statuses.every(s => s === 'passed' || s === 'failed');
     // Anchor staleness to elapsed time, NOT meta.isLive: a notice's "the House is now
-    // taking..." text is frozen, so an 11-day-old series still parses as isLive — the very
+    // taking..." text is frozen, so an 11-day-old series still parses as isLive; the very
     // case we must hide. A genuinely live series is inherently recent, so the time window
     // alone correctly keeps it visible.
     const staleAnchor = meta.endTime || (currentItem.publishedAt ? new Date(currentItem.publishedAt) : null);
@@ -3314,7 +3364,7 @@ function renderVoteTimeline(items) {
     body.innerHTML = `<div class="vote-tl-items">${itemsHtml}</div>`;
 
     // Bill cards read currentVotesList (just updated above) to show a "Vote Pending"
-    // MTR indicator ahead of the actual proceedings text existing — redraw now so
+    // MTR indicator ahead of the actual proceedings text existing; redraw now so
     // that shows up immediately rather than waiting on some unrelated refresh.
     updateBillsDisplay();
     decorateDebateLines();
@@ -3328,7 +3378,7 @@ function whipRecTagHtml(billId) {
     const conf = (rec.confidence || '').toLowerCase();
     const confShort = conf === 'high' ? 'high' : conf === 'medium' ? 'med' : conf === 'low' ? 'low' : '';
     const title = `House Democratic Whip recommends voting ${rec.recommendation}` +
-        (conf ? ` (${conf} confidence)` : '') + ' — source: DomeWatch';
+        (conf ? ` (${conf} confidence)` : '') + '; source: DomeWatch';
     return `<span class="whip-tag" title="${title}">` +
         `<span class="whip-tag-label" aria-label="Democratic Whip"><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span></span>` +
         `<span class="whip-tag-rec whip-${dir}">${rec.recommendation}</span>` +
@@ -3511,7 +3561,7 @@ function setVrecPref(prefKey, val) {
 
 // Surgically update every row's selection indicator from voteRecsMap.
 // Sets data-sel on the .vrec-vote-btns container; CSS does the styling.
-// No class manipulation — can't be silently cleared by any re-render side effect.
+// No class manipulation; can't be silently cleared by any re-render side effect.
 function updateAllRowButtons() {
     const body = document.getElementById('vrec-body');
     if (!body) return;
@@ -3546,7 +3596,7 @@ function renderVoteRecsRows() {
         const labelEl = billId
             ? `<button class="vrec-row-label clickable" data-act="openBillModal" data-args="${escapeHtml(JSON.stringify([billId]))}">${escapeHtml(label)}</button>`
             : `<span class="vrec-row-label">${escapeHtml(label)}</span>`;
-        // data-sel on the container drives the CSS highlight — no sel-* classes needed
+        // data-sel on the container drives the CSS highlight; no sel-* classes needed
         return `<div class="vrec-row" data-vrec-key="${safeKey}">
             <div class="vrec-row-top">
                 <span class="vrec-row-num">${i + 1}.</span>
@@ -3581,7 +3631,7 @@ function setVoteRec(key, vote) {
     const entry = voteRecsMap.get(key) || { vote: null, note: '' };
     entry.vote = vote;
     voteRecsMap.set(key, entry);
-    // Set data-sel on the button group container — CSS does the rest.
+    // Set data-sel on the button group container; CSS does the rest.
     // Using data attribute means no class list to accidentally clear.
     const row = document.querySelector(`.vrec-row[data-vrec-key="${CSS.escape(key)}"]`);
     if (row) {
@@ -3617,7 +3667,7 @@ function setVoteRecsPreset(preset) {
 
     syncPresetButtons();
     renderVoteRecsPrefs();
-    updateAllRowButtons(); // surgical — keeps note fields intact
+    updateAllRowButtons(); // surgical; keeps note fields intact
 }
 
 // ── Open / close ─────────────────────────────────────────────────────────────
@@ -3701,7 +3751,7 @@ function exportVoteRecs() {
 // Parses the bill's latestAction/statusText for a vote score.
 // Voice/unanimous → 1.0. Recorded vote "X-Y" → |X-Y|/(X+Y). No data → null.
 function computeRiceIndex(bill) {
-    // Use bill.committeeReport — the formatted committee-vote string the worker extracts
+    // Use bill.committeeReport; the formatted committee-vote string the worker extracts
     // from Congress.gov action history. Possible values:
     //   "Reported by Committee (voice vote)"
     //   "Reported out of cmte by unanimous consent"
@@ -3712,8 +3762,8 @@ function computeRiceIndex(bill) {
     // A report by unanimous consent is not scored: no vote was counted (see isUnanimousConsentReport). A voice vote still reads as 1.0.
     if (isUnanimousConsentReport(bill)) return null;
     if (/voice vote/i.test(text)) return 1.0;
-    // No colon needed — the formatted text is just "... X – Y"
-    const m = text.match(/(\d+)\s*[-–]\s*(\d+)/);
+    // No colon needed; the formatted text is just "... X – Y"
+    const m = text.match(/(\d+)\s*[-–‒]\s*(\d+)/);
     if (m) {
         const a = parseInt(m[1], 10);
         const b = parseInt(m[2], 10);
@@ -3842,7 +3892,7 @@ function mergeBills(newArr, existingArr, isQuick = false) {
             committeeReportDate: bill.committeeReportDate ?? prev.committeeReportDate,
         } : {};
 
-        // Always carry forward a stored MTR outcome — it won't come back from the API
+        // Always carry forward a stored MTR outcome; it won't come back from the API
         const mtrField = bill.mtr ?? prev.mtr ? { mtr: bill.mtr ?? prev.mtr } : {};
 
         return { ...bill, ...enrichment, ...statusFields, ...mtrField,
@@ -3890,7 +3940,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
 
     if (!isQuick) billsFullyEnriched = true;
 
-    // Apply rules — preserve any in-memory ruleStatus overrides set by reconcileVoteWithBills.
+    // Apply rules; preserve any in-memory ruleStatus overrides set by reconcileVoteWithBills.
     // The rules are Congress.gov's, PLUS any rule the Majority Leader's schedule names that Congress.gov does not have yet (it can take a day or more): that one is built from the schedule's own title
     // (scheduledRules, below). Without it the Special Rule cards were LAST week's rule, still mapped to the bills it once covered, and this week's rules sat in May Be Considered as plain cards.
     {
@@ -3908,7 +3958,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
         const known = new Set(fromCongress ? fromCongress.map((r) => String(r.hresNum)) : [...specialRulesMap.values()].map((r) => String(r.hresNum)));
         const fromSchedule = scheduledRules(billsData.mayBeConsideredBills, known);
         // Sort ascending by H.Res. number so that when a bill has been re-attached to
-        // successive rules across weeks, the newest rule always wins the .set() below —
+        // successive rules across weeks, the newest rule always wins the .set() below;
         // Congress.gov's updateDate order is not reliable for this (a bill can appear in
         // several rules, and the map must resolve to whichever one currently governs it).
         const sortedRules = [...(fromCongress || []), ...fromSchedule].sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
@@ -3927,7 +3977,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
                 });
             }
             // Notify once per rule (not per bill) when it's reported or adopted, if any
-            // tracked bill is covered — combines multiple tracked bills under one rule.
+            // tracked bill is covered; combines multiple tracked bills under one rule.
             const prev = prevRuleStatus.get(rule.hresNum);
             if (prev !== resolvedStatus && (resolvedStatus === 'reported' || resolvedStatus === 'passed')) {
                 const anyTracked = rule.bills.some(b => [...trackedBillIds].some(id => normalizeBillIdForRules(id) === b));
@@ -4002,14 +4052,14 @@ setTimeout(loadHandBillOverrides, 2000);
 
 async function fetchBillsThisWeek() {
     try {
-        // Quick mode: skip Congress.gov enrichment on repeat fetches — DO SSE handles those.
+        // Quick mode: skip Congress.gov enrichment on repeat fetches; DO SSE handles those.
         const isQuick = billsFullyEnriched;
         let billsUrl = proceedingsDateOverride
             ? `${BILLS_CONFIG.workerUrl}?date=${encodeURIComponent(proceedingsDateOverride)}`
             : BILLS_CONFIG.workerUrl;
         if (isQuick) billsUrl += (billsUrl.includes('?') ? '&' : '?') + 'quick=1';
 
-        // rules + whip-notices delivered via SSE event: bills — fetch bills only here.
+        // rules + whip-notices delivered via SSE event: bills; fetch bills only here.
         // This path is only reached for date overrides (setDate/clearDate).
         const billsResp = await fetch(billsUrl);
         const data = billsResp.ok ? await billsResp.json() : null;
@@ -4032,7 +4082,7 @@ async function fetchBillsThisWeek() {
 // Mark bills as passed when proceedings contain a voice vote passage.
 // Roll call votes are handled via DomeWatch SSE. This covers voice votes, which
 // emit two separate items: the outcome row ("On motion to suspend the rules…
-// Agreed to by voice vote") contains no bill ID — the bill ID lives in a nearby
+// Agreed to by voice vote") contains no bill ID; the bill ID lives in a nearby
 // item ("H.R. 1234 – Considered under suspension…"). Mirror the worker's
 // ±3-row window to correlate the two.
 function updateBillStatusFromProceedings(items) {
@@ -4102,8 +4152,8 @@ function updateBillStatusFromProceedings(items) {
         }
         if (!hresId) continue;
         // Extract vote counts if present: "recorded vote: 213 - 211"
-        const votesMatch = desc.match(/recorded vote:\s*(\d+)\s*[-–]\s*(\d+)/i);
-        const passageVote = votesMatch ? `${votesMatch[1]}-${votesMatch[2]}` : null;
+        const votesMatch = desc.match(/recorded vote:\s*(\d+)\s*[-–‒]\s*(\d+)/i);
+        const passageVote = votesMatch ? `${votesMatch[1]}‒${votesMatch[2]}` : null;
         for (const entry of specialRulesMap.values()) {
             if (String(entry.hresNum) === String(hresId) && entry.ruleStatus !== 'passed' && entry.ruleStatus !== 'failed') {
                 entry.ruleStatus = 'passed';
@@ -4116,7 +4166,7 @@ function updateBillStatusFromProceedings(items) {
 }
 
 // ── Tracked bills ─────────────────────────────────────────────────────────
-// Set of normalizedBillId the user has starred. Persists indefinitely (no TTL) —
+// Set of normalizedBillId the user has starred. Persists indefinitely (no TTL);
 // unlike MTR/amendment outcomes, this is a deliberate user choice, not proceedings-derived.
 const trackedBillIds = new Set();
 const TRACKED_BILLS_STORAGE_KEY = 'tracked-bills';
@@ -4139,7 +4189,7 @@ function loadTrackedBillsFromStorage() {
 // the star was clicked. The schedule is not consistent about spacing ("H.R. 9436"
 // vs "H.R.1869"), and the worker now normalizes it, so a raw string compare would
 // silently un-track a bill whose id spelling changed under the user. Compare
-// normalized instead — "HR1869" either way.
+// normalized instead; "HR1869" either way.
 function isBillTracked(billId) {
     if (trackedBillIds.has(billId)) return true;
     const n = normalizeBillIdForRules(billId);
@@ -4162,11 +4212,11 @@ function toggleBillTracked(billId) {
 
 // ── Tracked-bill notifications ───────────────────────────────────────────────
 // Client-side only: fires while this tab is open (background/unfocused is fine),
-// not true push — no backend, no service worker, nothing survives the tab closing.
+// not true push; no backend, no service worker, nothing survives the tab closing.
 let notificationsEnabled = localStorage.getItem('bills-alerts-on') === '1';
 // De-dup guard for notifications, persisted across reloads.
 //
-// This was an in-memory Set, which started empty on every page load — so the
+// This was an in-memory Set, which started empty on every page load; so the
 // first data poll after a reload re-announced every event that had ALREADY
 // happened: each open vote, each debate under way, each resolved rule. Reloading
 // the page produced a burst of notifications about nothing new.
@@ -4207,7 +4257,7 @@ function canNotify() {
     return notificationsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
 
-// eventKey is the de-dup unit — e.g. keying rule events by hresNum instead of by bill
+// eventKey is the de-dup unit; e.g. keying rule events by hresNum instead of by bill
 // id is what naturally collapses multiple tracked bills under one rule into one alert.
 function notifyOnce(eventKey, title, body, billId = null) {
     if (_notifiedEventKeys.has(eventKey)) return;
@@ -4249,8 +4299,8 @@ function updateAlertsButtonUI() {
     btn.classList.toggle('active', on);
     btn.classList.toggle('denied', denied);
     btn.dataset.tooltip = denied
-        ? 'Blocked by your browser — allow notifications in site settings to enable'
-        : 'Notifies you while this tab stays open (background is fine) — closing the tab or browser stops alerts';
+        ? 'Blocked by your browser: allow notifications in site settings to enable'
+        : 'Notifies you while this tab stays open (background is fine); closing the tab or browser stops alerts';
 }
 
 // Per-tracked-bill status snapshot, diffed on every updateBillsDisplay() call to
@@ -4368,12 +4418,12 @@ function updateMotionsToRecommit(items) {
 
         let status, voteText;
         if (/^\s*on motion to (?:re)?commit/i.test(desc)) {
-            // Outcome row — "On motion to commit: Failed by recorded vote: 20-16"
+            // Outcome row; "On motion to commit: Failed by recorded vote: 20-16"
             const failed = /\b(failed|not agreed to)\b/i.test(desc);
             const passed = !failed && /(agreed to|passed)\b/i.test(desc);
             status = failed ? 'failed' : passed ? 'passed' : 'pending';
-            const vm = desc.match(/(?:vote|nays):\s*(\d+)\s*[-–]\s*(\d+)/i);
-            if (vm) voteText = `${vm[1]}-${vm[2]}`;
+            const vm = desc.match(/(?:vote|nays):\s*(\d+)\s*[-–‒]\s*(\d+)/i);
+            if (vm) voteText = `${vm[1]}‒${vm[2]}`;
         } else {
             // Motion offered but not yet voted on
             status = 'pending';
@@ -4420,7 +4470,7 @@ function updateMotionsToRecommit(items) {
 // Map: `${normalizedBillId}|${sponsorKey}|${enBlocNum ?? num ?? 'x'}` →
 //   { billId, sponsorRaw, num, enBlocNum, enBlocNums, status: 'requested'|'passed'|'failed', voteText }
 // Populated from proceedings items; shown as indicator(s) above the bill card.
-// Only amendments where a recorded vote was requested/held get an entry — the vast
+// Only amendments where a recorded vote was requested/held get an entry; the vast
 // majority that pass/fail by voice vote are intentionally never recorded here.
 const amendmentVotes = new Map();
 
@@ -4527,10 +4577,10 @@ function applyStoredAmendmentVotesToBills() {
 // recorded-vote requests, and resolved recorded-vote outcomes) and update the map.
 // Returns true if anything changed (caller should redraw bills if so).
 //
-// Proceedings items arrive newest-first (reverse chronological — confirmed against
+// Proceedings items arrive newest-first (reverse chronological; confirmed against
 // /api/proceedings output). Postponed ("requested") amendment votes are typically
 // taken up as a batch well after the original debate, and the resulting outcome row
-// almost never repeats the en bloc/amendment number — so this function walks the
+// almost never repeats the en bloc/amendment number; so this function walks the
 // array in true chronological order (oldest → newest, i.e. from the end of the array
 // backwards) and matches each outcome to the OLDEST unresolved "requested" entry for
 // that sponsor (FIFO), which mirrors how the House actually clears postponed votes.
@@ -4552,7 +4602,7 @@ function updateAmendmentVotes(items) {
     // Fallback bill association: amendment-marathon proceedings are dominated by rows
     // about one bill, but the amendment-specific rows themselves rarely mention the
     // bill inline (see comment above on why proximity search can miss it entirely for
-    // a delayed outcome row) — so fall back to whichever bill is mentioned most often
+    // a delayed outcome row); so fall back to whichever bill is mentioned most often
     // in this batch.
     const billMentionCounts = new Map();
     for (const item of items) {
@@ -4593,9 +4643,9 @@ function updateAmendmentVotes(items) {
     const requestedRe = /at the conclusion of debate on the (.+?) amendment(?:\s+en\s+bloc\s+No\.\s*(\d+)|\s+No\.\s*(\d+))?,[\s\S]*?demanded a recorded vote/i;
     // recorded vote's tally can appear two ways: inline ("recorded vote: 219 - 206") or,
     // as the Clerk actually formats it in the current session, as just a roll reference
-    // ("recorded vote: (Roll no. 273)") with no tally in the text at all — the real yeas/
+    // ("recorded vote: (Roll no. 273)") with no tally in the text at all; the real yeas/
     // nays then has to be looked up from rollLog by that roll number (see below).
-    const outcomeRe = /On agreeing to the (.+?) amendments?(?:\s+en\s+bloc\s+No\.\s*(\d+))?;?\s*(?:as \w+\s+)?(Agreed to|Not agreed to|Failed)\s+by\s+(voice vote|recorded vote:\s*(?:(\d+)\s*[-–]\s*(\d+)|\(Roll no\.\s*(\d+)\)))/i;
+    const outcomeRe = /On agreeing to the (.+?) amendments?(?:\s+en\s+bloc\s+No\.\s*(\d+))?;?\s*(?:as \w+\s+)?(Agreed to|Not agreed to|Failed)\s+by\s+(voice vote|recorded vote:\s*(?:(\d+)\s*[-–‒]\s*(\d+)|\(Roll no\.\s*(\d+)\)))/i;
 
     const applyEntry = (mapKey, entry) => {
         amendmentVotes.set(mapKey, entry);
@@ -4614,7 +4664,7 @@ function updateAmendmentVotes(items) {
         changed = true;
     };
 
-    // Pass 2 (true chronological order — process requests before their later outcomes)
+    // Pass 2 (true chronological order; process requests before their later outcomes)
     const pendingBySpon = new Map(); // sponsorKey → [mapKey, ...] oldest-unresolved first
     for (let i = items.length - 1; i >= 0; i--) {
         const desc = items[i].description || '';
@@ -4633,7 +4683,7 @@ function updateAmendmentVotes(items) {
             const enBlocNums = enBlocNum ? (enBlocCompositions.get(`${sponsorKey}|${enBlocNum}`) || null) : null;
             const mapKey = `${billId}|${sponsorKey}|${enBlocNum ?? num ?? 'x'}`;
             const existing = amendmentVotes.get(mapKey);
-            // Only a brand-new entry counts as a change — re-affirming an already
+            // Only a brand-new entry counts as a change; re-affirming an already
             // "requested" entry on every SSE tick shouldn't trigger a re-render, and an
             // already-resolved entry must never be downgraded back to requested.
             if (!existing) {
@@ -4646,7 +4696,7 @@ function updateAmendmentVotes(items) {
 
         // Outcome row
         const isVoice = /voice vote/i.test(outM[4]);
-        if (isVoice) continue; // voice-vote-only outcome — never create a card
+        if (isVoice) continue; // voice-vote-only outcome; never create a card
 
         const explicitEnBlocNum = outM[2] || null;
         let mapKey, base;
@@ -4662,7 +4712,7 @@ function updateAmendmentVotes(items) {
                 mapKey = queue.shift(); // FIFO: postponed votes are cleared in the order demanded
                 base = amendmentVotes.get(mapKey);
             } else {
-                // No prior postponement seen (e.g. an immediate recorded vote) — key by
+                // No prior postponement seen (e.g. an immediate recorded vote); key by
                 // the individual amendment number if we have one.
                 const num = individualNums.get(sponsorKey) ?? null;
                 mapKey = `${billId}|${sponsorKey}|${num ?? 'x'}`;
@@ -4675,14 +4725,14 @@ function updateAmendmentVotes(items) {
         const status = failed ? 'failed' : 'passed';
         let voteText;
         if (outM[5] && outM[6]) {
-            voteText = `${outM[5]}-${outM[6]}`;
+            voteText = `${outM[5]}‒${outM[6]}`;
         } else if (outM[7]) {
-            // Tally wasn't in the text — look it up from rollLog by roll number. If
+            // Tally wasn't in the text; look it up from rollLog by roll number. If
             // rollLog hasn't caught up yet (it polls independently), skip for now and
             // pick this back up on the next proceedings update once it has.
             const rollEntry = rollLog.find(e => String(e.roll) === outM[7]);
             if (!rollEntry) continue;
-            voteText = `${rollEntry.totals?.yeas ?? 0}-${rollEntry.totals?.nays ?? 0}`;
+            voteText = `${rollEntry.totals?.yeas ?? 0}‒${rollEntry.totals?.nays ?? 0}`;
         } else {
             continue;
         }
@@ -4781,7 +4831,7 @@ function updateBillsDisplay() {
     // The Worker falls back to the last schedule posted when the new week's is not out yet (Thanksgiving week, a recess), so say so rather than call last week's bills "this week".
     paintBillsWeekLabels();
 
-    // Column count — injected directly into title text
+    // Column count; injected directly into title text
     const ruleTitleEl = document.getElementById('rule-bills-title');
     if (ruleTitleEl) ruleTitleEl.textContent = sortedRule.length ? `SUBJECT TO A RULE (${sortedRule.length})` : 'SUBJECT TO A RULE';
     const suspTitleEl = document.getElementById('suspension-bills-title');
@@ -4857,7 +4907,7 @@ function updateBillsDisplay() {
         if (ruleGoverningSection) ruleGoverningSection.style.display = show ? '' : 'none';
         ruleTagsContainer.style.display = show ? '' : 'none';
         // bills-column-header-sub adds top margin meant to separate this header from the
-        // Special Rules section above it — only wanted when that section is actually showing.
+        // Special Rules section above it; only wanted when that section is actually showing.
         document.getElementById('rule-bills-title')?.closest('.bills-column-header')
             ?.classList.toggle('bills-column-header-sub', show);
     } else {
@@ -4867,7 +4917,7 @@ function updateBillsDisplay() {
             ?.classList.remove('bills-column-header-sub');
     }
 
-    // Populate MAY BE CONSIDERED section — exclude H.Res. bills already shown as special rules
+    // Populate MAY BE CONSIDERED section; exclude H.Res. bills already shown as special rules
     const mayBeConsideredList = document.getElementById('may-be-considered-list');
     const mayBeConsideredSection = document.getElementById('may-be-considered-section');
     const shownHresNorms = new Set([...specialRulesMap.values()].map(r => normalizeBillIdForRules(r.hres)));
@@ -4903,7 +4953,7 @@ function updateBillsDisplay() {
     // Auto-open a ?bill=<slug> deep link once its bill has loaded.
     maybeOpenDeepLinkedBill();
 
-    // Re-evaluate VIEW BILL button — bills may have just loaded for the first time
+    // Re-evaluate VIEW BILL button; bills may have just loaded for the first time
     syncVoteBillBtn();
 
     checkTrackedBillStatusTransitions();
@@ -4969,7 +5019,7 @@ function createBillCard(bill, procedure) {
             <div class="bill-status ${statusClass}" aria-hidden="true">${statusSymbol}</div>
             <div class="bill-info">
                 <div class="bill-id-row">
-                    <span class="bill-id">${bill.id}</span>
+                    <span class="bill-id">${billLabel(bill.id)}</span>
                     ${whipRecTagHtml(bill.id)}
                 </div>
                 <div class="bill-title">${escapeHtml(offScheduleTitle(bill))}</div>
@@ -4985,7 +5035,7 @@ function createBillCard(bill, procedure) {
     // Live proceedings map wins; fall back to value stored on the bill object (survives daily rollover)
     const mtrResolved = motionsToRecommit.get(normalizeBillIdForRules(bill.id)) || bill.mtr || null;
     // A "pending" MTR from proceedings text alone is noise (can be stale/leftover from an
-    // earlier bill) — but if today's Whip vote-series notice explicitly lists an MTR for
+    // earlier bill); but if today's Whip vote-series notice explicitly lists an MTR for
     // this bill as an upcoming vote, that's fresh, current-day evidence it's really next.
     const mtrSeriesItem = (!mtrResolved || !mtrResolved.voteText) && procedure === 'rule'
         ? (currentVotesList || []).find(v => v.billId && /motion to (?:re)?commit/i.test(v.action || '') &&
@@ -4996,7 +5046,7 @@ function createBillCard(bill, procedure) {
               : null;
     const hasMtr = !!mtr;
 
-    // Amendment votes — only rule bills can have amendments (suspension/may-be-considered never do)
+    // Amendment votes; only rule bills can have amendments (suspension/may-be-considered never do)
     const amdtVotes = procedure === 'rule'
         ? (getAmendmentVotesForBill(bill.id).length ? getAmendmentVotesForBill(bill.id) : (bill.amendmentVotes || []))
         : [];
@@ -5071,13 +5121,13 @@ function billIdToRulesSlug(billId) {
 }
 
 // num / enBlocNums narrow the Amendments panel to a specific amendment (or en bloc
-// group) instead of showing the full submitted-amendments list — used when jumping
+// group) instead of showing the full submitted-amendments list; used when jumping
 // here from an amendment-vote indicator (bill card or Vote Series item), where we
 // already know exactly which amendment(s) the vote was about.
 function openBillModalToAmendments(billId, num = null, enBlocNums = null) {
     openBillModal(billId);
 
-    // openBillModal's own reset (amendmentsExactFilter = null) already ran by now —
+    // openBillModal's own reset (amendmentsExactFilter = null) already ran by now;
     // set the real target after it, then force a re-render for the case where
     // loadAmendments hit its in-memory cache and already rendered synchronously
     // (a fresh fetch will pick up amendmentsExactFilter once it resolves).
@@ -5131,7 +5181,7 @@ function maybeOpenDeepLinkedBill() {
     for (const id of billDataMap.keys()) {
         if (billSlug(id) === slug) { _deepLinkOpened = true; openBillModal(id); return; }
     }
-    // Not in billDataMap yet (bills still loading) — leave the flag false to retry
+    // Not in billDataMap yet (bills still loading); leave the flag false to retry
     // on the next updateBillsDisplay.
 }
 
@@ -5265,7 +5315,7 @@ function debateReplayLink(iso) {
     const p = {}; for (const x of f.formatToParts(d)) p[x.type] = x.value;
     const day = `${p.year}-${p.month}-${p.day}`;
     const h12 = ((Number(p.hour) + 11) % 12) + 1, ampm = Number(p.hour) < 12 ? 'AM' : 'PM';
-    const clock = `${String(h12).padStart(2, '0')}:${p.minute} ${ampm}`;
+    const clock = `${h12}:${p.minute} ${ampm}`;
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     const dayLabel = day === today ? '' : `${BoardUtil.fmtIso(day)}, `;
     return {
@@ -5342,11 +5392,11 @@ function openBillModal(billId, opts = {}) {
     const summaryText = bill.summary ? inertHtml(bill.summary).textContent.trim() : '';
     let actionTimeStr = '';
     // Congress.gov only has date precision (actionDate = "YYYY-MM-DD", stored as midnight UTC).
-    // Bluesky and proceedings timestamps have real time precision — show the time for those.
+    // Bluesky and proceedings timestamps have real time precision; show the time for those.
     if ((bill.actionSource === 'bluesky' || bill.actionSource === 'proceedings') && bill.latestActionDate) {
         try {
             actionTimeStr = new Date(bill.latestActionDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
             });
         } catch (_) {}
     }
@@ -5384,7 +5434,7 @@ function openBillModal(billId, opts = {}) {
         cosponsorCount: bill.cosponsors?.length || 0,
     });
 
-    // Committee — the report vote is carried on the first chip itself as a green-ayes / red-nays
+    // Committee; the report vote is carried on the first chip itself as a green-ayes / red-nays
     // tally, so the committee and its vote read as one unit; the date sits to the right.
     const committeeHtml = BillSections.committees({
         committees: (bill.committees && bill.committees.length) ? bill.committees : calendarCommittees(billId),   // no committee list yet: the one that reported it, from the House Calendar data the committee window reads
@@ -5412,7 +5462,7 @@ function openBillModal(billId, opts = {}) {
     const detailsStateHtml = detailsState === 'loading'
         ? pendingHtml
         : detailsState === 'amendment'
-            ? `<div class="bill-modal-details-state" role="status"><span>This is the Senate\u2019s amendment to <button type="button" class="bill-open" data-bill-open="${escapeHtml(amendedId)}">${escapeHtml(amendedId)}</button>, so Congress.gov has no record of its own for it. The House bill it amends has one.</span></div>`
+            ? `<div class="bill-modal-details-state" role="status"><span>This is the Senate\u2019s amendment to <button type="button" class="bill-open" data-bill-open="${escapeHtml(amendedId)}">${escapeHtml(billLabel(amendedId))}</button>, so Congress.gov has no record of its own for it. The House bill it amends has one.</span></div>`
         : detailsState === 'unposted'
             ? '<div class="bill-modal-details-state" role="status"><span>Congress.gov has not posted this resolution yet. The schedule\u2019s own text is linked below.</span></div>'
         : detailsState === 'failed'
@@ -5435,7 +5485,7 @@ function openBillModal(billId, opts = {}) {
     })() : '';
 
     const rulesSlug = (bill.procedure === 'rule') ? billIdToRulesSlug(bill.id) : null;
-    // Bill-text PDF — provided by the worker (the exact floor doc, GovInfo fallback).
+    // Bill-text PDF; provided by the worker (the exact floor doc, GovInfo fallback).
     // Last resort if missing: the Congress.gov text page (has a PDF download button).
     const textUrl = bill.textUrl || (congressUrl ? `${congressUrl}/text` : null);
 
@@ -5455,7 +5505,7 @@ function openBillModal(billId, opts = {}) {
             <div class="bill-modal-scroll">
             <div class="bill-modal-top">
                 <div class="bill-modal-header">
-                    <span class="bill-modal-id">${bill.id}</span>
+                    <span class="bill-modal-id">${billLabel(bill.id)}</span>
                     <span class="bill-modal-badge ${statusClass}">${statusLabel}</span>
                     <span class="bill-modal-badge ${procedureClass}">${procedureLabel}</span>
                     ${bill.policyArea ? `<span class="bill-modal-badge policy">${escapeHtml(bill.policyArea)}</span>` : ''}
@@ -5546,7 +5596,7 @@ function openBillModal(billId, opts = {}) {
     if (modal && !opts.refresh) { _billModalTrapCleanup = trapFocus(overlay); closeBtn.focus(); }
     overlay.querySelector('.bill-retry')?.addEventListener('click', () => { RemoteBill.forget(bill.id); openBillModal(billId, { refresh: true }); });
 
-    // Copy-link button — copies the current (deep-linked) URL.
+    // Copy-link button; copies the current (deep-linked) URL.
     BillSections.wireCopyLink(overlay);
     BillSections.wireSource(overlay, bill.id, 'https://api.evanhollander.org/house-floor/api');
 
@@ -5670,7 +5720,7 @@ function renderAmendmentsTable({ amendments }, body) {
     body.parentElement?.querySelectorAll('[data-amdt-search]').forEach(i => i._searchField?.setExamples(amendmentExamples(amendments)));
     let display = sortAmendmentsForDisplay(amendments);
 
-    // Deep-link narrowing (from an amendment-vote indicator) — exact match on
+    // Deep-link narrowing (from an amendment-vote indicator); exact match on
     // amendment number(s), takes priority over the other filters below.
     if (amendmentsExactFilter != null) {
         const targets = (Array.isArray(amendmentsExactFilter) ? amendmentsExactFilter : [amendmentsExactFilter]).map(Number);
@@ -5690,7 +5740,7 @@ function renderAmendmentsTable({ amendments }, body) {
             a._enrichedSponsors?.some(s => s.name === amendmentsMemberFilter));
     }
 
-    // Text search — matches amendment #, sponsor names, summary
+    // Text search; matches amendment #, sponsor names, summary
     if (amendmentsSearchQuery) {
         const q = amendmentsSearchQuery.toLowerCase();
         display = display.filter(a =>
@@ -5777,7 +5827,7 @@ async function loadAmendments(slug, bodyId = 'amendments-body', countId = 'amend
     }
 }
 
-// Focus trap utility — returns a cleanup function
+// Focus trap utility; returns a cleanup function
 function trapFocus(el) {
     const sel = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
     function handler(e) {
@@ -5857,7 +5907,7 @@ const INFO_CONTENT = {
         },
         body: () => {
             const name = _lastChaplainName || `the ${CHAMBER.chaplainTitle}`;
-            return `The House opens each day with a prayer, as House Rule II requires. The custom began in the Continental Congress, and the House has had an elected chaplain since 1789, except for a brief period in the 1850s. The House Chaplain is elected at the start of each Congress to a two-year term, and Members frequently invite guest chaplains from many faiths to deliver the prayer.\n\nThe Chaplain also serves as a spiritual counselor to Members, their families and staff, and coordinates religious studies, discussion sessions and prayer meetings for Members and staff. The current Chaplain is ${name}.`;
+            return `The House opens each day with a prayer, as House Rule II requires. The custom began in the Continental Congress, and the House has had an elected chaplain since 1789, except for a brief period in the 1850s. The House Chaplain is elected at the start of each Congress to a two-year term, and Members frequently invite guest chaplains from many faiths to deliver the prayer.\n\nThe Chaplain also serves as a spiritual counselor to Members, their families, and staff, and coordinates religious studies, discussion sessions and prayer meetings for Members and staff. The current Chaplain is ${name}.`;
         },
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R41807/R41807.5.pdf" target="_blank" rel="noopener">CRS Report R41807</a> (2024)'
     },
@@ -5878,7 +5928,7 @@ The designated Speaker pro tempore must ordinarily seek House consent before car
     'journal': {
         title: "Approval of the Journal",
         tags: [],
-        body: `The Constitution requires each chamber to keep a Journal. The House Journal is the official record of House proceedings: the bills introduced, the results of votes, presidential veto messages and other official matters. It is not a transcript of debate. That is the Congressional Record. If the two disagree about what happened, the Journal is treated as the correct account.
+        body: `The Constitution requires each chamber to keep a Journal. The House Journal is the official record of House proceedings: the bills introduced, the results of votes, presidential veto messages, and other official matters. It is not a transcript of debate. That is the Congressional Record. If the two disagree about what happened, the Journal is treated as the correct account.
 
 At the start of each legislative day, the Speaker announces approval of the Journal. Approval is automatic unless a Member demands a vote, in which case the Speaker holds or postpones a voice or record vote. Members have used these votes to check that a quorum is present, delay proceedings, protest an action, or gather Members before a major vote or announcement.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R45209/R45209.4.pdf" target="_blank" rel="noopener">CRS Report R45209</a> (2018)'
@@ -5896,7 +5946,7 @@ The rule allocates time for general debate (often limited to one hour) and sets 
         tags: ['2/3 MAJORITY REQUIRED', '40 MIN DEBATE', 'NO FLOOR AMENDMENTS', 'MON, TUE & WED'],
         body: `Suspension is a way the House often acts quickly on legislation. It is governed mainly by clause 1 of House Rule XV. "Suspension" means setting aside the normal House rules to pass a measure with limited debate.
 
-Passage requires a two-thirds vote of the Members present and voting. Debate is limited to 40 minutes in total, often divided between the committee's chair and ranking minority member. No floor amendments are in order, though the Member making the motion can include amendments in it. The Speaker controls the procedure, and no Member has a right to make a suspension motion. Motions are in order only on Mondays, Tuesdays and Wednesdays unless the House agrees otherwise.
+Passage requires a two-thirds vote of the Members present and voting. Debate is limited to 40 minutes in total, often divided between the committee's chair and ranking minority member. No floor amendments are in order, though the Member making the motion can include amendments in it. The Speaker controls the procedure, and no Member has a right to make a suspension motion. Motions are in order only on Mondays, Tuesdays, and Wednesdays unless the House agrees otherwise.
 
 A bill that fails to get two-thirds can be considered again, for example under a rule from the Rules Committee, which needs only a simple majority.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/RS/PDF/98-314/98-314.16.pdf" target="_blank" rel="noopener">CRS Report 98-314</a> (2025)'
@@ -5920,7 +5970,7 @@ In recent Congresses, most petitions target a special rule (H.Res.) for a measur
 
 Most reports explain the bill's purpose and the need for it, its cost, the committee's votes on amendments and on the measure itself, the position of the executive branch, and the specific changes the bill would make in existing law.
 
-House rules and certain statutes set what a report must contain, mainly clause 3 of House Rule XIII, though not every requirement applies to every report. The required contents include the recorded votes, with the totals for and against and how each Member voted, and any minority, additional or dissenting views that Members submit in time.`,
+House rules and certain statutes set what a report must contain, mainly clause 3 of House Rule XIII, though not every requirement applies to every report. The required contents include the recorded votes, with the totals for and against and how each Member voted, and any minority, additional, or dissenting views that Members submit in time.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R47039/R47039.2.pdf" target="_blank" rel="noopener">CRS Report R47039</a> (2022)'
     },
     'vacancies': {
@@ -5930,13 +5980,13 @@ House rules and certain statutes set what a report must contain, mainly clause 3
 
 Each state's law sets the date of its special election, so the timing varies. In the 118th Congress, 11 special elections were held, on average 120 days after the vacancy occurred, with a range of 67 to 195 days. Some states let a seat that opens within six months of the end of a Congress stay vacant for the rest of the term.
 
-Until a successor is elected, the Clerk of the House supervises the staff and manages the office of a Member who has died, resigned or been expelled.`,
+Until a successor is elected, the Clerk of the House supervises the staff and manages the office of a Member who has died, resigned, or been expelled.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/IF/PDF/IF11722/IF11722.4.pdf" target="_blank" rel="noopener">CRS Report IF11722</a> (2024)'
     },
     'committee-of-the-whole': {
         title: 'Committee of the Whole',
         tags: ['EVERY MEMBER SERVES', 'QUORUM OF 100', 'FIVE-MINUTE AMENDMENT DEBATE'],
-        body: `The Committee of the Whole is a committee of the House made up of every Representative, meeting in the House chamber. It allows more Members to take part in debate and offer amendments than the House's own rules do. House rules require revenue, appropriations and authorization measures to be considered there first, and the House uses it for most other major measures that are expected to be amended.
+        body: `The Committee of the Whole is a committee of the House made up of every Representative, meeting in the House chamber. It allows more Members to take part in debate and offer amendments than the House's own rules do. House rules require revenue, appropriations, and authorization measures to be considered there first, and the House uses it for most other major measures that are expected to be amended.
 
 The practice goes back to the First Congress in 1789, and colonial legislatures and the Continental Congress used it before that. It comes from English parliamentary practice. A historian CRS cites traces it to the time of the Stuarts, when the House of Commons suspected that its Speaker was reporting to the King, and met in secret under a chairman it trusted instead.
 
@@ -5968,9 +6018,9 @@ When the Committee finishes, it rises and reports its recommendation to the Hous
 
 House rules protect the minority's ability to offer the motion. A special rule for a bill or joint resolution cannot prevent the minority leader or their designee from offering it, though the protection has exceptions: it does not cover simple or concurrent resolutions or Senate amendments. The Speaker gives priority in recognition to a Member opposed to the measure, starting with the minority leader or their designee, so in practice the minority party offers it.
 
-Since the 117th Congress (2021-2022), the motion cannot include instructions to change the bill's text and is not debatable. Before that, it could carry an amendment and had 10 minutes of debate.
+Since the 117th Congress (2021–2022), the motion cannot include instructions to change the bill's text and is not debatable. Before that, it could carry an amendment and had 10 minutes of debate.
 
-It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on May 1, 2024, six Republicans joined 204 Democrats to approve a motion on H.R. 2925, 210-204. The House passed the bill a week later, 216-195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
+It is one of the most common roll call votes in the House, and it almost always fails, typically along party lines. Since the 117th Congress, only one has succeeded: on 01 May 2024, six Republicans joined 204 Democrats to approve a motion on HR 2925, 210‒204. The House passed the bill a week later, 216‒195. If one passes, the bill goes back to committee, which is not required to act on it again. That can effectively end the measure or prompt changes.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R48566/R48566.3.pdf" target="_blank" rel="noopener">CRS Report R48566</a> (2026)'
     },
     'previous-question': {
@@ -6063,7 +6113,7 @@ At the President's address, the Speaker presides. At the electoral count, the Vi
 
 The House had recited the pledge as a practice since 1988. The rules adopted for the 104th Congress (H.Res. 6) wrote it into the daily order of business, after approval of the Journal, making the practice part of the rules.
 
-On days with morning-hour debate, the prayer, the Journal and the Pledge are put off until the House resumes after the debate.`,
+On days with morning-hour debate, the prayer, the Journal, and the Pledge are put off until the House resumes after the debate.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/RL/PDF/RL33610/RL33610.8.pdf" target="_blank" rel="noopener">CRS Report RL33610</a> (2012) and <a href="https://www.congress.gov/crs_external_products/R/PDF/R46626/R46626.4.pdf" target="_blank" rel="noopener">CRS Report R46626</a> (2025)'
     },
     'message-received': {
@@ -6135,7 +6185,7 @@ A written objection signed by one-fifth of the House and one-fifth of the Senate
 
 Each Congress is elected for a two-year term, so it has two regular annual sessions, numbered in order.
 
-In the first session, the House is normally convened by the Clerk of the previous House. It swears in its newly elected Members, establishes a quorum, adopts its rules and elects its officers. Those actions are valid for the whole Congress, so in the second session the House is convened by its existing presiding officers and can go straight to business.`,
+In the first session, the House is normally convened by the Clerk of the previous House. It swears in its newly elected Members, establishes a quorum, adopts its rules, and elects its officers. Those actions are valid for the whole Congress, so in the second session the House is convened by its existing presiding officers and can go straight to business.`,
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R42977/R42977.13.pdf" target="_blank" rel="noopener">CRS Report R42977</a> (2016)'
     },
     'sine-die': {
@@ -6190,10 +6240,10 @@ The chair recognizes Members, maintains order and rules on points of order. Memb
 The Republican Whip's notices are not publicly available in a machine-readable format and are therefore not included.
 
 Notice types:
-<strong>FLOOR</strong> — real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
-<strong>DAILY</strong> — published each morning with the day's expected schedule and vote positions.
-<strong>NIGHTLY</strong> — published in the evening with next-day guidance.
-<strong>WEEKLY</strong> — the week-ahead schedule distributed to Democratic Members.`,
+<strong>FLOOR</strong>: real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
+<strong>DAILY</strong>: published each morning with the day's expected schedule and vote positions.
+<strong>NIGHTLY</strong>: published in the evening with next-day guidance.
+<strong>WEEKLY</strong>: the week-ahead schedule distributed to Democratic Members.`,
         source: 'Source: <a href="https://domewatch.us" target="_blank" rel="noopener">DomeWatch</a>'
     }
 };
@@ -6246,7 +6296,7 @@ function autoSwitchModeFromProceedings(items) {
         return;
     }
 
-    // DomeWatch's own status is authoritative for recess/adjournment — proceedings
+    // DomeWatch's own status is authoritative for recess/adjournment; proceedings
     // text matching below can be fooled by stale or ambiguous Clerk items (e.g. a
     // Committee-of-the-Whole item that scrolled past the recess marker in the feed
     // window). If DomeWatch already says recess/adjourned, trust it over text-sniffing.
@@ -6290,13 +6340,13 @@ function autoSwitchModeFromProceedings(items) {
         return;
     }
 
-    // Appointment of Tellers — fires when it's the most-recent proceeding
+    // Appointment of Tellers; fires when it's the most-recent proceeding
     if (latest.startsWith('appointment of tellers')) {
         window.setMode('tellers');
         updateTellersSection(items);
         if (items[0].pubDate && elements.tellersTime) {
             elements.tellersTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6323,7 +6373,7 @@ function autoSwitchModeFromProceedings(items) {
     // And an episodic or ceremonial period is over the moment legislative business
     // appears after it. This is what stopped that morning's One Minute Speeches
     // winning every gap between suspension bills. Special Orders still qualify,
-    // because they come after the day's business rather than before it — which is
+    // because they come after the day's business rather than before it; which is
     // why this compares timestamps instead of assuming a fixed order of the day.
     const businessItem = candidateItems.find(i => {
         const d = i.description.toLowerCase();
@@ -6341,11 +6391,11 @@ function autoSwitchModeFromProceedings(items) {
     });
     const episodicStillOpen = item => !businessItem || itemTime(item) >= itemTime(businessItem);
 
-    // Joint Session (highest priority — rare, significant)
+    // Joint Session (highest priority; rare, significant)
     //
     // Find the newest JOINT SESSION item and THEN test it for dissolution. Folding
     // the test into the predicate, as this did, meant find() simply skipped the
-    // "DISSOLVED" line and matched the "convened" one behind it — so the mode could
+    // "DISSOLVED" line and matched the "convened" one behind it; so the mode could
     // never turn off, and the page stayed in joint-session all evening after a State
     // of the Union ended. The Joint Meeting check below always had it the right way
     // round; these now agree.
@@ -6356,7 +6406,7 @@ function autoSwitchModeFromProceedings(items) {
         updateJointSessionSection(items);
         if (jsItem.pubDate && elements.jointSessionTime) {
             elements.jointSessionTime.textContent = new Date(jsItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6369,7 +6419,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectoralSection(items);
         if (certElectoralItem.pubDate && elements.certElectoralTime) {
             elements.certElectoralTime.textContent = new Date(certElectoralItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6388,7 +6438,7 @@ function autoSwitchModeFromProceedings(items) {
         updateCertElectionSection(items);
         if (certElectionItem.pubDate && elements.certElectionTime) {
             elements.certElectionTime.textContent = new Date(certElectionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6405,13 +6455,13 @@ function autoSwitchModeFromProceedings(items) {
         updateNewSessionSection(items);
         if (newSessionItem.pubDate && elements.newSessionTime) {
             elements.newSessionTime.textContent = new Date(newSessionItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
     }
 
-    // Administration of the Oath of Office (bulk/ceremonial — distinct from individual oath)
+    // Administration of the Oath of Office (bulk/ceremonial; distinct from individual oath)
     const adminOathItem = candidateItems.find(i => /^ADMINISTRATION OF THE OATH OF OFFICE\b/i.test(i.description.trim()));
     // The oath is a moment: once the House moves on (the caucuses name their leaders, a resolution is called up) the card goes, until the next oath (the officers') brings it back.
     const movedPastOath = !!adminOathItem && candidateItems.some(i => itemTime(i) > itemTime(adminOathItem) && (/^(?:NOMINATIONS FOR OFFICE OF SPEAKER|APPOINTMENT OF TELLERS|Roll call \d+ - Election of the Speaker|COMMITTEE TO ESCORT|ADDRESS BY THE SPEAKER|ANNOUNCEMENT OF LEADERSHIP POSTS|Considered as privileged matter)/i.test(i.description.trim())));
@@ -6420,7 +6470,7 @@ function autoSwitchModeFromProceedings(items) {
         updateAdminOathSection(items);
         if (adminOathItem.pubDate && elements.adminOathTime) {
             elements.adminOathTime.textContent = new Date(adminOathItem.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6433,14 +6483,14 @@ function autoSwitchModeFromProceedings(items) {
         return;
     }
 
-    // Joint Meeting — find newest joint-meeting-related item; if it's dissolved, mode is off
+    // Joint Meeting; find newest joint-meeting-related item; if it's dissolved, mode is off
     const jmLatest = candidateItems.find(i => /^JOINT MEETING\b/i.test(i.description.trim()));
     if (jmLatest && !/DISSOLVED/i.test(jmLatest.description)) {
         window.setMode('joint-meeting');
         updateJointMeetingSection(items);
         if (jmLatest.pubDate && elements.jointMeetingTime) {
             elements.jointMeetingTime.textContent = new Date(jmLatest.pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         }
         return;
@@ -6477,17 +6527,17 @@ function autoSwitchModeFromProceedings(items) {
     }
 
     // For episodic modes (one-minute, special-order, morning-hour) vs persistent debate (COWH),
-    // pick whichever has the most recent matching item — avoids stale morning speeches
+    // pick whichever has the most recent matching item; avoids stale morning speeches
     // overriding afternoon floor debate.
-    // Find the most recent passage/vote outcome item — if it's newer than the debate item,
+    // Find the most recent passage/vote outcome item; if it's newer than the debate item,
     // the bill has already passed and we should not re-enter debate mode for it.
     // IMPORTANT: this must only match the BILL's own final passage/failure, not routine
-    // amendment outcomes — during Committee-of-the-Whole amendment debate (e.g. the NDAA's
+    // amendment outcomes; during Committee-of-the-Whole amendment debate (e.g. the NDAA's
     // ~300 amendments), every single one resolves with "On agreeing to the X amendment;
     // Agreed to by voice vote." every few minutes. The previous, broader patterns
     // ("on agreeing to the (resolution|amendment)", "agreed to by voice vote/without
     // objection") matched that routine text too, so the moment any amendment resolved,
-    // this looked newer than the active debate item and cotwItem was wrongly excluded —
+    // this looked newer than the active debate item and cotwItem was wrongly excluded;
     // falling through to whatever episodic item (e.g. that morning's One Minute Speeches)
     // was still in the post-recess window, and the page would flicker to that mode
     // throughout the entire amendment marathon.
@@ -6512,7 +6562,7 @@ function autoSwitchModeFromProceedings(items) {
         return true;
     });
 
-    // A point of personal privilege interrupts whatever was happening — it is not
+    // A point of personal privilege interrupts whatever was happening; it is not
     // debate on a measure, which is what the page went on showing through Mr.
     // Massie's hour. Episodic like the others, so it is subject to the same rule:
     // over as soon as legislative business resumes after it.
@@ -6527,7 +6577,7 @@ function autoSwitchModeFromProceedings(items) {
     if (ppItem) ppIndex = items.indexOf(ppItem);
     // Fill the panel whenever the day has one, not only when this mode wins.
     // Every other section updates unconditionally and this was the exception, so
-    // the panel held its empty state until the moment it was on screen — and
+    // the panel held its empty state until the moment it was on screen; and
     // lockMode('all'), which is how these get inspected, showed it blank next to
     // twenty-two populated ones.
     if (ppItem) updatePrivilegeSection(ppItem, ppKind, items, ppIndex);
@@ -6572,7 +6622,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('special-order');
             if (soItem.pubDate && elements.specialOrderTime) {
                 elements.specialOrderTime.textContent = new Date(soItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.specialOrderDescriptionLine) {
@@ -6582,7 +6632,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('one-minute');
             if (omItem.pubDate && elements.oneMinuteTime) {
                 elements.oneMinuteTime.textContent = new Date(omItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
             if (elements.oneMinuteDescriptionLine) {
@@ -6592,7 +6642,7 @@ function autoSwitchModeFromProceedings(items) {
             window.setMode('morning-hour');
             if (mhItem.pubDate && elements.morningHourTime) {
                 elements.morningHourTime.textContent = new Date(mhItem.pubDate).toLocaleTimeString('en-US', {
-                    hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
                 });
             }
         }
@@ -6622,7 +6672,7 @@ function autoSwitchModeFromProceedings(items) {
     window.setMode('vote');
 }
 
-// Render the proceedings panel from an items array (no fetch — pure DOM update).
+// Render the proceedings panel from an items array (no fetch; pure DOM update).
 // Called both by updateProceedingsFeed (after REST fetch) and the SSE proceedings handler.
 function proceedingsAgo(ms) {
     const diff = Math.floor((Date.now() - ms) / 60000);
@@ -6647,7 +6697,7 @@ function unlinkClerkBills(html) {
 }
 
 function linkifyBillNumbers(text) {
-    // Clerk proceedings use "H. Res." (space after H.) — allow optional spaces throughout
+    // Clerk proceedings use "H. Res." (space after H.); allow optional spaces throughout
     return text.replace(
         /(H\.J\.\s*Res\.|H\.Con\.\s*Res\.|H\.\s*Res\.|H\.R\.|S\.J\.\s*Res\.|S\.Con\.\s*Res\.|S\.\s*Res\.|S\.)\s*(\d+)/g,
         (match, type, num) => {
@@ -6806,7 +6856,7 @@ function nextMeetingHtml(next) {
     const p = globalThis.HouseWrapup.parseNext(raw);
     if (!p) return escapeHtml(raw);
     const [y, m, d] = p.day.split('-').map(Number);
-    const clock12 = `${String((p.hour + 11) % 12 + 1).padStart(2, '0')}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
+    const clock12 = `${(p.hour + 11) % 12 + 1}:${String(p.minute).padStart(2, '0')} ${p.hour >= 12 ? 'PM' : 'AM'}`;
     const zone = new Date(Date.UTC(y, m - 1, d, 17)).toLocaleTimeString('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).split(' ').pop();
     return `<span class="today-time">${clock12} ${zone}</span> ${escapeHtml(globalThis.BoardUtil.fmtIsoLong(p.day))}`;
 }
@@ -6872,7 +6922,7 @@ function renderTodayInHouse(items) {
     const etDay = (d) => eastern(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
     const day = etDay(proceedingsDateOverride ? new Date(proceedingsDateOverride) : new Date(items[0].pubDate));
     const isToday = day === etDay(new Date());
-    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const rows = [];
     const { convened, adjourned } = HouseWrapup.summarize({ items });
 
@@ -6998,7 +7048,7 @@ function committeeItemHtml(item, withText) {
     if (!m) return item.url ? link(nice(item.title)) : escapeHtml(nice(item.title));
     const id = `${m[1].replace(/\s+/g, '')} ${m[2]}`;
     const rest = item.title.slice(m[0].length);
-    return `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(id)}</button>${escapeHtml(nice(rest))}${item.url ? ` ${link(withText || 'Text')}` : ''}`;
+    return `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(billLabel(id))}</button>${escapeHtml(nice(rest))}${item.url ? ` ${link(withText || 'Text')}` : ''}`;
 }
 // A markup's title is the list of bills it takes up, which can run to a paragraph. The window's heading says what it is instead, and the list is in the Text of Legislation section below it.
 function committeeHeading(ev, x) {
@@ -7169,7 +7219,7 @@ function dischargeItem(p) {
         return `<div class="dp-bar ${state}" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${p.signatures}" aria-label="${p.signatures} of ${need} signatures"><span style="width:${pct}%"></span></div>`;
     };
     // a bill or a resolution opens its modal here (data-bill-open), it does not leave the board
-    const billBtn = (id) => id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(id)}</button>` : '';
+    const billBtn = (id) => id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(id)}">${escapeHtml(billLabel(id))}</button>` : '';
     const item = (p) => {
         const { bill, what } = dischargeParts(p);
         const isDone = p.signatures >= need;
@@ -7329,7 +7379,7 @@ function renderPrivileged() {
             html: `
         <div class="dp-item pr-item${live ? ' is-eligible' : ''}">
             <div class="dp-top">
-                <span class="dp-id"><span class="dp-chip">Notice</span>${n.id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(n.id.replace(/^H\.\s?Res\./i, 'H.Res.'))}">${escapeHtml(n.id)}</button>` : ''}</span>
+                <span class="dp-id"><span class="dp-chip">Notice</span>${n.id ? `<button type="button" class="bill-open" data-bill-open="${escapeHtml(n.id.replace(/^H\.\s?Res\./i, 'H.Res.'))}">${escapeHtml(billLabel(n.id))}</button>` : ''}</span>
                 <span class="dp-count-col"><span class="dp-count"><b>${n.days}</b> of 2 legislative days</span>${daysTracker(n.days)}</span>
             </div>
             <div class="dp-what">${escapeHtml(what)}</div>
@@ -7571,7 +7621,7 @@ function renderProceedingsFeedPanel(items, future) {
     const html = [...(future || []).map(i => ({ ...i, _future: true })), ...items].map(item => {
         const pubDate = new Date(item.pubDate);
         const timeStr = pubDate.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
         const agoStr = proceedingsAgo(pubDate.getTime());
         return `
@@ -7668,7 +7718,7 @@ async function updateProceedingsFeed() {
 
 let _debateLastBillId = null; // tracks which bill is shown so tab isn't reset on every poll
 let _debateLastAmendmentKey = null; // tracks which amendment is being debated so the Amendments tab re-narrows when it changes
-let _notifiedDebateBillId = null; // separate from _debateLastBillId — that one only updates when hasAmendments, this always does
+let _notifiedDebateBillId = null; // separate from _debateLastBillId; that one only updates when hasAmendments, this always does
 
 // Update debate section with bill information
 function updateDebateSection(items) {
@@ -7712,11 +7762,11 @@ function updateDebateSection(items) {
             const prefix = onBillMatch[1].replace(/\s+/g, '').replace(/([A-Z])\.\s*(?=[A-Z])/gi, '$1.') + ' ';
             foundBillId = prefix + onBillMatch[2];
         } else {
-            // Fallback: first bill pattern in description — but skip a rule citation used
+            // Fallback: first bill pattern in description; but skip a rule citation used
             // only as procedural authority ("Pursuant to the provisions of H. Res. NNNN, ").
             // Every Committee-of-the-Whole debate line opens with that citation, including
             // amendment-debate lines ("...proceeded with 10 minutes of debate on the Self
-            // amendment No. 28."), which otherwise have no bill ID at all in the sentence —
+            // amendment No. 28."), which otherwise have no bill ID at all in the sentence;
             // so without stripping it, this always matched the RULE, not the actual subject.
             const descForFallback = desc.replace(/^DEBATE\s*-\s*Pursuant to the provisions of\s+H\.\s*Res\.\s*\d+,?\s*/i, '');
             const billPattern = /\b(H\.R\.|H\.\s*Res\.|H\.\s*J\.\s*Res\.|H\.\s*Con\.\s*Res\.|S\.(?:\s*Res\.|\s*Con\.\s*Res\.|\s*J\.\s*Res\.)?)\s*(\d+)/gi;
@@ -7726,7 +7776,7 @@ function updateDebateSection(items) {
             } else {
                 // Amendment-only debate line: no bill ID anywhere in the sentence itself.
                 // Find the bill actually pending in Committee of the Whole from the nearest
-                // "Considered as unfinished business. H.R. NNNN" item — the House Clerk's
+                // "Considered as unfinished business. H.R. NNNN" item; the House Clerk's
                 // standard phrasing for the bill currently under active consideration.
                 const unfinishedRe = /\bconsidered as unfinished business\b[\s\S]{0,20}?\b(H\.R\.|H\.\s*Res\.|H\.\s*J\.\s*Res\.|H\.\s*Con\.\s*Res\.|S\.(?:\s*Res\.|\s*Con\.\s*Res\.|\s*J\.\s*Res\.)?)\s*(\d+)/i;
                 for (const item of recentItems) {
@@ -7740,7 +7790,7 @@ function updateDebateSection(items) {
         }
     }
 
-    // Debate-began notification — unconditional (unlike _debateLastBillId below, which
+    // Debate-began notification; unconditional (unlike _debateLastBillId below, which
     // only updates when hasAmendments, since it exists purely to reset the tab switcher).
     if (foundBillId && foundBillId !== _notifiedDebateBillId) {
         _notifiedDebateBillId = foundBillId;
@@ -7754,7 +7804,7 @@ function updateDebateSection(items) {
     // No. 28.") so the panel can auto-switch to Amendments and narrow to that exact
     // one, same as the amendment-vote indicators elsewhere already do via
     // amendmentsExactFilter. En bloc debate ("...amendment en bloc No. 2") isn't
-    // handled here — resolving its underlying amendment numbers needs the
+    // handled here; resolving its underlying amendment numbers needs the
     // composition text from a separate proceedings item this function doesn't have
     // on hand, so it's left showing Bill Details as before (not a regression).
     let debateAmendmentNum = null;
@@ -7840,7 +7890,7 @@ function updateDebateSection(items) {
         const pubDate = activeItem?.pubDate;
         if (pubDate) {
             elements.debateTime.textContent = new Date(pubDate).toLocaleTimeString('en-US', {
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+                hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
             });
         } else {
             elements.debateTime.textContent = '';
@@ -7923,7 +7973,7 @@ function updateDebateSection(items) {
                 setDebateSource('bill');
             }
             // When debate moves onto a specific amendment (or a new one), auto-switch to
-            // Amendments and narrow to it — same exact-match mechanism the amendment-vote
+            // Amendments and narrow to it; same exact-match mechanism the amendment-vote
             // indicators elsewhere use (amendmentsExactFilter), so a user watching the
             // live feed sees the amendment currently being debated without having to
             // search for it themselves. Manual search input still overrides this (see the
@@ -7942,7 +7992,7 @@ function updateDebateSection(items) {
                 loadAmendments(rulesSlug, 'debate-amendments-body', 'debate-amendments-count');
                 setDebateSource('amendments');
             } else if (!amendmentKey) {
-                _debateLastAmendmentKey = null; // no amendment currently debated — always re-trigger for the next one
+                _debateLastAmendmentKey = null; // no amendment currently debated; always re-trigger for the next one
             }
         } else {
             elements.debatePanelNav.style.display = 'none';
@@ -8060,7 +8110,7 @@ function updateSilenceSection(items) {
     if (elements.silenceTime && silenceItem.pubDate) {
         const date = new Date(silenceItem.pubDate);
         elements.silenceTime.textContent = date.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -8142,7 +8192,7 @@ function updatePrayerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8250,7 +8300,7 @@ function updatePrayerSection(items) {
                     _chaplainPhotoCache = { name: chaplainName, url: thumbUrl };
                     if (elements.prayerImage) applyChaplainPhoto(thumbUrl);
                 } catch (_e) {
-                    // Photo is optional — placeholder already showing
+                    // Photo is optional; placeholder already showing
                 }
             })();
         }
@@ -8311,7 +8361,7 @@ function updatePledgeSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8330,7 +8380,7 @@ function updatePledgeSection(items) {
         elements.pledgeLeaderName.textContent = leaderName;
         fetchMemberPhotoFromClerkData(leaderName);
     } else if (chairLedMatch) {
-        // "The Chair led" — resolve who the Chair is
+        // "The Chair led"; resolve who the Chair is
         const proTemporeItem = items.find(item => {
             const d = item.description.toLowerCase();
             return d.includes('speaker pro tempore') || d.includes('designated the honorable');
@@ -8350,7 +8400,7 @@ function updatePledgeSection(items) {
             }
         }
 
-        // No pro tempore — fall back to the elected Speaker
+        // No pro tempore; fall back to the elected Speaker
         elements.pledgeLeaderTitle.textContent = 'Pledge Leader';
         elements.pledgeLeaderName.textContent = 'Resolving Speaker...';
         fetchSpeakerAsChair();
@@ -8376,7 +8426,7 @@ async function updateJournalSection(items) {
     if (journalItem?.pubDate) {
         const d = new Date(journalItem.pubDate);
         elements.journalTime.textContent = d.toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8402,7 +8452,7 @@ async function updateJournalSection(items) {
         }
     }
 
-    // No pro tempore — use the Speaker
+    // No pro tempore; use the Speaker
     elements.journalChairTitle.textContent = CHAMBER.presidingTitle;
     elements.journalChairName.textContent = 'Resolving...';
     fetchJournalSpeakerInfo();
@@ -8625,7 +8675,7 @@ function updateSpeakerSection(items) {
     if (pubDate) {
         const date = new Date(pubDate);
         const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
+            hour: 'numeric',
             minute: '2-digit',
             second: '2-digit',
             timeZoneName: 'short'
@@ -8648,20 +8698,20 @@ function updateSpeakerSection(items) {
 }
 
 // The two kinds of privilege under Rule IX. They share a panel because they share
-// the only thing that is hard to work out — which member rose — and the Clerk
+// the only thing that is hard to work out—which member rose—and the Clerk
 // writes that identically for both: "Mr. Massie rose to..." and "Mr. Green (TX)
 // rose to...". What differs is not just wording, which is why this is a
 // descriptor rather than a find-and-replace:
 //
-//   personal — clause 1(b), about the member's own reputation or conduct. The
+//   personal; clause 1(b), about the member's own reputation or conduct. The
 //     Chair recognises them, usually for an hour, and that is the whole of it.
 //     No measure, no vote, nothing to dispose of.
 //
-//   house — clause 1(a), about the rights of the House itself, and it arrives
+//   house; clause 1(a), about the rights of the House itself, and it arrives
 //     WITH a resolution: "rose to a question of the privileges of the House and
 //     offered the resolution", then "Considered as privileged matter. H. Res.
 //     1486", then a vote on tabling or agreeing to it. This is how censure and
-//     impeachment reach the floor — H. Res. 1486 on 2026-09-15 was an
+//     impeachment reach the floor; H. Res. 1486 on 2026-09-15 was an
 //     impeachment resolution, tabled 232-147.
 //
 // So the House kind has a resolution row the personal kind never fills.
@@ -8685,8 +8735,8 @@ const PRIVILEGE_KINDS = {
 };
 
 // The resolution a question of the privileges of the House was offered on, and
-// what became of it. Both live in LATER items than the one that announces it —
-// "Considered as privileged matter. H. Res. 1486 — <title>" and then a motion to
+// what became of it. Both live in LATER items than the one that announces it;
+// "Considered as privileged matter. H. Res. 1486; <title>" and then a motion to
 // table or a vote on agreeing to it. The feed is newest-first, so later in time
 // is earlier in the array.
 function findPrivilegeResolution(items, i) {
@@ -8703,7 +8753,7 @@ function findPrivilegeResolution(items, i) {
         }
         // Tabling kills it; agreeing to it adopts it. Either ends the question.
         if (!out.outcome) {
-            const tally = d.match(/(\d[\d,]*)\s*[-–]\s*(\d[\d,]*)/);
+            const tally = d.match(/(\d[\d,]*)\s*[-–‒]\s*(\d[\d,]*)/);
             const n = tally ? `${tally[1].replace(/,/g, '')}-${tally[2].replace(/,/g, '')}` : null;
             if (/on motion to table/i.test(d) && /agreed to/i.test(d)) out.outcome = n ? `Tabled ${n}` : 'Tabled';
             else if (/on agreeing to the resolution/i.test(d) && /agreed to/i.test(d)) out.outcome = n ? `Agreed to ${n}` : 'Agreed to';
@@ -8718,7 +8768,7 @@ function findPrivilegeResolution(items, i) {
 // The Chair announced that it was made aware of the basis ... and recognized Mr.
 // Massie to proceed for one hour on his point of personal privilege."
 //
-// The Clerk names the member outright here, which the captions never do — the
+// The Clerk names the member outright here, which the captions never do; the
 // chair recognises them as the gentleman from their state, one of however many.
 // So this is the one mode where the section can show a face without inferring it
 // from the speech.
@@ -8729,7 +8779,7 @@ function updatePrivilegeNoticeSection(item) {
     if (!item || !elements.privilegeNoticeSection) return;
     if (item.pubDate && elements.privilegeNoticeTime) {
         elements.privilegeNoticeTime.textContent = new Date(item.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
     const desc = decodeHtml(item.description).replace(/<[^>]+>/g, '').replace(/^NOTIFICATION OF INTENT (?:TO|OF) OFFER[A-Z ]*?\s*[-–—]\s*/i, '').trim();
@@ -8762,7 +8812,7 @@ function updatePrivilegeSection(ppItem, kind, items, index) {
 
     if (ppItem.pubDate && elements.privilegeTime) {
         elements.privilegeTime.textContent = new Date(ppItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8772,7 +8822,7 @@ function updatePrivilegeSection(ppItem, kind, items, index) {
         .trim();
     if (elements.privilegeDescription) elements.privilegeDescription.textContent = desc;
 
-    // The Chair sets the time when it recognises — one hour here, but it is stated
+    // The Chair sets the time when it recognises; one hour here, but it is stated
     // in the text rather than fixed, so read it instead of asserting it.
     const forTime = desc.match(/to\s+proceed\s+for\s+([^.,]+?)\s+on\s+(?:his|her|their)\s+point/i);
     if (forTime && elements.privilegePills) {
@@ -8827,7 +8877,7 @@ async function fetchPrivilegeMemberInfo(surname, stateName, prefix = 'privilege'
 
         // Exact surname only, and only if it lands on exactly one member. A
         // near-match would put the wrong person's face on the screen, which is
-        // worse than showing no face at all — so ambiguity leaves the card blank
+        // worse than showing no face at all; so ambiguity leaves the card blank
         // rather than picking a favourite.
         const hits = [];
         for (const member of xmlDoc.querySelectorAll('member')) {
@@ -8892,7 +8942,7 @@ function updateCommitteeChairSection(items) {
 
     if (chairItem.pubDate && elements.committeeChairTime) {
         elements.committeeChairTime.textContent = new Date(chairItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -8974,7 +9024,7 @@ const STATE_NAME_TO_ABBR = {
     'American Samoa':'AS','Northern Mariana Islands':'MP',
 };
 
-// "Mr. Green (TX)" — the Clerk abbreviates on the privileges-of-the-House
+// "Mr. Green (TX)"; the Clerk abbreviates on the privileges-of-the-House
 // heading where it writes "of Virginia" elsewhere. Inverted from the table above
 // so the two can never disagree.
 const POSTAL_TO_STATE_NAME = Object.fromEntries(
@@ -9019,7 +9069,7 @@ function updateOathSection(items) {
 
     if (oathItem.pubDate && elements.oathTime) {
         elements.oathTime.textContent = new Date(oathItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 
@@ -9085,7 +9135,7 @@ function updateMessageSection(items) {
 
     if (msgItem.pubDate && elements.messageTime) {
         elements.messageTime.textContent = new Date(msgItem.pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -9129,7 +9179,7 @@ function updateSineDieSection(items) {
     }
     if (items[0].pubDate && elements.sineDieTime) {
         elements.sineDieTime.textContent = new Date(items[0].pubDate).toLocaleTimeString('en-US', {
-            hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
+            hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'
         });
     }
 }
@@ -9470,8 +9520,8 @@ function applyCongressBanner() {
     const el = elements.congressInfo && elements.congressInfo.querySelector('.congress-text');
     if (!el) return;
     const day = window.__replay && window.__replay.day;
-    if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} - Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} - Session ${bannerFromMemberFile.session}`;
+    if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
+    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
@@ -9820,7 +9870,7 @@ async function fetchHouseMakeup(preData = null) {
         updatePartyBreakdownDisplay();
 
         // The aisle position depends on the party split, which is not known when
-        // the grid is first built at page load — rebuild it now that it is.
+        // the grid is first built at page load; rebuild it now that it is.
         if (elements.floorArch) {
             renderArchSeats();
             updateFloorGrid();
@@ -9945,20 +9995,20 @@ function initWeatherPanel() {
 window.setDate = function(dateStr) {
     const normalized = dateStr.replace(/-/g, '/');
     if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(normalized)) {
-        return 'Invalid date format. Use mm/dd/yyyy, e.g. setDate("05/17/2026")';
+        return 'Invalid date format. Use mm/dd/yyyy, eg: setDate("05/17/2026")';
     }
     proceedingsDateOverride = normalized;
     billsFullyEnriched = false; // force full re-enrichment for the new date
     updateProceedingsFeed();
     fetchBillsThisWeek();
-    return `Proceedings date set to ${normalized} — refreshing...`;
+    return `Proceedings date set to ${normalized}; refreshing...`;
 };
 window.clearDate = function() {
     proceedingsDateOverride = null;
     billsFullyEnriched = false; // force full re-enrichment on return to live
     updateProceedingsFeed();
     fetchBillsThisWeek();
-    return 'Date override cleared — back to live feed';
+    return 'Date override cleared; back to live feed';
 };
 
 // Global mode switch function for console access
@@ -10052,7 +10102,7 @@ function clerkEntry(i) {
     return e;
 }
 
-// Console helpers for testing — freeze/unfreeze the auto-switch without
+// Console helpers for testing; freeze/unfreeze the auto-switch without
 // touching setMode itself (so manual setMode('prayer') etc. still work).
 //   lockMode()          → disable auto-switch, print current mode
 //   lockMode('prayer')  → disable auto-switch AND switch to that mode
@@ -10066,14 +10116,14 @@ window.lockMode = function(mode) {
     } else if (mode) {
         window.setMode(mode);
     }
-    console.info(`%c[mode] AUTO-SWITCH LOCKED${mode ? ' → ' + mode : ''} — call unlockMode() to restore`, 'color:#f59e0b;font-weight:bold');
+    console.info(`%c[mode] AUTO-SWITCH LOCKED${mode ? ' → ' + mode : ''}; call unlockMode() to restore`, 'color:#f59e0b;font-weight:bold');
 };
 window.unlockMode = function() {
     window._modeLocked = false;
     console.info('%c[mode] Auto-switch restored', 'color:#22c55e;font-weight:bold');
 };
 
-// Initialize mode (no toggle — mode is driven by DomeWatch)
+// Initialize mode (no toggle; mode is driven by DomeWatch)
 function initModeToggle() {
     updateModeClasses('vote');
 }
@@ -10214,7 +10264,7 @@ function renderHouseCalendar() {
         for (const id of ['special-order-policy', 'morning-hour-policy']) { const n = document.getElementById(id); if (n) n.hidden = true; }
         return;
     }
-    const parts = [`Legislative day ${c.legislativeDay}`];
+    const parts = [`Legislative Day ${c.legislativeDay}`];
     if (c.meetsAt) {
         const met = Convening.hasMet(_calendar.date, c.meetsAt);
         parts.push(`${met ? 'met' : 'meets'} at ${Convening.format(c.meetsAt)}${c.morningHour ? ' for morning-hour debate' : ''}`);
@@ -10297,7 +10347,7 @@ function init() {
     const footerYear = document.getElementById('footer-year');
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
-    // Version indicator — read from the ?v= cache-buster on the app.js script tag.
+    // Version indicator; read from the ?v= cache-buster on the app.js script tag.
     // This value is hardcoded in the HTML file that Pages serves, so it reflects
     // the actual deployed build rather than the latest git commit.
     const deployVersion = document.querySelector('script[src^="app.js"]')
@@ -10321,7 +10371,7 @@ function init() {
     fetchFloorData();
     Weather.init({ temp: elements.weatherTemp, condition: elements.weatherCondition });
 
-    // Whip notices filter button — toggle dropdown open/closed
+    // Whip notices filter button; toggle dropdown open/closed
     const whipFilterBtn = document.getElementById('whip-filter-btn');
     if (whipFilterBtn) {
         whipFilterBtn.addEventListener('click', e => {
@@ -10329,7 +10379,7 @@ function init() {
             const dropdown = document.getElementById('whip-filter-dropdown');
             if (!dropdown) return;
             if (!dropdown.hidden) {
-                // Close — keep button active only if a filter is still selected
+                // Close; keep button active only if a filter is still selected
                 closeDrawer(dropdown);
                 whipFilterBtn.classList.toggle('active', whipNoticeFilter !== null);
             } else {
@@ -10341,14 +10391,14 @@ function init() {
         });
     }
     // Delegate: filter chips in dropdown + inline type badges on items
-    // Dropdown only opens/closes via the filter button — no outside-click close.
+    // Dropdown only opens/closes via the filter button; no outside-click close.
     document.addEventListener('click', e => {
         const chip = e.target.closest('[data-filter-type]');
         if (!chip) return;
         setWhipFilter(chip.dataset.filterType);
     });
 
-    // Airport delays need the name lookup — start both in parallel, delays waits on names
+    // Airport delays need the name lookup; start both in parallel, delays waits on names
     // Hand the module this board's panel element and helpers before first use.
     globalThis.BoardAnimations.init(elements);
     globalThis.AirportDelays.init({
@@ -10371,7 +10421,7 @@ function init() {
         if (inVote && lastSseTallyAt > 0 && (Date.now() - lastSseTallyAt) > 45000) {
             if (sseConnection) { sseConnection.close(); sseConnection = null; }
             isStreaming = false;
-            lastSseReconnectAt = Date.now(); // reset to avoid a tight reconnect loop (NOT lastSseTallyAt — that would falsely extend sseIsLive)
+            lastSseReconnectAt = Date.now(); // reset to avoid a tight reconnect loop (NOT lastSseTallyAt; that would falsely extend sseIsLive)
             startSSEStreaming();
         }
     }, 15000);
@@ -10383,7 +10433,7 @@ function init() {
         const floorSseRecent = lastFloorSseAt > 0 && (Date.now() - lastFloorSseAt) < 15_000;
         if (!floorSseRecent) fetchFloorData(true);
     }, 10000);
-    // bills, tweets, bluesky, airportdelays, housemakeup are all pushed via SSE from the DO —
+    // bills, tweets, bluesky, airportdelays, housemakeup are all pushed via SSE from the DO;
     // no browser polling needed; the DO fetches once for all connected users.
     // Initialize
     initWeatherPanel();
@@ -10419,7 +10469,7 @@ function init() {
         ],
     });
 
-    // Amendment search input — live filter
+    // Amendment search input; live filter
     document.addEventListener('input', e => {
         if (!e.target.closest('[data-amdt-search]')) return;
         amendmentsSearchQuery = e.target.value.trim();
@@ -10427,7 +10477,7 @@ function init() {
         _reRenderAllAmendmentBodies();
     });
 
-    // Amendment sort + filter + dot + member — global delegation (spans modal + debate panels)
+    // Amendment sort + filter + dot + member; global delegation (spans modal + debate panels)
     const _reRenderAllAmendmentBodies = () => {
         document.querySelectorAll('[data-amendments-slug]').forEach(bodyEl => {
             const cached = _amendmentsDataCache.get(bodyEl.dataset.amendmentsSlug);
@@ -10454,7 +10504,7 @@ function init() {
             _reRenderAllAmendmentBodies();
             return;
         }
-        // Party dot click — toggle that party filter
+        // Party dot click; toggle that party filter
         const dotBtn = e.target.closest('[data-filter-party]');
         if (dotBtn) {
             const party = dotBtn.dataset.filterParty;
@@ -10464,7 +10514,7 @@ function init() {
             _reRenderAllAmendmentBodies();
             return;
         }
-        // Member name click — toggle member filter
+        // Member name click; toggle member filter
         const memberBtn = e.target.closest('.amdt-member-btn');
         if (memberBtn) {
             const name = memberBtn.dataset.memberName;
@@ -10562,7 +10612,7 @@ function updateTimestamp() {
 // Floor Grid Configuration
 const HOUSE_TOTAL_MEMBERS = 435;
 
-// Returns the current "Whole Number" of the House — members sworn in, excluding vacancies.
+// Returns the current "Whole Number" of the House; members sworn in, excluding vacancies.
 // houseMakeup.total is populated by fetchHouseMakeup(); falls back to HOUSE_TOTAL_MEMBERS minus
 // any vacancies we've already parsed.
 function getWholeNumber() {
@@ -10632,7 +10682,7 @@ function renderArchSeats() {
         // Per-row gap angle so center gap is exactly aisleHalfW pixels at every row radius
         const gapAngle = R > aisleHalfW ? Math.acos(aisleHalfW / R) : Math.PI / 2;
 
-        // Two arc segments per row — one per side of center aisle
+        // Two arc segments per row; one per side of center aisle
         for (const [aStart, aEnd] of [[0, gapAngle], [Math.PI - gapAngle, Math.PI]]) {
             const segSteps = Math.max(3, Math.round(40 * (aEnd - aStart) / (Math.PI / 2)));
             let d = '';
@@ -10804,7 +10854,7 @@ async function _doAbsenteeTracking() {
                     const state = legislator?.getAttribute('state') || '';
                     
                     const trimmedName = name.trim();
-                    if (!trimmedName) return; // vacant seat — skip
+                    if (!trimmedName) return; // vacant seat; skip
                     absentees.push({
                         name: trimmedName,
                         party: party === 'R' ? 'rep' : party === 'D' ? 'dem' : 'ind',
@@ -11124,7 +11174,7 @@ function updateFloorGrid() {
             { status: 'present', count: vote.dem.present },
         ]);
     } else {
-        // No party breakdown — distribute totals proportionally across both sides
+        // No party breakdown; distribute totals proportionally across both sides
         const total = vote.yeas + vote.nays + vote.present;
         if (total === 0) return;
         const allSeats = [...repSeats, ...demSeats];
@@ -11161,7 +11211,7 @@ function setQuorumFill(numerator, denominator) {
 
 // Update Quorum Status
 async function updateQuorumStatus() {
-    // If a live vote is in progress, use DomeWatch data directly — the Clerk's XML file
+    // If a live vote is in progress, use DomeWatch data directly; the Clerk's XML file
     // is often unavailable (404) while a vote is open, and the index is one roll behind.
     const isLiveVote = floorData.currentStatus?.value === 'vote' ||
                        floorData.currentStatus?.value === 'voting';
@@ -11204,7 +11254,7 @@ async function updateQuorumStatus() {
     }
 
     try {
-        // Not in a live vote — fetch the most recent completed roll from the Clerk index
+        // Not in a live vote; fetch the most recent completed roll from the Clerk index
         const indexResponse = await fetch(CONGRESS_INDEX_CONFIG.workerUrl);
         if (!indexResponse.ok) throw new Error(`HTTP ${indexResponse.status}`);
         const jsonData = await indexResponse.json();
@@ -11385,7 +11435,7 @@ async function updateQuorumStatus() {
     // The time the captions gave the event, in the Clerk's own format, and the
     // source the panel names while that is all there is. The Clerk's entry
     // replaces both: its time differs from ours, so it reads as reported.
-    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
+    const stamp = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short' });
     const sourceLink = (key) => document.querySelector(`.${key}-source a`);
     const CLERK_SOURCE = { text: 'Legislative Activity (House Clerk)', href: 'https://clerk.house.gov/FloorSummary' };
     // The words the captions gave, as the source manifest every other panel has (lib/source-pop.js), so "Captions" can be opened and read.
@@ -11465,7 +11515,7 @@ async function updateQuorumStatus() {
     tick();
 })();
 
-// ── HLS PiP — always-on live feed, click to expand ───────────────────────────
+// ── HLS PiP; always-on live feed, click to expand ───────────────────────────
 // Moved to lib/floor-feed.js so the Senate board can use the same player when a
 // Senate floor video source exists. Behaviour is unchanged; only the stream
 // endpoint became an argument.
@@ -11474,7 +11524,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
 // ── Current floor speaker ─────────────────────────────────────────────────────
 // The House caption feed labels every turn "UNIDENTIFIED SPEAKER:" and the floor
 // camera carries no chyron, so this name is always INFERRED from the
-// parliamentary ritual in the caption text — see lib/floor-speaker.js for how,
+// parliamentary ritual in the caption text; see lib/floor-speaker.js for how,
 // and why roughly a quarter of turns legitimately cannot be resolved at all.
 //
 // Two rules follow from that and neither is cosmetic:
@@ -11491,14 +11541,14 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
     const meta  = document.getElementById('pip-speaker-meta');
     if (!row || !photo || !name || !meta) return;
 
-    // The Clerk rewrites the caption blob irregularly — 78s gaps were measured
-    // live — and that delay is not ours to remove. Polling hard at least stops us
+    // The Clerk rewrites the caption blob irregularly; 78s gaps were measured
+    // live; and that delay is not ours to remove. Polling hard at least stops us
     // adding to it: the API answers a 304 from its own parse, so this is cheap.
     const POLL_MS = 8000;
     const CONFIDENT = 0.6;   // below this the resolver is carrying a stale attribution
     // Past this much UNWATCHED time, the member on camera has plausibly changed
     // without us having seen it, so the page says so instead of presenting a name
-    // as current. See uncoveredSeconds() — this is not simply the age of the
+    // as current. See uncoveredSeconds(); this is not simply the age of the
     // server's text.
     const STALE_AFTER_S = 45;
     // How long a hand-off read off the live caption track stays authoritative.
@@ -11512,7 +11562,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
     // had carried the new recognition, while reporting itself freshly written.
     //
     // Counting only the write age let the row assert a name it could not know was
-    // current — silently, because the shortfall looked small. On a page that has
+    // current; silently, because the shortfall looked small. On a page that has
     // just loaded, with the live track having watched almost nothing yet, the true
     // exposure is closer to two minutes.
     const SIDECAR_CONTENT_LAG_S = 60;
@@ -11529,7 +11579,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
     // Clerk rewrites captions.vtt only every 70-78s. But the video's own caption
     // track has been read continuously since the stream loaded, and a hand-off in
     // that window would have been caught. So the name is only really behind by the
-    // part of the gap the live track was not there for — which after a minute or so
+    // part of the gap the live track was not there for; which after a minute or so
     // of watching is nothing at all.
     //
     // Reporting the raw age instead said "55s behind" while the live track was
@@ -11549,10 +11599,10 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
     let serverData = null;
     let liveRoster = null;
     // The last hand-off seen on the live track: where it sat in the stream, and
-    // when it was first seen there. Both are needed — the position identifies the
+    // when it was first seen there. Both are needed; the position identifies the
     // hand-off, the timestamp says whether it is newer than the server's snapshot.
     let liveHandoffAt = 0;
-    // Which institutional mark the floor is currently in, and since when — see
+    // Which institutional mark the floor is currently in, and since when; see
     // markHasSettled() for why the row waits before believing it.
     let markKind = null;
     let markSince = 0;
@@ -11589,8 +11639,8 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
     function renderPhoto(bioguideId) {
         // Only rebuild the <img> when the member actually changes, so the fade-in
         // does not restart on every poll of the same speaker. The sentinel is
-        // undefined rather than null because null is a real state — "show the
-        // placeholder, no member" — and starting there made the first blanking a
+        // undefined rather than null because null is a real state; "show the
+        // placeholder, no member"; and starting there made the first blanking a
         // no-op, leaving an empty grey square where the placeholder should be.
         if (bioguideId === lastPhotoId) return;
         lastPhotoId = bioguideId;
@@ -11605,14 +11655,14 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
         if (!serverData || !serverData.available) return clear();
 
         // The video's caption track is ahead of the sidecar the server parses, so a
-        // hand-off found there supersedes the server's answer outright — including
+        // hand-off found there supersedes the server's answer outright; including
         // its staleness, which no longer applies to a name read off the live stream.
         const live = tryLive();
 
         // How fresh the live track's latest floor-moving event is.
         //
         // This used to be worked out further down and only for a live result that
-        // named a MEMBER, which left the other two branches testing `live` itself —
+        // named a MEMBER, which left the other two branches testing `live` itself;
         // the clerk one preferring it whenever it was non-null, the chair one
         // requiring it to be null. Neither is a question about time, and `live` is
         // non-null almost continuously: the buffer is a rolling window of the last
@@ -11621,8 +11671,8 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
         // condition that essentially never holds while the House is sitting, and
         // the Speaker's seal and the reading clerk's quill had never once appeared.
         //
-        // The clerk and the chair hold the floor exactly as a member does — today's
-        // timeline is 101 member turns, 93 chair, 6 clerk — so they get the member
+        // The clerk and the chair hold the floor exactly as a member does; today's
+        // timeline is 101 member turns, 93 chair, 6 clerk; so they get the member
         // rule: the live track wins while its last event is recent enough to still
         // be the latest one, and after that the server, which has had time to catch
         // up, takes it back.
@@ -11636,7 +11686,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
         // carried the next recognition, so treating a fresh write as fresher
         // knowledge handed every hand-off back to the slow source.
         //
-        // The live track is strictly ahead of the sidecar — same words, sooner — so
+        // The live track is strictly ahead of the sidecar—same words, sooner—so
         // an event seen there is never behind it. The only way it goes stale is if a
         // LATER event was missed, worded in some way the patterns do not cover yet,
         // which is a thing that keeps happening. So it expires, and the window is
@@ -11667,7 +11717,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
                 : null);
         // Nothing to say once the House has risen. The video is showing the Clerk's
         // own "not in session" slate, which states it and says when they return, so
-        // a line repeating that is noise — the detection still matters, because
+        // a line repeating that is noise; the detection still matters, because
         // without it the last member of the night stays named over that slate.
         if (adjourned) return clear();
 
@@ -11692,7 +11742,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
 
         // Let an institutional mark settle before showing it. The chair speaks in
         // one-sentence bursts, so without this the Speaker's seal flashes on for
-        // two seconds and off again — right every time, and unreadable. Holding
+        // two seconds and off again; right every time, and unreadable. Holding
         // the row as it is means the member who actually has the floor stays put
         // through the chair's interjection, which is what a viewer expects.
         if (markKind !== role) { markKind = role; markSince = Date.now(); }
@@ -11727,7 +11777,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
             row.classList.remove('is-uncertain', 'is-stale', 'is-unknown');
             row.classList.add('is-clerk');
             name.textContent = CHAMBER.readingClerk;
-            // What the chair actually asked for — they read titles, but also
+            // What the chair actually asked for; they read titles, but also
             // designate resolutions, report amendments and call the roll. Falls back
             // to the generic only when the instruction could not be read.
             const clerkAction = (live && live.basis === 'clerk' ? live.clerkAction : serverData.current.clerkAction);
@@ -11776,7 +11826,7 @@ FloorFeed.init({ hlsUrl: 'https://api.evanhollander.org/house-floor/api/hls-url'
             renderPhoto(member.bioguideId);
         } else {
             // The chair recognised somebody without naming them. Say exactly that,
-            // and show the state when the captions gave one — "one of 52 from
+            // and show the state when the captions gave one; "one of 52 from
             // California" is still more than nothing.
             // Kept short on purpose: the PiP floors at 220px wide and
             // "Unidentified speaker" measured exactly to the pixel there, so any

@@ -45,7 +45,7 @@ ok('a name is escaped on the chip', () => {
 });
 
 ok('the reporting committee\'s vote is a tally only when the text has one', () => {
-  assert.ok(C.reportChipHtml('Reported by Committee 34 – 12').includes('<b class="ct-aye">34</b><span class="ct-sep">–</span><b class="ct-nay">12</b>'));
+  assert.ok(C.reportChipHtml('Reported by Committee 34‒12').includes('<b class="ct-aye">34</b><span class="ct-sep">‒</span><b class="ct-nay">12</b>'));
   assert.ok(C.reportChipHtml('Reported by Committee 7 - 4').includes('<b class="ct-aye">7</b>'));
   assert.ok(C.reportChipHtml('Reported out of cmte by unanimous consent').includes('Unanimous Consent'));
   assert.ok(C.reportChipHtml('Reported by Committee (voice vote)').includes('Voice Vote'));

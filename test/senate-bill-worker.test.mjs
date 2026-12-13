@@ -75,7 +75,7 @@ await ok('the existing fields are still there', async () => {
 await ok('a House bill the Senate opens: the markup tally, the report PDF, the White House memo', async () => {
   const { body: b } = await get('H.R. 7008');
   assert.deepStrictEqual(b.committees, [{ name: 'House Administration Committee', chamber: 'House', systemCode: 'hshm00' }]);
-  assert.strictEqual(b.committeeReport, 'Reported by Committee 7 – 4');
+  assert.strictEqual(b.committeeReport, 'Reported by Committee 7‒4');
   assert.strictEqual(b.committeeReportDate, '2026-01-14');
   assert.strictEqual(b.committeeReportUrl, 'https://www.congress.gov/119/crpt/hrpt479/CRPT-119hrpt479.pdf');
   assert.strictEqual(b.committeeReportCitation, 'H. Rept. 119-479');
@@ -97,7 +97,7 @@ await ok('the memo list being down costs the link, not the bill', async () => {
   globalThis.fetch = wh;
   assert.strictEqual(status, 200);
   assert.strictEqual(body.sapUrl, null);
-  assert.strictEqual(body.committeeReport, 'Reported by Committee 7 – 4');
+  assert.strictEqual(body.committeeReport, 'Reported by Committee 7‒4');
   assert.strictEqual(body.committeeReportUrl, 'https://www.congress.gov/119/crpt/hrpt479/CRPT-119hrpt479.pdf');
 });
 
