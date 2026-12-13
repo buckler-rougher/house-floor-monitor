@@ -14756,3 +14756,27 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 }
 .progress-fill { transition: width 0.5s ease, transform var(--dur-200) ease, box-shadow var(--dur-200) ease, filter var(--dur-200) ease; }
 @media (prefers-reduced-motion: reduce) { .mem-row, .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; } }
+
+/* ONE GHOST HOVER (audit 2026-12-13): every clickable row or card that is not a bill card lights up the same way, a faint fill and a 1px inset hairline, easing over --dur-150. The inset hairline cannot be clipped by a
+   scrolling list. Bill cards and the committee card keep their status colour, but as a border colour, not an outer ring (which a scroll container cuts off). */
+:root { --ghost-bg: rgba(255, 255, 255, 0.035); --ghost-ring: inset 0 0 0 1px var(--border-color); }
+.mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
+    transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
+}
+.mem-row:hover, .cw-sub-head:hover, .whip-sched-toggle:hover, .reporter-search-result:hover, .vrec-vote-btn:hover, .airport-delay-item-link:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
+.airport-delay-item-link { padding: var(--sp-6) var(--sp-8); margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); border-radius: var(--radius-8); }
+.committee-card:hover, .committee-card:focus-visible { background: rgba(139, 148, 158, 0.06); border-color: rgba(139, 148, 158, 0.35); box-shadow: none; }
+.bill-card[data-status="passed"]:hover { box-shadow: none; border-color: rgba(63, 185, 80, 0.4); }
+.bill-card[data-status="failed"]:hover { box-shadow: none; border-color: rgba(248, 81, 73, 0.4); }
+.bill-card[data-status="roll-call"]:hover { box-shadow: none; border-color: rgba(210, 153, 34, 0.4); }
+.bill-card[data-status="scheduled"]:hover, .bill-card[data-status="pending"]:hover, .bill-card[data-status="disposed"]:hover, .bill-card:not([data-status]):hover { box-shadow: none; border-color: rgba(139, 148, 158, 0.35); }
+.committee-card { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, box-shadow var(--dur-150) ease; }
+
+/* A skeleton that is still on screen after 20 s stops shimmering, dims, and says so, instead of looking like it is about to load. */
+.panel-skeleton { position: relative; }
+.panel-skeleton > i::before, .panel-skeleton > i::after { animation: pending-shimmer 1.4s linear infinite, skeleton-late 0.4s ease 20s forwards; }
+.panel-skeleton::after { content: "Still waiting on the source."; position: absolute; left: var(--sp-24); right: var(--sp-24); top: 50%; transform: translateY(-50%); text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); opacity: 0; animation: skeleton-late-note 0.4s ease 20s forwards; pointer-events: none; }
+@keyframes skeleton-late { to { opacity: 0.25; } }
+@keyframes skeleton-late-note { to { opacity: 1; } }
+.panel-skeleton[data-kind="rows"] > i { height: 44px; border-bottom: 1px solid var(--border-color); }
+@media (prefers-reduced-motion: reduce) { .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; } }
