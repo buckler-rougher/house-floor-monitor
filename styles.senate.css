@@ -2993,9 +2993,9 @@
     flex-direction: column;
     align-items: center;
     flex: 1;
-    cursor: pointer;
     transition: opacity var(--dur-200) ease;
 }
+  .party-metric[data-filter] { cursor: pointer; }
   .party-metric.dim {
     opacity: 0.28;
 }
