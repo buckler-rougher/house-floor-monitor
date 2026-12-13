@@ -7,13 +7,6 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 const act = (actionDate, type, text, actionCode) => ({ actionDate, type, text, actionCode: actionCode || null });
 
-ok('the written fallback: twelve bills, each with a short name, a full name and a distinct number', () => {
-  assert.strictEqual(A.FALLBACK.length, 12);
-  assert.strictEqual(new Set(A.FALLBACK.map((b) => b.number)).size, 12);
-  assert.ok(A.FALLBACK.every((b) => b.short && b.name && b.number > 0));
-  assert.strictEqual(A.FALLBACK_YEAR, 2027);
-});
-
 // titles as Congress.gov wrote them for the 119th Congress (short titles for most, the official one for H.R. 8469)
 const T = {
   ag: 'Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2027',

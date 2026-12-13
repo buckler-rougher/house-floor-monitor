@@ -171,12 +171,19 @@ await ok('a meeting\'s own page: its witnesses; a page that is not a meeting is 
   assert.strictEqual((await get('committee-event?id=abc')).status, 400);
 });
 
-await ok('appropriations, when discovery finds nothing: the written FY2027 twelve, with their stages; a bill Congress.gov does not know is listed, not dropped', async () => {
+await ok('appropriations, when discovery finds nothing: nothing is typed in: the list kept from an earlier discovery, those twelve with their stages (a bill Congress.gov does not know is listed, not dropped)', async () => {
+  store.set('appropriations-last-set-v1', JSON.stringify({ fiscalYear: 2027, bills: [
+    { short: 'Agriculture', name: 'Agriculture, Rural Development, Food and Drug Administration', number: 8646 }, { short: 'Military Construction, VA', name: 'Military Construction, Veterans Affairs', number: 8469 },
+    { short: 'Commerce, Justice, Science', name: 'Commerce, Justice, Science', number: 8845 }, { short: 'Defense', name: 'Defense', number: 9495 },
+    { short: 'Energy and Water', name: 'Energy and Water Development', number: 9022 }, { short: 'Financial Services', name: 'Financial Services and General Government', number: 8495 },
+    { short: 'Homeland Security', name: 'Homeland Security', number: 9310 }, { short: 'Interior, Environment', name: 'Interior, Environment', number: 9171 },
+    { short: 'Legislative Branch', name: 'Legislative Branch', number: 9010 }, { short: 'Labor, HHS, Education', name: 'Labor, Health and Human Services, Education', number: 9260 },
+    { short: 'State, National Security', name: 'National Security, Department of State', number: 8595 }, { short: 'Transportation, HUD', name: 'Transportation, Housing and Urban Development', number: 9170 } ] }));
   const r = await worker.fetch(new Request('https://api.evanhollander.org/house-floor/api/appropriations'), { ...env, CONGRESS_API_KEY: 'test' });
   const b = await r.json();
   assert.strictEqual(r.status, 200);
   assert.strictEqual(b.bills.length, 12);
-  assert.deepStrictEqual([b.fiscalYear, b.listSource], [2027, 'written list (discovery found nothing)']);
+  assert.deepStrictEqual([b.fiscalYear, b.listSource], [2027, 'the last list discovery found (discovery found nothing this time)']);
   const by = Object.fromEntries(b.bills.map((x) => [x.id, x]));
   assert.deepStrictEqual([by['H.R. 8646'].stage, by['H.R. 8646'].housePassed, by['H.R. 8646'].latestAction], [3, '2026-06-08', 'Received in the Senate.']);
   assert.strictEqual(by['H.R. 8845'].stage, 2);

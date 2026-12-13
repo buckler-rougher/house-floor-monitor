@@ -13,6 +13,8 @@
 
 const assert = require('assert');
 const C = require('../lib/senate-call.js');
+// the Worker sets the roster from senate.gov's own list; here it is the senators in the 19 November roll's own XML
+C.setRoster([...require('fs').readFileSync(require('path').join(__dirname, 'senate-roll-2026-11-19', 'roll270.xml'), 'utf8').matchAll(/<last_name>([^<]+)<\/last_name>/g)].map((m) => m[1]));
 
 const T0 = Date.UTC(2026, 8, 28, 20, 0, 0);
 const MIN = 60 * 1000;
