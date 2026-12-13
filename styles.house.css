@@ -13553,12 +13553,15 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .mem-row, .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; } }
 
 :root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); --ghost-radius: var(--radius-8); }
-.mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
+.mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
-.mem-row:hover, .cw-sub-head:hover, .whip-sched-toggle:hover, .reporter-search-result:hover, .vrec-vote-btn:hover, .airport-delay-item-link:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
-.airport-delay-item-link { padding: var(--sp-6) var(--sp-8); margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); }
-.mem-row, .cw-sub-head, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member], .cw-person, .cw-meet { border-radius: var(--ghost-radius); }
+.mem-row:hover, .cw-sub-head:hover, .whip-sched-toggle:hover, .reporter-search-result:hover, .vrec-vote-btn:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
+
+.airport-delay-item { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
+.airport-delay-item-link:hover { opacity: 1; }
+.airport-delay-item-link:hover .airport-delay-item { background: var(--ghost-bg); border-color: color-mix(in srgb, var(--text-muted) 28%, var(--border-color)); }
+.mem-row, .cw-sub-head, .reporter-search-result, .vrec-vote-btn, .lead-card[data-open-member], .absentee-member[data-open-member], .cw-person, .cw-meet { border-radius: var(--ghost-radius); }
 .committee-card:hover, .committee-card:focus-visible { background: rgba(139, 148, 158, 0.06); border-color: rgba(139, 148, 158, 0.35); box-shadow: none; }
 .bill-card[data-status="passed"]:hover { box-shadow: none; border-color: rgba(63, 185, 80, 0.4); }
 .bill-card[data-status="failed"]:hover { box-shadow: none; border-color: rgba(248, 81, 73, 0.4); }
@@ -13578,3 +13581,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .tm-ag-row { border-radius: var(--ghost-radius); }
 .tm-ag-row:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .tm-ag-row.is-now:hover { background: rgba(63, 185, 80, .14); }
+
+.mem-row:hover, .reporter-search-result:hover { border-bottom-color: transparent; }
