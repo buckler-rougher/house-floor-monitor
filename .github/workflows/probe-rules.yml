@@ -1,0 +1,17 @@
+name: probe rules (throwaway)
+on:
+  push:
+    branches: [claude/project-thread-v3c4d3]
+    paths: ['.github/workflows/probe-rules.yml', 'dev/probe-rules.mjs']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: node dev/probe-rules.mjs
+        env:
+          CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
