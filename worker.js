@@ -5324,7 +5324,7 @@ async function handleAppropriations(env) {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
     const hand = await loadAppropriationsFunding(env);
-    // the date set by hand on /admin stands only while it is the later one (lib/funding-deadline.js withHand): a hand date left on an ended resolution turned a funded government into "Funding lapsed"
+    // the date typed on /admin wins until Auto clears it (lib/funding-deadline.js withHand); the date read from the law rides along as `auto` so /admin can show both
     data.funding = globalThis.FundingDeadline.withHand(data.funding, hand, { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' });
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
