@@ -3590,6 +3590,9 @@ img, svg, picture, .brand, .brand *, .site-footer-brand, .welcome-card .brand-te
 }
 .whip-notice-schedule { transition: opacity var(--dur-150) var(--ease-emphasis, ease); }
 .whip-notice-schedule.is-swapping { opacity: 0; }
+.whip-notice-schedule:has(.whip-sched-raw) { display: block; border: none; border-radius: 0; overflow: visible; }
+.whip-sched-raw { font-size: var(--fs-base); line-height: 1.5; color: var(--text-primary); padding: var(--sp-4) 0; }
+.whip-sched-raw strong { font-weight: 700; }
 .whip-sched-toggle-row { display: flex; justify-content: flex-end; margin: calc(-1 * var(--sp-8)) 0 var(--sp-12); }
 .whip-sched-toggle {
   font-family: var(--font-mono);
