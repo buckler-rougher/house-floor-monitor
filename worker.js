@@ -5123,7 +5123,7 @@ async function handlePrivilegedResolutions(env) {
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
 async function handleAppropriationsBase(env) {
-  return kvCache(env, `appropriations-v11-${CURRENT_CONGRESS}`, 1800, async () => {
+  return kvCache(env, `appropriations-v12-${CURRENT_CONGRESS}`, 1800, async () => {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
     const call = async (url) => {
@@ -5179,13 +5179,17 @@ async function handleAppropriationsBase(env) {
     // How long the government is funded: section 106 of the year's continuing resolution (lib/funding-deadline.js). A law's text never changes, so the date read from
     // it is kept by law number; the list of laws is one call. Anything that fails leaves `funding` null and the panel without the line.
     let funding = null, fundingChecked = false, fundingYearNow = null;
+    // The funding lookup is an extra on the panel, so it gets a fixed budget: whatever it has not found by then is left out (the last kept reading stands in) and the panel loads
+    // without it, rather than waiting on a slow Congress.gov through dozens of calls in a row.
+    const fundingBudgetEnd = Date.now() + 15000;
+    const inBudget = () => Date.now() < fundingBudgetEnd;
     try {
       const FD = globalThis.FundingDeadline;
       // Congress.gov cuts a big laws answer off part way (about 24 KB), so the list is read 25 at a time, stopping once the year's resolution is found
       const td0 = getTodayDateET();
       const wantFy = FD.fiscalYear(`${td0.slice(0, 4)}-${td0.slice(4, 6)}-${td0.slice(6, 8)}`);
       let laws = { bills: [] };
-      for (let offset = 0; offset < 500; offset += 25) {
+      for (let offset = 0; offset < 500 && inBudget(); offset += 25) {
         const page = await call(`https://api.congress.gov/v3/law/${CURRENT_CONGRESS}?limit=25&offset=${offset}`);
         if (!page || !Array.isArray(page.bills)) { laws = null; break; }
         laws.bills.push(...page.bills);
@@ -5231,12 +5235,15 @@ async function handleAppropriationsBase(env) {
           const since = new Date(Date.parse((funding ? funding.through : `${fundingFy - 1}-10-01`) + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 19) + 'Z';
           // the bills updated since, newest first, 250 a page, until one qualifies (a busy week is a thousand bills: a resolution acted on a day ago is well down the list)
           const recent = { bills: [] };
-          for (let page = 0, found = false; page < 8 && !found; page++) {
-            const r = await call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=250&offset=${page * 250}`);
-            if (!r || !Array.isArray(r.bills)) break;
-            recent.bills.push(...r.bills);
-            found = !!FD.pickPending(r.bills, fundingFy, funding && funding.through);
-            if (r.bills.length < 250) break;
+          // four pages at a time (they are independent), stopping once one qualifies, the list ends, or the budget is spent
+          for (let page = 0, found = false, ended = false; page < 8 && !found && !ended && inBudget(); page += 4) {
+            const rs = await Promise.all([0, 1, 2, 3].map((n) => call(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}?fromDateTime=${since}&sort=updateDate+desc&limit=250&offset=${(page + n) * 250}`).catch(() => null)));
+            for (const r of rs) {
+              if (!r || !Array.isArray(r.bills)) { ended = true; break; }
+              recent.bills.push(...r.bills);
+              if (r.bills.length < 250) { ended = true; break; }
+            }
+            found = !!FD.pickPending(recent.bills, fundingFy, funding && funding.through);
           }
           // the recently updated bills are too many to page through (a resolution acted on a day ago falls outside the first 50), so the vehicle is also looked for among the House
           // Appropriations Committee's own bills updated since: the resolution passed as an amendment to one of them
@@ -5353,7 +5360,7 @@ async function handleAppropriationsOverrides(request, env) {
     try { await env.HLS_CACHE.put(APPROPS_ATTACHED_KEY, JSON.stringify(attached)); } catch { return say(503, { error: 'The bill could not be attached just now. Nothing was changed.' }); }
     _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(attached), 30_000);
     // the kept answer holds the old list of bills: drop it so the next load reads the new one
-    const k = `appropriations-v11-${CURRENT_CONGRESS}`;
+    const k = `appropriations-v12-${CURRENT_CONGRESS}`;
     _mem.delete(k); try { await env.HLS_CACHE.delete(k); } catch { /* it expires */ }
     return say(200, { overrides: map, attached });
   }
