@@ -210,4 +210,10 @@ ok('withHand: a date set by hand on /admin stands only while it is the later one
   assert.strictEqual(FD.withHand(null, { through: '2027-01-30' }, { title: 'by hand' }).through, '2027-01-30');
   assert.strictEqual(FD.withHand(auto, {}, {}), auto);
 });
+ok('billUrl: the Congress.gov page of the resolution, from the law list\'s own type and number', () => {
+  assert.strictEqual(FD.billUrl('HR', '1520', 119), 'https://www.congress.gov/bill/119th-congress/house-bill/1520');
+  assert.strictEqual(FD.billUrl('HJRES', '12', 119), 'https://www.congress.gov/bill/119th-congress/house-joint-resolution/12');
+  assert.strictEqual(FD.billUrl('XYZ', '1', 119), null);
+  assert.strictEqual(FD.billUrl('HR', 'abc', 119), null);
+});
 console.log(`\n${n} passed`);
