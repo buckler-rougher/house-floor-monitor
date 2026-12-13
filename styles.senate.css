@@ -7852,7 +7852,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; }
 }
-:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 45%, transparent); --ghost-radius: var(--radius-8); }
+:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); --ghost-radius: var(--radius-8); }
 .reporter-search-result, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
@@ -7872,3 +7872,4 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; }
 }
+.amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }

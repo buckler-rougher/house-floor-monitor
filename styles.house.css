@@ -13552,7 +13552,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .progress-fill { transition: width 0.5s ease, transform var(--dur-200) ease, box-shadow var(--dur-200) ease, filter var(--dur-200) ease; }
 @media (prefers-reduced-motion: reduce) { .mem-row, .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; } }
 
-:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 45%, transparent); --ghost-radius: var(--radius-8); }
+:root { --ghost-bg: rgba(255, 255, 255, 0.05); --ghost-ring: inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 28%, transparent); --ghost-radius: var(--radius-8); }
 .mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .airport-delay-item-link, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
@@ -13573,3 +13573,8 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @keyframes skeleton-late-note { to { opacity: 1; } }
 .panel-skeleton[data-kind="rows"] > i { height: 44px; border-bottom: 1px solid var(--border-color); }
 @media (prefers-reduced-motion: reduce) { .panel-skeleton > i::before, .panel-skeleton > i::after { animation: skeleton-late 0.4s ease 20s forwards; } }
+
+.amendments-table tbody tr:hover, .info-popup-table tbody tr:hover { background: var(--ghost-bg); }
+.tm-ag-row { border-radius: var(--ghost-radius); }
+.tm-ag-row:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
+.tm-ag-row.is-now:hover { background: rgba(63, 185, 80, .14); }
