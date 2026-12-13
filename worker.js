@@ -10,7 +10,7 @@ import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/
 // The What's new list, kept by hand on the admin page: see lib/whats-new-store.mjs.
 import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
 // Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
-import { cleanBillOverride } from './lib/bill-overrides.mjs';
+import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
 import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions; see
@@ -5324,7 +5324,7 @@ async function handleAppropriations(env) {
     const data = await res.clone().json();
     data.bills = globalThis.Appropriations.applyOverrides(data.bills, await loadAppropriationsOverrides(env));
     const hand = await loadAppropriationsFunding(env);
-    // the date set by hand on /admin stands only while it is the later one (lib/funding-deadline.js withHand): a hand date left on an ended resolution turned a funded government into "Funding lapsed"
+    // the date typed on /admin wins until Auto clears it (lib/funding-deadline.js withHand); the date read from the law rides along as `auto` so /admin can show both
     data.funding = globalThis.FundingDeadline.withHand(data.funding, hand, { fiscalYear: data.fundingYear || data.fiscalYear, law: '', bill: '', title: 'Date set by hand' });
     return new Response(JSON.stringify(data), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=120' } });
   } catch { return res; }
@@ -7950,6 +7950,18 @@ async function readBillOverrides(env) {
   _mSet(BILL_OVERRIDES_KEY, JSON.stringify(map), 30_000);
   return map;
 }
+// Waiting for the floor with the owner's changes (hide, place, title) applied AFTER the kept answer, so a change shows within the minute and clearing it needs no rebuild.
+async function withHandBillChanges(res, env, board) {
+  if (!res || !res.ok) return res;
+  try {
+    const map = await readBillOverrides(env);
+    if (!Object.keys(map).length) return res;
+    const d = await res.clone().json();
+    const cols = applyPipelineOverrides({ calendar: d.calendar || [], from: d.from || [] }, board, map, (x) => globalThis.BillId.normalizeBillId(x));
+    const headers = new Headers(res.headers); headers.set('Cache-Control', 'public, max-age=30');
+    return new Response(JSON.stringify({ ...d, calendar: cols.calendar, from: cols.from }), { status: res.status, headers });
+  } catch { return res; }
+}
 async function handleBillOverrides(request, env) {
   let overrides = {};
   try { overrides = await readBillOverrides(env); } catch { /* none */ }
@@ -7966,7 +7978,20 @@ async function handleAdminBillOverrides(request, env) {
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const c = cleanBillOverride(body, (x) => globalThis.BillId.normalizeBillId(x));
   if (c.error) return say(400, { error: c.error });
-  if (c.clear) delete map[c.id]; else map[c.id] = c.hidden ? { hidden: true, at: new Date().toISOString().slice(0, 10) } : { status: c.status, at: new Date().toISOString().slice(0, 10) };
+  // a bill given a place carries its record as Congress.gov shows it, so Waiting for the floor can list a bill its own reading does not hold
+  let rec = null;
+  if (c.place && c.place !== 'off') {
+    const m = /^(HR|HRES|HJRES|HCONRES|S|SRES|SJRES|SCONRES)(\d+)$/.exec(c.id);
+    if (!['HR', 'S', 'HJRES', 'SJRES'].includes(m[1])) return say(400, { error: 'Waiting for the floor lists only bills and joint resolutions' });
+    try {
+      const j = await congressCall(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${m[1].toLowerCase()}/${m[2]}`);
+      const bl = j && j.bill;
+      if (!bl) return say(404, { error: 'Congress.gov has no such bill in this Congress. Nothing was changed.' });
+      rec = { t: m[1], n: m[2], ti: bl.title || '', d: bl.latestAction?.actionDate || null, a: bl.latestAction?.text || '' };
+    } catch { return say(503, { error: 'Congress.gov could not be reached just now. Nothing was changed.' }); }
+  }
+  const next = applyBillChange(map[c.id], c, new Date().toISOString().slice(0, 10), rec);
+  if (next) map[c.id] = next; else delete map[c.id];
   const value = JSON.stringify(map);
   try { await env.HLS_CACHE.put(BILL_OVERRIDES_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
   _mSet(BILL_OVERRIDES_KEY, value, 30_000);
@@ -8219,7 +8244,7 @@ async function handleRequest(request, env) {
   } else if (path === '/api/senate/amendments' && request.method === 'GET') {
     return await handleSenateAmendments(env, url.searchParams.get('id'));
   } else if (path === '/api/pipeline' && request.method === 'GET') {
-    return await handleChamberPipeline(env, url.searchParams.get('board'));
+    return await withHandBillChanges(await handleChamberPipeline(env, url.searchParams.get('board')), env, url.searchParams.get('board'));
   } else if (path === '/api/senate/treaties' && request.method === 'GET') {
     return await handleSenateTreaties(env);
   } else if (path === '/api/committee-meetings' && request.method === 'GET') {
