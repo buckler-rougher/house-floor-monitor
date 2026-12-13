@@ -14801,3 +14801,15 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .mem-more, .mem-back, .rec-read { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
 .mem-more:hover, .mem-back:hover, .rec-read:hover { background: var(--ghost-bg); color: var(--text-primary); border-color: var(--text-muted); }
 .mem-meet:hover .mem-meet-what b { color: var(--text-primary); }
+
+/* ONE HOVER FOR BUTTONS (audit 2026-12-13). Two families. An OUTLINED NEUTRAL button (the clamp's round + and "Show more", the PDF and copy-link buttons) goes to the muted hairline, white text and the shared 5% fill. A BLUE "opens something"
+   button or chip (a bill number, a Member's name, a rule cite, a document link, "Show signers") fills 16% blue and takes the solid blue edge; the bill window's colour-coded links (rule, suspension, may be considered) do the same in their own colour,
+   without the glow. Both families ease over --dur-150. */
+:root { --chip-hover-bg: color-mix(in srgb, var(--accent-blue) 16%, transparent); }
+.clamp-toggle, .amdt-pdf-btn, .bill-copy-link, .dp-toggle, .dp-signers-btn, .bill-doc-link, .bill-modal-link { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease, color var(--dur-150) ease; }
+.clamp-toggle:hover, .clamp-toggle:focus-visible, .bill-copy-link:hover { background: var(--ghost-bg-solid); color: var(--text-primary); border-color: var(--text-muted); }
+.amdt-pdf-btn:hover { background: var(--ghost-bg); color: var(--text-primary); border-color: var(--text-muted); }
+.dp-toggle:hover, .dp-signers-btn:hover, .bill-doc-link:hover, .bill-modal-link.rule:hover, .bill-modal-link.senate:hover,
+.bill-link-group > .info-btn.bill-link-help.rule:hover, .bill-link-group > .info-btn.bill-link-help.senate:hover { background: var(--chip-hover-bg); border-color: var(--accent-blue); box-shadow: none; }
+.bill-modal-link.suspension:hover, .bill-link-group > .info-btn.bill-link-help.suspension:hover { background: color-mix(in srgb, var(--accent-amber) 16%, transparent); border-color: var(--accent-amber); box-shadow: none; }
+.bill-modal-link.maybe:hover, .bill-link-group > .info-btn.bill-link-help.maybe:hover { background: color-mix(in srgb, var(--text-secondary) 16%, transparent); border-color: var(--text-secondary); box-shadow: none; }
