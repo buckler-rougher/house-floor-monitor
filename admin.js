@@ -152,7 +152,9 @@
   const fdSay = (text, kind) => { const x = $('fd-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
   const drawFd = () => {
     const f = apData && apData.funding;
-    $('fd-now').textContent = f && f.through ? '(now ' + nice(f.through) + (f.hand ? ', set by hand' : ', read from the resolution') + ')' : '(none read)';
+    $('fd-now').textContent = f && f.through
+      ? '(in effect: ' + nice(f.through) + (f.hand ? ', set by hand; the resolution says ' + (f.auto ? nice(f.auto) : 'nothing') : ', automatic, read from the resolution') + ')'
+      : '(none read)';
     $('fd-auto').hidden = !(f && f.hand);
     if (f && f.through) $('fd-date').value = f.through;
   };
@@ -160,11 +162,11 @@
     ev.preventDefault(); fdSay('');
     const v = $('fd-date').value;
     if (!v) { fdSay('Pick a date.', 'bad'); return; }
-    try { if (STAGING) apData.funding = { ...(apData.funding || {}), through: v, hand: true }; else { await apPost({ action: 'funding-set', through: v }); await apLoad(); } drawFd(); fdSay('Set. The panel shows it within a couple of minutes.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
+    try { if (STAGING) apData.funding = { ...(apData.funding || {}), auto: (apData.funding || {}).hand ? apData.funding.auto : (apData.funding || {}).through, through: v, hand: true }; else { await apPost({ action: 'funding-set', through: v }); await apLoad(); } drawFd(); fdSay('Set. The panel shows it within a couple of minutes.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
   });
   $('fd-auto').addEventListener('click', async () => {
     fdSay('');
-    try { if (STAGING) apData.funding = { ...(apData.funding || {}), hand: false }; else { await apPost({ action: 'funding-clear' }); await apLoad(); } drawFd(); fdSay('Back to the date in the resolution.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
+    try { if (STAGING) apData.funding = { ...(apData.funding || {}), through: (apData.funding || {}).auto || (apData.funding || {}).through, hand: false }; else { await apPost({ action: 'funding-clear' }); await apLoad(); } drawFd(); fdSay('Back to the date in the resolution.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
   });
   const drawAp = () => {
     const box = $('ap'); box.textContent = '';
