@@ -1,0 +1,14 @@
+name: probe s4668
+on:
+  push:
+    branches: [probe/s4668-rules]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          K: ${{ secrets.CONGRESS_API_KEY }}
+        run: |
+          curl -s "https://api.congress.gov/v3/bill/119/hres?api_key=$K&sort=updateDate+desc&limit=250&format=json" > l.json
+          jq -r '.bills[] | select(.title|test("providing for consideration";"i")) | select(.title|test("S\\. ?4668")) | "\(.number)\t\(.latestAction.actionDate)\t\(.latestAction.text)\t\(.title)"' l.json
+          echo ---; for n in $(jq -r '.bills[] | select(.title|test("providing for consideration";"i")) | select(.title|test("S\\. ?4668")) | .number' l.json); do echo H.Res.$n; curl -s "https://api.congress.gov/v3/bill/119/hres/$n/actions?api_key=$K&format=json&limit=10" | jq -r '.actions[] | "  \(.actionDate) \(.text)"'; done
