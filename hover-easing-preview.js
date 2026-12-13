@@ -27,18 +27,36 @@ const ITEMS = [
   ['REMOVED: calendar day (.cal-day)', '.cal-day', '<div style="display:grid;grid-template-columns:repeat(2,64px);gap:6px"><div class="cal-day cal-day-vote" style="padding:4px"><span class="cal-num">12</span></div><div class="cal-day cal-day-added" style="padding:4px"><span class="cal-num">13</span></div></div>'],
   ['REMOVED: calendar month card', '.voting-calendar-month', '<div class="voting-calendar-month" style="width:100%"><div style="padding:14px">December 2026</div></div>'],
 ];
+const BTN_ITEMS = [
+  ['Clamp: round + (.clamp-toggle)', '.clamp-toggle', '<div class="clamp" style="position:relative;height:44px;width:100%"><button type="button" class="clamp-toggle" aria-label="Show more"><span style="font-size:14px;line-height:1">+</span></button></div>'],
+  ['Clamp: Show more pill (.clamp-toggle.has-count)', '.clamp-toggle', '<div class="clamp" style="position:relative;height:44px;width:100%"><button type="button" class="clamp-toggle has-count"><span>+</span><span class="clamp-count">12 more</span></button></div>'],
+  ['Bill number chip (.bill-open)', '.bill-open', '<p style="margin:0">See <button type="button" class="bill-open">HR 1234</button> for text</p>'],
+  ['Bill link in proceedings (.proc-bill-link)', '.proc-bill-link', '<p style="margin:0">Considered <button type="button" class="proc-bill-link">HR 1234</button></p>'],
+  ['Member name chip (.mem-link)', '.mem-link', '<p style="margin:0">Sponsor <button type="button" class="mem-link">Rep. Example</button></p>'],
+  ['Member bill chip (.mem-bill)', '.mem-bill', '<p style="margin:0">Sponsored <button type="button" class="mem-bill">HR 2345</button></p>'],
+  ['Rule cite chip (.rule-cite)', '.rule-cite', '<p style="margin:0">Under <button type="button" class="rule-cite">Rule XXII</button></p>'],
+  ['Bill window: document link (.bill-doc-link)', '.bill-doc-link', '<a href="#" class="bill-doc-link">Text of HR 1234</a>'],
+  ['Bill window link: rule', '.bill-modal-link', '<div class="bill-link-group" style="display:flex"><a href="#" class="bill-modal-link rule">H Res 1</a></div>'],
+  ['Bill window link: suspension', '.bill-modal-link', '<div class="bill-link-group" style="display:flex"><a href="#" class="bill-modal-link suspension">Suspension</a></div>'],
+  ['Bill window link: may be considered', '.bill-modal-link', '<div class="bill-link-group" style="display:flex"><a href="#" class="bill-modal-link maybe">May be considered</a></div>'],
+  ['Bill window link: Senate', '.bill-modal-link', '<div class="bill-link-group" style="display:flex"><a href="#" class="bill-modal-link senate">Senate</a></div>'],
+  ['Show petition (.dp-toggle)', '.dp-toggle', '<button type="button" class="dp-toggle">Show petition</button>'],
+  ['Show signers (.dp-signers-btn)', '.dp-signers-btn', '<button type="button" class="dp-signers-btn">Show signers</button>'],
+  ['PDF button (.amdt-pdf-btn)', '.amdt-pdf-btn', '<a href="#" class="amdt-pdf-btn">PDF</a>'],
+  ['Copy link (.bill-copy-link)', '.bill-copy-link', '<button type="button" class="bill-copy-link bill-modal-link" style="font-family:inherit">Copy link</button>'],
+];
 const COLS = [['before', 'rest', 'Rest, before'], ['after', 'rest', 'Rest, after'], ['before', 'hover', 'Hover, before'], ['after', 'hover', 'Hover, after'], ['before', 'live', 'Interactive, before'], ['after', 'live', 'Interactive, after']];
 async function main() {
-  const [b, a] = await Promise.all(['hover-before.css', 'hover-after.css'].map((u) => fetch(u).then((r) => r.text())));
-  const css = { before: b.replace(/:root\b/g, ':host'), after: a.replace(/:root\b/g, ':host') };
+  const load = async (f1, f2) => { const [b, a] = await Promise.all([f1, f2].map((u) => fetch(u).then((r) => r.text()))); return { before: b.replace(/:root\b/g, ':host'), after: a.replace(/:root\b/g, ':host') }; };
+  const cssA = await load('hover-before.css', 'hover-after.css'), cssB = await load('hover-before-btn.css', 'hover-after-btn.css');
   const grid = document.getElementById('grid');
   for (const [c, , label] of COLS) { const h = document.createElement('div'); h.className = 'hd'; h.textContent = label; grid.appendChild(h); }
-  for (const [name, target, html] of ITEMS) {
+  for (const [group, name, target, html] of [...ITEMS.map((i) => [cssA, ...i]), ...BTN_ITEMS.map((i) => [cssB, ...i])]) {
     const t = document.createElement('div'); t.className = 'nm'; t.textContent = name; grid.appendChild(t);
     for (const [ver, mode] of COLS.map((c) => c)) {
       const host = document.createElement('div'); host.className = 'cell'; grid.appendChild(host);
       const root = host.attachShadow({ mode: 'open' });
-      let text = css[ver];
+      let text = group[ver];
       if (mode === 'hover') text = text.replace(/:hover/g, '.fh');
       const st = document.createElement('style'); st.textContent = text + ':host{display:block;box-sizing:border-box;padding:16px;background:#0d1117;color:var(--text-primary,#e6edf3);font-family:var(--font-sans,sans-serif);font-size:13px}';
       root.appendChild(st);
