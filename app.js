@@ -4023,7 +4023,7 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
 }
 
 // Bills the owner hides, or gives a status, on the admin page (/admin): { 'HR1234': { hidden: true } | { status: 'passed' } }. A hidden bill is left out of the weekly schedule; a status wins until the owner
-// goes back to Auto (passed, failed, and postponed are final enough that the page's own vote reading does not change them: it skips a bill that is already passed or failed).
+// goes back to Auto; a title set by hand replaces the sources' (passed, failed, and postponed are final enough that the page's own vote reading does not change them: it skips a bill that is already passed or failed).
 let handBillOverrides = {};
 function applyHandBillOverrides() {
     const map = handBillOverrides;
@@ -4034,6 +4034,7 @@ function applyHandBillOverrides() {
         for (const b of billsData[key]) {
             const o = map[BillId.normalizeBillId(b.id)];
             if (o && o.status && b.status !== o.status) b.status = o.status;
+            if (o && o.title && b.title !== o.title) b.title = o.title;
         }
     }
 }
