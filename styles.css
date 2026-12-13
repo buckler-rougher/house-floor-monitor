@@ -4765,12 +4765,6 @@ a.tweet-quote:hover { background: rgba(255, 255, 255, 0.03); }
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    transition: border-color var(--dur-200) ease, box-shadow var(--dur-200) ease;
-}
-
-.voting-calendar-month:hover {
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 .voting-calendar-month-center {
@@ -4811,13 +4805,9 @@ a.tweet-quote:hover { background: rgba(255, 255, 255, 0.03); }
     transition: background var(--dur-100);
     border: 1px solid transparent;
 }
-.cal-day:not(.cal-day-empty):hover { background: rgba(255,255,255,0.06); }
 .cal-day-vote      { background: rgba(63,185,80,0.16); }
-.cal-day-vote:hover { background: rgba(63,185,80,0.26); }
 .cal-day-added     { background: rgba(210,153,34,0.16); }
-.cal-day-added:hover { background: rgba(210,153,34,0.26); }
 .cal-day-cancelled { background: rgba(139,148,158,0.10); }
-.cal-day-cancelled:hover { background: rgba(139,148,158,0.18); }
 .cal-day-today     { border-color: rgba(88, 166, 255, 0.35); }
 .cal-day.cal-day-past { opacity: 0.42; filter: saturate(0.5); }   /* days already gone fade back, so the ones still ahead stand out */
 .cal-num {
@@ -14757,3 +14747,12 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 /* AM and PM in small caps (style guide). lib/meridiem.js wraps each time's meridiem in .mer; the letters are set lowercase so a font with real small caps (smcp) draws them,
    and a font without them has the browser synthesize smaller capitals. The text in the page stays "PM". */
 .mer { text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.02em; }
+
+/* HOVER EASING: every row, card and button that changes on hover eases over --dur-150, the site's default for hover and focus feedback. One list, so a new hover that is added to one of these
+   selectors cannot snap. (Audit 2026-12-13.) */
+.mem-row, .amendments-table tbody tr, .info-popup-table tbody tr, .tm-ag-row, .tm-nav-btn, .tm-leave, .tm-now, .se-back, .vrec-vote-btn, .reporter-search-result,
+.bill-link-group > .info-btn.bill-link-help, .amdt-vote-card, .mtr-connector, .amdt-vote-connector, .proceedings-measure, .tm-go {
+    transition: background-color var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease, box-shadow var(--dur-150) ease, opacity var(--dur-150) ease, transform var(--dur-150) ease;
+}
+.progress-fill { transition: width 0.5s ease, transform var(--dur-200) ease, box-shadow var(--dur-200) ease, filter var(--dur-200) ease; }
+@media (prefers-reduced-motion: reduce) { .mem-row, .amendments-table tbody tr, .info-popup-table tbody tr { transition: none; } }
