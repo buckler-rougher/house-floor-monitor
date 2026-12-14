@@ -48,6 +48,7 @@ const pages = Number(/^Pages:\s+(\d+)/m.exec(run('pdfinfo', [pdf]))[1]);
 let text = '';
 for (let i = 1; i <= pages; i++) text += `=====PAGE ${i}=====\n` + run('pdftotext', ['-f', String(i), '-l', String(i), pdf, '-']).replace(/\f/g, '') + '\n';
 const txt = path.join(dir, 'rules.txt'); fs.writeFileSync(txt, text);
+if (process.env.HOUSE_RULES_KEEP) { fs.mkdirSync(process.env.HOUSE_RULES_KEEP, { recursive: true }); fs.copyFileSync(txt, path.join(process.env.HOUSE_RULES_KEEP, 'rules.txt')); fs.copyFileSync(pdf, path.join(process.env.HOUSE_RULES_KEEP, 'rules.pdf')); }   // for working out why a pamphlet did not parse
 console.log(`${pages} pages read`);
 
 console.log(run('node', ['dev/house-rule-clauses.mjs', txt, 'lib/house-rule-clauses.js', '--url', src.url, '--congress', String(src.congress)]).trim());

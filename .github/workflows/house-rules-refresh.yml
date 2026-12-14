@@ -35,7 +35,17 @@ jobs:
       - name: Install pdftotext
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: Rebuild from the pamphlet
+        env:
+          HOUSE_RULES_KEEP: ${{ runner.temp }}/house-rules-text
         run: node dev/house-rules-refresh.mjs
+      - name: Keep the converted text (to see why a pamphlet did not parse)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: house-rules-text
+          path: ${{ runner.temp }}/house-rules-text
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Anything new?
         id: diff
         run: |
