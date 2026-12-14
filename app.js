@@ -5376,8 +5376,12 @@ function openBillModal(billId, opts = {}) {
         else if (hit && hit.error) detailsState = 'failed';
         else {
             detailsState = 'loading';
-            RemoteBill.fetch(bill.id, API_BASE).then((res) => {
+            // A refresh never asks again: the first opening's request is the one in flight. (A partial Congress.gov answer is not kept, so a refresh that asked again found nothing kept,
+            // drew "loading", asked, got another partial one, and refreshed again, forever: the modal flashed open over and over. The full answer arrives by 'remotebill:full'.)
+            if (!opts.refresh) RemoteBill.fetch(bill.id, API_BASE).then((res) => {
                 if (res.bill) applyRemoteDetails(bill, res.bill);
+                // Draw again only if there is something new to show: the details, a kept answer, or a failure; a partial answer with none of them waits for the full one
+                if (!(res.error || hasDetails(bill) || RemoteBill.cached(bill.id))) return;
                 const ov = document.getElementById('bill-modal-overlay');
                 if (ov && !ov.hidden && !ov.dataset.closing && ov.dataset.billId === bill.id) openBillModal(billId, { refresh: true });
             });
