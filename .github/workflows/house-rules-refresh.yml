@@ -1,0 +1,76 @@
+# Rebuild the Rules of the House pages from the House's own PDF.
+#
+# WHY THIS EXISTS
+# house-rules.html, lib/house-rule-clauses.js and rules/*.json are read off the pamphlet the House Rules Committee publishes. That was done by hand on a Mac (PDFKit), so nothing noticed when the
+# pamphlet changed (it is reissued when the House amends its rules, and a new one comes with each Congress, the 120th on 3 January 2027). This job does it on GitHub: every day it finds the newest
+# pamphlet on rules.house.gov, reads it, rebuilds the pages, and if they differ from what is committed it runs the tests and opens a pull request. It never merges anything.
+#
+# The pull request is made with the workflow's own token, and a push made that way does not start the tests by itself (GitHub's rule, so jobs cannot trigger jobs), so this starts the Tests workflow on
+# the branch by hand: main wants that `test` check green before anything merges.
+name: House rules refresh
+
+on:
+  schedule:
+    - cron: '20 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: house-rules-refresh
+
+jobs:
+  refresh:
+    name: The House changed its rules pamphlet, or the rebuild broke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install pdftotext
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Rebuild from the pamphlet
+        env:
+          HOUSE_RULES_KEEP: ${{ runner.temp }}/house-rules-text
+        run: node dev/house-rules-refresh.mjs
+      - name: Keep the converted text on a branch (to see why a pamphlet did not parse)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/house-rules-text/rules.txt" ] || exit 0
+          d="$(mktemp -d)"; cp "$RUNNER_TEMP/house-rules-text/"* "$d/"
+          cd "$d"; git init -q; git checkout -q -b auto/house-rules-text
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "Converted text of the House rules pamphlet"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/auto/house-rules-text
+      - name: Anything new?
+        id: diff
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "The pages already match the pamphlet."; else echo "changed=true" >> "$GITHUB_OUTPUT"; git diff --cached --stat | tail -5; fi
+      - name: Tests
+        if: steps.diff.outputs.changed == 'true'
+        run: npm test
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="auto/house-rules-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$branch"
+          git commit -q -m "Rebuild the Rules of the House pages from the House's current pamphlet"
+          git push -q -f origin "$branch"
+          existing="$(gh api "repos/${{ github.repository }}/pulls?head=${{ github.repository_owner }}:$branch&state=open" --jq '.[0].number')"
+          if [ -z "$existing" ]; then
+            gh api "repos/${{ github.repository }}/pulls" -f title="Rebuild the Rules of the House pages from the House's current pamphlet" -f head="$branch" -f base=main \
+              -f body="Built by .github/workflows/house-rules-refresh.yml from the pamphlet on rules.house.gov. The tests passed on the runner; the \`test\` check is started on this branch by hand." --jq .html_url
+          fi
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/tests.yml/dispatches" -f ref="$branch"
