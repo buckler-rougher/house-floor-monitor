@@ -37,17 +37,28 @@ async function discover(fallback) {
 const before = committed();
 const src = await discover(before);
 console.log(`pamphlet: ${src.url} (${src.congress}th Congress)`);
-const res = await fetch(src.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(120_000) });
-if (!res.ok) throw new Error(`the pamphlet answered ${res.status}`);
-const buf = Buffer.from(await res.arrayBuffer());
+let buf;
+if (process.env.HOUSE_RULES_PDF) buf = fs.readFileSync(process.env.HOUSE_RULES_PDF);   // a copy already on disk (for trying the reader without the network)
+else {
+  const res = await fetch(src.url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Error(`the pamphlet answered ${res.status}`);
+  buf = Buffer.from(await res.arrayBuffer());
+}
 if (buf.length < 100_000 || buf.subarray(0, 4).toString() !== '%PDF') throw new Error('that is not the pamphlet (not a PDF, or far too small)');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'house-rules-'));
 const pdf = path.join(dir, 'rules.pdf'); fs.writeFileSync(pdf, buf);
 const pages = Number(/^Pages:\s+(\d+)/m.exec(run('pdfinfo', [pdf]))[1]);
 let text = '';
-for (let i = 1; i <= pages; i++) text += `=====PAGE ${i}=====\n` + run('pdftotext', ['-f', String(i), '-l', String(i), pdf, '-']).replace(/\f/g, '') + '\n';
+// -raw keeps the PDF's own lines and its line-end hyphens, which is what the reader expects (the default mode re-flows lines and drops the hyphens of "Sergeant-at-Arms" broken after "at-")
+for (let i = 1; i <= pages; i++) {
+  text += `=====PAGE ${i}=====\n` + run('pdftotext', ['-raw', '-f', String(i), '-l', String(i), pdf, '-'])
+    .replace(/\f/g, '')
+    .replace(/(^|\s)Æ(?=\s|$)/gm, '$1')                    // the end-of-text mark the House's typesetting leaves after a clause
+    .replace(/([’‘]) (?=[’‘])/g, '$1') + '\n';             // a nested quotation's marks, which pdftotext sets a space apart
+}
 const txt = path.join(dir, 'rules.txt'); fs.writeFileSync(txt, text);
+if (process.env.HOUSE_RULES_KEEP) { fs.mkdirSync(process.env.HOUSE_RULES_KEEP, { recursive: true }); fs.copyFileSync(txt, path.join(process.env.HOUSE_RULES_KEEP, 'rules.txt')); fs.copyFileSync(pdf, path.join(process.env.HOUSE_RULES_KEEP, 'rules.pdf')); }   // for working out why a pamphlet did not parse
 console.log(`${pages} pages read`);
 
 console.log(run('node', ['dev/house-rule-clauses.mjs', txt, 'lib/house-rule-clauses.js', '--url', src.url, '--congress', String(src.congress)]).trim());
