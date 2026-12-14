@@ -14,8 +14,18 @@
 
 import fs from 'node:fs';
 
-const [, , inFile, outFile] = process.argv;
-if (!inFile || !outFile) { console.error('usage: node dev/house-rule-clauses.mjs <rules.txt> <out.json>'); process.exit(2); }
+const args = process.argv.slice(2);
+const flag = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1]; };
+// --url and --congress say which pamphlet this is (dev/house-rules-refresh.mjs passes them); without them it is the 119th's
+const SRC_URL = flag('--url') || 'https://rules.house.gov/sites/evo-subsites/rules.house.gov/files/documents/houserules119thupdated.pdf';
+const CONGRESS = Number(flag('--congress')) || 119;
+const [inFile, outFile] = args;
+if (!inFile || !outFile) { console.error('usage: node dev/house-rule-clauses.mjs <rules.txt> <out.json> [--url PDF_URL] [--congress N]'); process.exit(2); }
+const ORD_UNITS = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth', 'Thirteenth', 'Fourteenth', 'Fifteenth', 'Sixteenth', 'Seventeenth', 'Eighteenth', 'Nineteenth'];
+const ORD_TENS = { 2: ['Twenty', 'Twentieth'], 3: ['Thirty', 'Thirtieth'], 4: ['Forty', 'Fortieth'] };
+// 119 -> "One Hundred Nineteenth", 120 -> "One Hundred Twentieth", 121 -> "One Hundred Twenty-First"
+const congressOrdinal = (n) => { const r = n - 100; if (r < 20) return 'One Hundred ' + ORD_UNITS[r]; const [t, tth] = ORD_TENS[Math.floor(r / 10)]; return 'One Hundred ' + (r % 10 ? t + '-' + ORD_UNITS[r % 10] : tth); };
+const TITLE = `Rules of the House of Representatives, ${congressOrdinal(CONGRESS)} Congress`;
 
 let lines = fs.readFileSync(inFile, 'utf8').split('\n').map((l) => l.replace(/\s+$/, ''));
 const FURNITURE = [/^=====PAGE \d+=====$/, /^\d+$/, /^\d+ \d+$/, /Jkt \d+ PO \d+ Frm/, /^F:\\/, /^RULES OF THE$/, /^HOUSE OF REPRESENTATIVES$/, /^Rule [IVXL]+, clause \d+/, /^\d+ \d+ Rule [IVXL]+, clause \d+/, /^VerDate/];
@@ -96,7 +106,7 @@ const coverDate = (() => {
   return mo < 0 ? null : `${m[3]}-${String(mo + 1).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
 })();
 const doc = {
-  source: { updated: coverDate, title: 'Rules of the House of Representatives, One Hundred Nineteenth Congress', url: 'https://rules.house.gov/sites/evo-subsites/rules.house.gov/files/documents/houserules119thupdated.pdf', note: 'Verbatim, from the PDF the House publishes. Line-end hyphens repaired by dev/house-rule-clauses.mjs; page furniture dropped.' },
+  source: { updated: coverDate, title: TITLE, congress: CONGRESS, url: SRC_URL, note: 'Verbatim, from the PDF the House publishes. Line-end hyphens repaired by dev/house-rule-clauses.mjs; page furniture dropped.' },
   titles,
   rules: out,
 };
