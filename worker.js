@@ -7958,7 +7958,8 @@ async function handleAdminWhatsNew(request, env) {
 // One KV key holds the list (written only when the owner saves); each logo is kept under its own key as { type, b64, hash }, saved from an image URL the owner gives: the Worker fetches it once and serves its own
 // copy, so a logo never depends on another site staying up. GET /api/committee-marks and GET /api/committee-logo/<id> are public; the admin route (a bearer token, as the others') reads and replaces the list and saves logos.
 const COMMITTEE_MARKS_KEY = 'committee-marks-v1';
-const COMMITTEE_LOGO_MAX = 400 * 1024;
+const COMMITTEE_LOGO_MAX = 10 * 1024 * 1024;   // of what is downloaded: nobody should have to find a small enough image
+const COMMITTEE_LOGO_PX = 128;                  // the chip shows it at about 22 px; this keeps it sharp on a phone and small to send
 async function readCommitteeMarks(env) {
   const mem = _mGet(COMMITTEE_MARKS_KEY);
   if (mem) return JSON.parse(mem);
@@ -7993,13 +7994,24 @@ async function saveCommitteeLogo(env, id, urlText) {
   let url; try { url = new URL(String(urlText)); } catch { return { error: 'That is not a web address.' }; }
   if (url.protocol !== 'https:') return { error: 'The address must start with https://.' };
   if (!/^[a-z0-9-]{1,60}$/.test(id)) return { error: 'That committee has no usable name.' };
-  let res;
-  try { res = await fetch(url.href, { headers: { 'User-Agent': BOT_UA, Accept: 'image/png,image/jpeg,image/webp' }, signal: AbortSignal.timeout(15_000), redirect: 'follow' }); } catch { return { error: 'That address could not be reached.' }; }
-  if (!res.ok) return { error: `That address answered ${res.status}.` };
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > COMMITTEE_LOGO_MAX) return { error: 'That image is over 400 KB. Use a smaller one.' };
-  const type = sniffImage(bytes);
-  if (!type) return { error: 'That is not a PNG, JPEG or WebP image.' };
+  // Cloudflare shrinks it on the way in (never enlarging it); if that is not available for this address, the image is kept as it is.
+  const get = (cf) => fetch(url.href, { headers: { 'User-Agent': BOT_UA, Accept: 'image/png,image/jpeg,image/webp' }, signal: AbortSignal.timeout(20_000), redirect: 'follow', ...(cf ? { cf } : {}) });
+  let bytes = null, type = null, status = 0;
+  try {
+    const res = await get({ image: { width: COMMITTEE_LOGO_PX, height: COMMITTEE_LOGO_PX, fit: 'scale-down', format: 'webp' } });
+    status = res.status;
+    if (res.ok) { const b = new Uint8Array(await res.arrayBuffer()); if (b.length && sniffImage(b)) { bytes = b; type = sniffImage(b); } }
+  } catch { /* try it as it is */ }
+  if (!bytes) {
+    let res;
+    try { res = await get(null); } catch { return { error: 'That address could not be reached.' }; }
+    if (!res.ok) return { error: `That address answered ${res.status || status}.` };
+    const b = new Uint8Array(await res.arrayBuffer());
+    if (b.length > COMMITTEE_LOGO_MAX) return { error: 'That image is over 10 MB.' };
+    type = sniffImage(b);
+    if (!type) return { error: 'That is not a PNG, JPEG or WebP image.' };
+    bytes = b;
+  }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const hash = [...digest].slice(0, 5).map((x) => x.toString(16).padStart(2, '0')).join('');
   let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
