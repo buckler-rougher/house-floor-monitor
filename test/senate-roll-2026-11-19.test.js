@@ -13,6 +13,8 @@ const test = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 const dir = path.join(__dirname, 'senate-roll-2026-11-19');
 const segs = JSON.parse(fs.readFileSync(path.join(dir, 'captions.json'), 'utf8'));
 const xml = fs.readFileSync(path.join(dir, 'roll270.xml'), 'utf8');
+// the Worker sets the roster from senate.gov's own list; here it is the surnames of the senators in the roll's own XML
+SC.setRoster([...xml.matchAll(/<last_name>([^<]+)<\/last_name>/g)].map((m) => m[1]));
 const fold = (v) => String(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const official = {};
 for (const m of xml.match(/<member>[\s\S]*?<\/member>/g)) {

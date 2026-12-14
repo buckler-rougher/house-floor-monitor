@@ -5119,7 +5119,7 @@ async function handlePrivilegedResolutions(env) {
 // of the committee's bills (/committee/house/hsap00/bills; no titles in it, oldest first, `fromDateTime` narrows it by update date) marks exactly those with
 // relationshipType "Reported Original Measure". Their records give the titles, which say the fiscal year and the subcommittee; the newest fiscal year with at
 // least six subcommittees is the set (so FY2028 takes over when its bills are reported, in the spring, in the 120th Congress). If that finds nothing the FY2027
-// list written in the lib is used and `listSource` says so; `discovery` says what the lookup saw. A bill Congress.gov does not know is listed at stage 0 with
+// last list discovery found (kept in KV) is used and `listSource` says so; `discovery` says what the lookup saw. A bill Congress.gov does not know is listed at stage 0 with
 // `known: false`, never dropped, so a wrong number shows rather than hides. Requests: the list (1 or 2), the records of the original measures of the last
 // fourteen months or so (about 12 to 26), then the chosen bills' actions (12).
 async function handleAppropriationsBase(env) {
@@ -5159,7 +5159,15 @@ async function handleAppropriationsBase(env) {
       discovery.records = Object.keys(records).length;
       found = AP.discover(titled);
     } catch (e) { discovery.error = e.message; console.warn(`[house-floor] appropriations discovery: ${e.message}`); }
-    const set0 = found || { fiscalYear: AP.FALLBACK_YEAR, bills: AP.FALLBACK };
+    // The set is kept in KV whenever discovery finds one, and the last kept set stands in when it finds nothing: nothing is typed into the code.
+    const LAST_SET = 'appropriations-last-set-v1';
+    if (found && env?.HLS_CACHE) {
+      const text = JSON.stringify(found);
+      try { if ((await env.HLS_CACHE.get(LAST_SET)) !== text) await env.HLS_CACHE.put(LAST_SET, text); } catch {}
+    }
+    let kept = null;
+    if (!found && env?.HLS_CACHE) { try { kept = JSON.parse(await env.HLS_CACHE.get(LAST_SET)); } catch {} }
+    const set0 = found || kept || { fiscalYear: null, bills: [] };
     // bills the owner attached to a subcommittee by hand (the admin page) take that subcommittee's place; the answer is dropped when one is attached or cleared
     const set = { ...set0, bills: AP.applyAttached(set0.bills, await loadAppropriationsAttached(env), CURRENT_CONGRESS) };
     const bills = await Promise.all(set.bills.map(async (b) => {
@@ -5278,7 +5286,7 @@ async function handleAppropriationsBase(env) {
       if (k.stale) discovery.fundingStale = true;
       funding = k.funding;
     } catch { /* leave as read */ }
-    return new Response(JSON.stringify({ at: Date.now(), fiscalYear: set.fiscalYear, listSource: found ? 'Congress.gov committee bills (reported original measures)' : 'written list (discovery found nothing)', discovery, funding, fundingChecked, fundingYear: fundingYearNow, stages: AP.STAGES, bills }), {
+    return new Response(JSON.stringify({ at: Date.now(), fiscalYear: set.fiscalYear, listSource: found ? 'Congress.gov committee bills (reported original measures)' : kept ? 'the last list discovery found (discovery found nothing this time)' : 'none (discovery found nothing and none is kept)', discovery, funding, fundingChecked, fundingYear: fundingYearNow, stages: AP.STAGES, bills }), {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' },
     });
   });
@@ -5724,10 +5732,7 @@ async function handleHouseCalendar(env, dateParam) {
 // Nothing here is typed in. The rules are DISCOVERED: Congress.gov's list of H.Res. is scanned for titles that begin "Providing for consideration" (a first pass over the whole list, a few
 // pages a call, then only what changed since); a resolution still sitting in the Rules Committee with no report, or a discharge petition, is not a rule yet and is left out until its
 // latest action says otherwise. What became of each is read from its actions (SpecialRule.outcome): the date it was agreed to, or that the vote on agreeing failed or it was laid on
-// the table, in which case it starts and extends nothing. SPECIAL_RULE_SEED and SPECIAL_RULE_AGREED_SEED are only the fallback, used while Congress.gov cannot be read (no key, or
-// nothing found yet). A call reads at most SPECIAL_RULE_BATCH texts and SPECIAL_RULE_OUTCOMES outcomes (Worker subrequest budget) and says `complete: false` until all are in, so the page asks again.
-const SPECIAL_RULE_SEED = [53, 93, 122, 161, 177, 211, 242, 282, 294, 313, 354, 377, 405, 426, 436, 458, 489, 499, 530, 566, 580, 672, 682, 707, 722, 873, 879, 916, 936, 951, 953, 977, 988, 992, 1009, 1014, 1032, 1042, 1057, 1075, 1095, 1115, 1131, 1174, 1175, 1189, 1224, 1247, 1275, 1300, 1333, 1345, 1377, 1398, 1423, 1438, 1499, 1530, 1596, 1650, 1656];
-const SPECIAL_RULE_AGREED_SEED = { 211: '2025-03-11', 313: '2025-04-09', 354: '2025-04-29', 707: '2025-09-16', 722: '2025-09-17', 1131: '2026-03-25' };
+// the table, in which case it starts and extends nothing. Nothing is typed in, not even as a fallback: while Congress.gov cannot be read the last list kept in KV is used (and with no key and nothing kept, there are no rules). A call reads at most SPECIAL_RULE_BATCH texts and SPECIAL_RULE_OUTCOMES outcomes (Worker subrequest budget) and says `complete: false` until all are in, so the page asks again.
 const SPECIAL_RULE_BATCH = 14;
 const SPECIAL_RULE_OUTCOMES = 10;
 const SPECIAL_RULE_PAGES = 2;   // list pages a call
@@ -5797,11 +5802,11 @@ async function handleSpecialRule(env, nRaw) {
     for (const k of ['bodies', 'agreed', 'none', 'found', 'notAdopted', 'tried']) state[k] = state[k] || {};
     const before = JSON.stringify(state);
     if (state.v !== 2) { state.agreed = {}; state.v = 2; }   // dates of the first version came from a typed list (and one of its rules had in fact failed): read again from the actions
-    // the rules of the Congress, found on Congress.gov. The seed stands in only while that has found nothing.
+    // the rules of the Congress, found on Congress.gov. Discovered rules are kept in KV, so a Congress.gov outage serves the last list.
     let discovered = false;
     try { discovered = await discoverSpecialRules(state); } catch (e) { console.warn('[special-rule] discover', e.message); }
     const found = Object.keys(state.found).map(Number).filter((x) => !isUnreportedRule(state.found[x]));
-    const listed = (found.length ? found : SPECIAL_RULE_SEED).sort((a, b) => b - a);   // newest first: a new rule matters before an old one
+    const listed = found.sort((a, b) => b - a);   // newest first: a new rule matters before an old one
     const known = (x) => state.notAdopted[x];
     // the asked-for rule first, then the rest, SPECIAL_RULE_BATCH texts at most (a rule the House did not adopt is read only when it is the one asked for)
     const want = [n, ...listed].filter((x, i, a) => a.indexOf(x) === i && !state.bodies[x] && !(state.none[x] > Date.now() - 6 * 3600e3) && (x === n || !known(x)));
@@ -5828,7 +5833,7 @@ async function handleSpecialRule(env, nRaw) {
     const rules = {};
     for (const [k, b] of Object.entries(state.bodies)) {
       if (state.notAdopted[k] && Number(k) !== n) continue;   // a lost or tabled rule is no step in anyone's chain
-      rules[k] = { parsed: globalThis.SpecialRule.parse(b), agreed: state.agreed[k] || SPECIAL_RULE_AGREED_SEED[k] || null, notAdopted: state.notAdopted[k] || null };
+      rules[k] = { parsed: globalThis.SpecialRule.parse(b), agreed: state.agreed[k] || null, notAdopted: state.notAdopted[k] || null };
     }
     if (env.HLS_CACHE && JSON.stringify(state) !== before) await env.HLS_CACHE.put(KEY, JSON.stringify(state));   // written only when it changed
     const settled = (x) => (state.bodies[x] || state.none[x]) && (!state.bodies[x] || !_congressApiKey || state.agreed[x] || state.notAdopted[x] || state.tried[x]);
@@ -6220,10 +6225,19 @@ async function handleSenateDesks(env) {
   });
 }
 
+// The surnames the caption reader snaps garbled names to, from the Senate's own roster (kept in KV by handleSenateRoster, so a senate.gov outage keeps the last good list).
+async function loadSenateSurnames(env) {
+  try {
+    const roster = await (await handleSenateRoster(env)).clone().json();
+    globalThis.SenateCall.setRoster((roster.members || []).map((m) => m.last));
+  } catch (e) { console.warn('[senate-call] roster', e.message); }
+}
+
 async function handleSenateQuorum(env) {
   const hdrs = { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=5' };
   const SC = globalThis.SenateCall;
   try {
+    await loadSenateSurnames(env);
     const filename = await senateStvFilename();
     const master = `${SENATE_HLS_BASE}${filename}/master.m3u8`;
 

@@ -44,13 +44,15 @@ await ok('a govinfo failure is an error and is not held', async () => {
 await ok('an HTML error page answering 200 is not a rule', async () => {
   kv.clear(); mode = 'error-page'; const r = await get(1656); assert.equal(r.body.model, null); mode = 'ok'; kv.clear(); FIXED += 3600e3;
 });
+// Nothing is typed into the Worker: the list of rules is what an earlier discovery found and kept in KV. Here that is the rules of the corpus, with the dates they were agreed to.
+const keep = () => kv.set('special-rules-corpus-v1', JSON.stringify({ v: 2, found: Object.fromEntries(Object.keys(corpus.rules).map((k) => [k, 'Rule H. Res. agreed'])), agreed: { 211: '2025-03-11', 313: '2025-04-09', 354: '2025-04-29', 707: '2025-09-16', 722: '2025-09-17', 1131: '2026-03-25' } }));
 await ok('the asked-for rule comes back on the first call, with at most a batch of reads', async () => {
-  asked = []; const r = await get(1656);
+  keep(); asked = []; const r = await get(1656);
   assert.ok(r.body.model); assert.equal(r.body.model.n, 1656);
   assert.ok(asked.filter((u) => /BILLS-/.test(u)).length <= 14 * 3, `read ${asked.length}`);
   assert.deepEqual(r.body.model.tags.length, 2);
 });
-await ok('the seed fills in over several calls and then says complete', async () => {
+await ok('the kept list fills in over several calls and then says complete', async () => {
   let r; for (let i = 0; i < 8; i++) { FIXED += 60_000; r = await get(1100 + i); if (r.body.complete) break; }
   assert.equal(r.body.complete, true);
 });
