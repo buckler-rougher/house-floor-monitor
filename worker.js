@@ -9,7 +9,7 @@ import './lib/crec-index.js';
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
 // The What's new list, kept by hand on the admin page: see lib/whats-new-store.mjs.
 import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
-// Committee marks (monogram, colour, logo, former names) kept by hand on the admin page: see lib/committee-marks-store.mjs.
+// Committee marks (monogram, color, logo, other names) kept by hand on the admin page: see lib/committee-marks-store.mjs.
 import { cleanMarks as cleanCommitteeMarks, logoId as committeeLogoId } from './lib/committee-marks-store.mjs';
 // Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
 import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
