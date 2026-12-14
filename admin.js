@@ -302,7 +302,7 @@
   };
   const CMK = (n) => Committees.committeeKey(n);
   const cmId = (key, chamber) => String(key).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) + (chamber ? '-' + chamber.toLowerCase() : '');
-  const cmLogoSrc = (e) => (e.logoLocal || (e.logo ? CM_API + '/committee-logo/' + e.id + '?v=' + e.logo : null));
+  const cmLogoSrc = (e) => (e.logoLocal || (e.logo ? CM_API + '/committee-logo/' + e.id + '?v=' + e.logo : null) || e.builtSrc || null);
   const cmChip = (name, abbr, color, logoSrc) => {
     const chip = el('span', 'bill-modal-committee'); chip.style.setProperty('--mark', color);
     if (logoSrc) { const im = el('img', 'committee-chip-logo'); im.alt = ''; im.src = logoSrc; chip.appendChild(im); }
@@ -318,8 +318,13 @@
   };
   // every committee the built-in table knows, then the saved ones that are not in it
   const cmRows = () => {
-    const built = Object.entries(Committees.COMMITTEE_MARKS).map(([key, v]) => ({ key, name: key.replace(/\b(?!(?:and|of|the)\b)\w/g, (c) => c.toUpperCase()), chamber: '', abbr: v[0], color: v[1], names: [], logo: null, builtIn: true, builtLogo: !!Committees.COMMITTEE_LOGOS[key] }));
-    const rows = built.map((b) => { const s = cm.saved.find((x) => x.key === b.key); return s ? { ...s, builtIn: true, changed: true } : b; });
+    const src = (key, chamber) => (chamber !== 'Senate' && Committees.COMMITTEE_LOGOS[key] ? 'committees/' + Committees.COMMITTEE_LOGOS[key] + '.png' : null);
+    const title = (key) => key.replace(/\b(?!(?:and|of|the)\b)\w/g, (c) => c.toUpperCase());
+    const built = [];
+    Object.entries(Committees.HOUSE_MARKS).forEach(([key, v]) => built.push({ key, name: title(key), chamber: Committees.SHARED_KEYS.includes(key) ? '' : 'House', abbr: v[0], color: v[1], names: [], logo: null }));
+    Object.entries(Committees.SENATE_MARKS).forEach(([key, v]) => built.push({ key, name: title(key), chamber: 'Senate', abbr: v[0], color: v[1], names: [], logo: null }));
+    built.forEach((b) => { b.builtSrc = src(b.key, b.chamber); });
+    const rows = built.map((b) => { const s = cm.saved.find((x) => x.key === b.key); return s ? { ...s, builtIn: true, changed: true, builtSrc: b.builtSrc } : { ...b, builtIn: true }; });
     cm.saved.filter((x) => !built.some((b) => b.key === x.key)).forEach((x) => rows.push({ ...x, builtIn: false, changed: true }));
     return rows;
   };
@@ -327,7 +332,7 @@
     const box = $('cm'), keep = box.scrollTop; box.textContent = '';
     cmRows().forEach((e) => {
       const tag = !e.builtIn ? 'Added' : e.changed ? 'Changed' : '';
-      const note = (e.chamber || 'Either chamber') + ', ' + e.abbr + ', ' + e.color + (e.names && e.names.length ? '. Was: ' + e.names.join(', ') : '') + (cmLogoSrc(e) ? '. Has a saved logo' : e.builtLogo ? '. Has the built-in seal' : '');
+      const note = (e.chamber || 'House and Senate') + ', ' + e.abbr + ', ' + e.color + (e.names && e.names.length ? '. Was: ' + e.names.join(', ') : '') + (e.logoLocal || e.logo ? '. Has a saved logo' : e.builtSrc ? '. Has the built-in seal' : '');
       const row = item('', e.name, note, tag, e.changed ? async () => {
         try { cm.saved = STAGING ? cm.saved.filter((x) => x.id !== e.id) : (await cmCall({ entries: cm.saved.filter((x) => x.id !== e.id) })).entries; cmReset(); drawCm(); cmSay(e.builtIn ? 'Reset to the built-in mark.' : 'Removed.', 'good'); } catch (err) { cmSay(err.message, 'bad'); }
       } : null);
@@ -336,7 +341,7 @@
       row.firstElementChild.firstElementChild.prepend(cmChip('', e.abbr, e.color, cmLogoSrc(e)));
       const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
       edit.addEventListener('click', () => {
-        cm.editing = e.id || cmId(e.key, e.chamber); cm.chamber = e.chamber; cm.logoNow = e.logo || null; cm.logoLocal = e.logoLocal || null;
+        cm.editing = e.id || cmId(e.key, e.chamber); cm.chamber = e.chamber; cm.logoNow = e.logo || null; cm.logoLocal = e.logoLocal || e.builtSrc || null;
         $('cm-name').value = e.name; $('cm-old').value = (e.names || []).join(', '); $('cm-abbr').value = e.abbr; $('cm-color').value = e.color; $('cm-logo').value = '';
         pick($('cm-c'), cm.chamber, 'v'); $('cm-add').textContent = 'Save changes'; $('cm-cancel').hidden = false; cmSay(''); cmPreview(); $('cm-name').focus();
       });
