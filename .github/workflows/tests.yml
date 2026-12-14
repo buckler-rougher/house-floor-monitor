@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:   # started by hand on a branch whose push could not start it (.github/workflows/house-rules-refresh.yml)
 
 permissions:
   contents: read
