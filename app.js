@@ -3961,7 +3961,9 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
         // successive rules across weeks, the newest rule always wins the .set() below;
         // Congress.gov's updateDate order is not reliable for this (a bill can appear in
         // several rules, and the map must resolve to whichever one currently governs it).
-        const sortedRules = [...(fromCongress || []), ...fromSchedule].sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
+        // Only this week's rules attach to bills: a measure that is up again (S 4668) is not still under last week's rule, failed or adopted (BillId.rulesForWeek).
+        const weekIds = (billsData.mayBeConsideredBills || []).map((b) => b.id);
+        const sortedRules = BillId.rulesForWeek([...(fromCongress || []), ...fromSchedule], weekIds).sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
         for (const rule of sortedRules) {
             const override = ruleStatusOverrides.get(rule.hresNum);
             const resolvedStatus = override?.ruleStatus ?? rule.ruleStatus;
