@@ -7776,7 +7776,7 @@ async function handleWhipFloorUpdates(env, asofRaw) {
       }
     });
   }
-  // In-memory 60s (fast path); KV freshness 5 min; floor updates can arrive during
+  // In-memory 60s (fast path); KV freshness 60 s; floor updates can arrive during
   // active session but rarely faster than once a minute.
   return kvCache(env, 'whip-floor-updates-v1', 60, async () => {
     try {
@@ -7792,7 +7792,7 @@ async function handleWhipFloorUpdates(env, asofRaw) {
         status: 500, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, 'Cache-Control': 'no-store' }
       });
     }
-  }, 30 * 60); // kvFreshTtl=30 min; cold isolates re-use KV for up to 30 min before re-querying Firestore
+  }, 60); // kvFreshTtl=60 s: a floor update is the newest word on the floor, so a cold isolate re-queries after a minute (30 min left the live page on an older notice)
 }
 
 // Daily / nightly / weekly notices; from the same DomeWatch data API as vote
