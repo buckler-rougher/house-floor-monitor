@@ -71,3 +71,17 @@ ok('a morning-hour debate is a speech hour, with the hyphen the Clerk writes', (
 });
 
 console.log(`replay-agenda: ${n} passed`);
+
+ok('debate resumed on a measure is the same agenda row; a concurrence resolution is not a rule', () => {
+  const e = (t, d) => ({ timestamp: t, description: d });
+  const link = (id) => `&lt;a rel=&quot;bill&quot; href=&quot;x&quot;&gt;${id}&lt;/a&gt;`;
+  const items = [
+    e(1000, 'The House convened'),
+    e(2000, `DEBATE - The House proceeded with forty minutes of debate on ${link('H. Res. 1697')}.`),
+    e(3000, `DEBATE - The House resumed debate on ${link('H. Res. 1697')}.`),
+    e(4000, `DEBATE - The House proceeded with forty minutes of debate on ${link('S. 380')}.`),
+  ];
+  const out = A.build(items, []).filter((x) => x.kind === 'debate');
+  assert.strictEqual(out.length, 2);
+  assert.ok(!/^Rule /.test(out[0].title));
+});

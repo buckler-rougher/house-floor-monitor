@@ -2423,11 +2423,30 @@ async function _fetchBills(request, env) {
           bill.actionSourceUrl = st.sourceUrl || null;
           if (st.at) bill.latestActionDate = new Date(st.at);
         }
+        // The debate began under the number the Clerk gave it, which the placeholder did not know when its card was built: without this, "Watch the debate" was missing (H. Res. 1697, 14 December 2026).
+        const mom = proceedingsMoments[hit];
+        if (mom && mom.debateAt) bill.debateAt = mom.debateAt;
       }
     };
     resolveUnnumberedResolutions(ruleBills);
     resolveUnnumberedResolutions(suspensionBills);
     resolveUnnumberedResolutions(mayBeConsideredBills);
+
+    // The schedule can list one piece of business twice: "Senate Amendment to H.R. 2290" and the resolution that concurs in it ("H. Res. ___", later numbered 1697). Once the resolution is
+    // numbered and found on the floor, the Senate-amendment line is the same business and would sit on "Scheduled" for good, so it goes.
+    for (const list of [ruleBills, suspensionBills, mayBeConsideredBills]) {
+      const concurred = new Set();
+      for (const b of list) {
+        if (!b.resolvedFrom) continue;
+        const m = /concurrence by the House in the Senate amendments? to (H\.?\s?R\.?|S\.?)\s*(\d+)/i.exec(b.title || '');
+        if (m) concurred.add(`${m[1].replace(/[^A-Za-z]/g, '').toUpperCase()}${m[2]}`);
+      }
+      if (!concurred.size) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = /^(?:House Amendment to )?Senate Amendments? to (H\.?\s?R\.?|S\.?)\s*(\d+)$/i.exec((list[i].id || '').trim());
+        if (m && !list[i].resolvedFrom && concurred.has(`${m[1].replace(/[^A-Za-z]/g, '').toUpperCase()}${m[2]}`)) list.splice(i, 1);
+      }
+    }
 
     // Fallback when the header carried no rule number: a special rule is the
     // resolution whose text opens "Providing for consideration of …". That is
