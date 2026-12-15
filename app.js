@@ -2601,7 +2601,9 @@ function parseVoteItemsFromHtml(htmlBody) {
             action = canonicalAction(actionMatch[1] || actionMatch[0]);
             suspensionContext = false;
         } else {
-            action = suspensionContext ? 'suspension' : null;
+            // A special rule ("Rule providing for consideration of…") is never taken up under suspension of the Rules; the flag a nearby sentence set (H.Res. 1696) is not about it. 15 December 2026:
+            // the Protect College Sports rule read "Suspend the Rules and Pass".
+            action = suspensionContext && !/\bproviding\s+for\s+(?:the\s+)?consideration\b/i.test(stripped) ? 'suspension' : null;
         }
 
         // Deduplicate on (billId, action) so the same bill can appear twice with
