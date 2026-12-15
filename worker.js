@@ -1199,13 +1199,9 @@ function extractBillStatusesFromProceedings(html, sourceUrl = null) {
   // When each measure's debate began, from the Clerk's own row: "DEBATE - The House proceeded with forty minutes of debate on H.R. 9600." The earliest such row of the day (rows run newest first).
   // The bill modal links to this moment in the Time Machine, so a reader can watch the debate before a vote.
   const moments = {};
-  // The Committee of the Whole's general debate is a debate on the bill too ("DEBATE - The Committee of the Whole proceeded with general debate on H.R. 3684"), and a row that names its measure only
-  // in its words, with no link in the row, still says which measure it is (15 December 2026: debate links showed on one bill only).
   for (const r of rows) {
-    if (!r.at || !/^DEBATE\s*-\s*The (?:House|Committee of the Whole) proceeded with/i.test(r.description)) continue;
-    const id = r.billId || inlineBillId(r.description);
-    if (!id) continue;
-    if (!moments[id] || r.at < moments[id].debateAt) moments[id] = { debateAt: r.at };
+    if (!r.billId || !r.at || !/^DEBATE\s*-\s*The House proceeded with/i.test(r.description)) continue;
+    if (!moments[r.billId] || r.at < moments[r.billId].debateAt) moments[r.billId] = { debateAt: r.at };
   }
   return { statuses, titles, moments };
 }
