@@ -1,0 +1,37 @@
+{
+ "roll": "356",
+ "legis": "H RES 1697",
+ "question": "On Motion to Suspend the Rules and Agree",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/14/2026",
+ "time": "6:59 PM",
+ "desc": "Providing for the concurrence by the House in the Senate amendments to H.R. 2290, with amendments",
+ "totals": {
+  "yeas": 358,
+  "nays": 6,
+  "present": 0,
+  "notVoting": 67
+ },
+ "parties": {
+  "R": {
+   "yeas": 170,
+   "nays": 6,
+   "present": 0,
+   "notVoting": 41
+  },
+  "D": {
+   "yeas": 187,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 26
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-15T10:23:01.012Z"
+}

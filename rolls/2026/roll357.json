@@ -1,0 +1,37 @@
+{
+ "roll": "357",
+ "legis": "H R 11373",
+ "question": "On Motion to Suspend the Rules and Pass, as Amended",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/14/2026",
+ "time": "7:07 PM",
+ "desc": "SECURE 2.0 Technical Corrections Act",
+ "totals": {
+  "yeas": 355,
+  "nays": 9,
+  "present": 0,
+  "notVoting": 67
+ },
+ "parties": {
+  "R": {
+   "yeas": 166,
+   "nays": 9,
+   "present": 0,
+   "notVoting": 42
+  },
+  "D": {
+   "yeas": 188,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 25
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-15T10:23:00.892Z"
+}
