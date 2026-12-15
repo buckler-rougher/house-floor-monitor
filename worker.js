@@ -7804,7 +7804,7 @@ async function handleWhipNoticesFeed(env, asofRaw) {
   const cursor = pastInstant(asofRaw, { dayOnly: true });   // as of a past day (the time machine): DomeWatch pages back by `cursor`
   if (asofRaw && !cursor) return new Response(JSON.stringify({ items: [], error: 'asof must be a date between 2019 and tomorrow' }), { status: 400, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
   if (cursor) return edgeCached(`whip-notices-asof/${cursor}`, 30 * 86400, () => whipNoticesFetch(cursor));
-  return kvCache(env, 'whip-notices-feed-v1', 60, () => whipNoticesFetch(null), 60 * 60); // kvFreshTtl=60 min; cold isolates re-use KV for up to 1 hour before re-fetching
+  return kvCache(env, 'whip-notices-feed-v1', 60, () => whipNoticesFetch(null), 5 * 60); // kvFreshTtl=5 min: a notice DomeWatch revises or adds should not wait an hour
 }
 async function whipNoticesFetch(cursor) {
   {

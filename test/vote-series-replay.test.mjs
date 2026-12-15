@@ -43,6 +43,8 @@ const panel = new Function('BillId', 'resolveAmendmentVoteEntry', `
   ${extractFunction('voteTlResultText')}
   ${extractConst('PROSE_SERIES_RE')}
   ${extractFunction('parseProseVoteItems')}
+  ${extractConst('PREDICTED_RE')}
+  ${extractFunction('parsePredictedRuleItems')}
   ${extractConst('isVoteSeriesNotice')}
   ${extractConst('parseSeriesItems')}
   ${extractFunction('amendmentSponsorKey')}

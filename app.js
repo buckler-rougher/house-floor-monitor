@@ -454,11 +454,17 @@ function startRestFallback(es) {
         if (b && !b.error) push('bills', { bills: b, rules, whip });
     };
     const proceedings = async () => { const p = await get('/proceedings'); if (p && !p.error) push('proceedings', p); };
+    // The floor updates and daily notices too: with the stream out nothing else refreshes them, and the panel stayed on an older notice for as long as the page was open.
+    const whipFeed = async () => {
+        const [floor, notices] = await Promise.all([get('/whip-floor-updates'), get('/whip-notices-feed')]);
+        if (floor && notices && !floor.error) push('whip-feed', { floor: floor.items || [], notices: notices.items || [] });
+    };
     bills();
     proceedings();
+    whipFeed();
     // Every open tab polls while the stream is out, and each request counts against the Worker's daily allowance on the free plan, so: a hidden tab does not ask, and the pace is a minute and a half for the
     // proceedings and six minutes for the bills.
-    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000)];
+    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000), setInterval(() => { if (!document.hidden) whipFeed(); }, 90_000)];
 }
 
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
@@ -2365,12 +2371,59 @@ function parseProseVoteItems(htmlBody) {
     }
     return out;
 }
+// The Whip's forecast of the votes coming next, when it names rules rather than bills:
+// "Next votes predicted: at approximately 3:45 p.m., on Rule #3 (NDAA) and and Rule #1 (College Sports)."
+// Each rule comes back as { ruleNo, hint }; the hint (the words in parentheses) is how the page finds the rule's H.Res. (resolveRuleVoteItems).
+const PREDICTED_RE = /\bnext(?:\/last)?(?:\s+expected)?\s+votes?\s+predicted\b/i;
+function parsePredictedRuleItems(htmlBody) {
+    const text = String(htmlBody || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const start = text.search(PREDICTED_RE);
+    if (start < 0) return [];
+    const seg = text.slice(start).split(/\*\*|\bmembers\s+are\b/i)[0];
+    const out = [], seen = new Set();
+    for (const m of seg.matchAll(/\brule\s*#\s*(\d+)\s*(?:\(([^)]*)\))?/gi)) {
+        if (seen.has(m[1])) continue;
+        seen.add(m[1]);
+        out.push({ text: `Rule #${m[1]}${m[2] ? ` (${m[2].trim()})` : ''}`, billId: null, duration: null, action: null, ruleRef: { ruleNo: Number(m[1]), hint: (m[2] || '').trim() } });
+    }
+    return out;
+}
 // A floor notice counts as a series announcement by its title, or by announcing a series of votes in its words
 const isVoteSeriesNotice = (item) => VOTE_SERIES_RE.test(item.title) ||
-    ((item.noticeType || 'floor') === 'floor' && parseProseVoteItems(item.body).length > 0);
+    ((item.noticeType || 'floor') === 'floor' && (parsePredictedRuleItems(item.body).length > 0 || parseProseVoteItems(item.body).length > 0));
+// The votes coming next come first: a notice that forecasts rule votes ahead of a later series of votes lists the forecast (its 3:45 PM rules), not the later series
 const parseSeriesItems = (item) => VOTE_SERIES_RE.test(item.title)
     ? parseVoteItemsFromHtml(item.body)
-    : parseProseVoteItems(item.body);
+    : (parsePredictedRuleItems(item.body).length ? parsePredictedRuleItems(item.body) : parseProseVoteItems(item.body));
+
+// Find the rule behind each "Rule #N (hint)" row, by the name the Whip gives it ("NDAA", "College Sports") against the title of the rule and of the bills it covers.
+// A row whose rule is not found keeps the Whip's own words.
+function hintMatchesTitle(hint, title) {
+    const h = String(hint || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), t = String(title || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+    if (!h) return false;
+    if (t.includes(h)) return true;
+    if (/^[a-z]{3,}$/.test(h)) {   // an acronym: its letters are the initials of some of the title's words, in order
+        let i = 0;
+        for (const w of t.split(/\s+/).filter(Boolean)) if (w[0] === h[i]) i++;
+        return i === h.length;
+    }
+    return false;
+}
+function resolveRuleVoteItems(votes) {
+    return votes.map((v) => {
+        if (!v.ruleRef) return v;
+        const matches = [];
+        for (const entry of specialRulesMap.values()) {
+            if (matches.some(e => e.hresNum === entry.hresNum)) continue;
+            const titles = [entry.title, ...(entry.bills || []).map(b => {
+                for (const [key, val] of billDataMap) if (normalizeBillIdForRules(key) === b) return val.title;
+                return '';
+            })];
+            if (titles.some(t => hintMatchesTitle(v.ruleRef.hint, t))) matches.push(entry);
+        }
+        return matches.length === 1 ? { ...v, billId: matches[0].hres, text: '' } : v;
+    });
+}
 
 // Parse vote items from a Whip notice body HTML.
 // The Whip's format is inconsistent: first vote often appears in a plain <p>,
@@ -3156,9 +3209,15 @@ function parseVoteSeriesMeta(currentItem, allVotes) {
 
     // Parse "At approximately H:MM [– H:MM] a.m./p.m."
     let approxStart = null;
-    const mTime = text.match(
-        /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/i
-    );
+    // A notice can announce more than one series ("At approximately 3:45 p.m., the House will take votes" ... "At approximately 8:15 p.m., the House will take a second
+    // series of votes on ..."). A prose-announced series takes the time of the sentence that announces ITS votes: the last time before the phrase, not the first in the text.
+    const TIME_RE = /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/gi;
+    const predictedAt = VOTE_SERIES_RE.test(currentItem.title) ? -1 : text.search(PREDICTED_RE);
+    const proseAt = VOTE_SERIES_RE.test(currentItem.title) || predictedAt >= 0 ? -1 : text.search(PROSE_SERIES_RE);
+    const times = [...text.matchAll(TIME_RE)];
+    // The forecast's own time follows its words ("Next votes predicted: at approximately 3:45 p.m."); a prose series' time comes before them
+    const mTime = (predictedAt >= 0 && parsePredictedRuleItems(currentItem.body).length && times.find(t => t.index >= predictedAt))
+        || (proseAt >= 0 && times.filter(t => t.index < proseAt).pop()) || times[0] || null;
     if (mTime) {
         let h = parseInt(mTime[1], 10);
         const mn = parseInt(mTime[2], 10);
@@ -3250,7 +3309,8 @@ function renderVoteTimeline(items) {
         hideSubHeader();
         return;
     }
-    const { currentItem, votes } = selected;
+    const { currentItem } = selected;
+    const votes = resolveRuleVoteItems(selected.votes);
     if (votes.length === 0) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'The notice lists no votes', text: 'When it names them, they will appear here in order.' });
         hideSubHeader();
