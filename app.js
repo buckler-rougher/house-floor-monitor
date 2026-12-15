@@ -3156,9 +3156,12 @@ function parseVoteSeriesMeta(currentItem, allVotes) {
 
     // Parse "At approximately H:MM [– H:MM] a.m./p.m."
     let approxStart = null;
-    const mTime = text.match(
-        /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/i
-    );
+    // A notice can announce more than one series ("At approximately 3:45 p.m., the House will take votes" ... "At approximately 8:15 p.m., the House will take a second
+    // series of votes on ..."). A prose-announced series takes the time of the sentence that announces ITS votes: the last time before the phrase, not the first in the text.
+    const TIME_RE = /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/gi;
+    const proseAt = VOTE_SERIES_RE.test(currentItem.title) ? -1 : text.search(PROSE_SERIES_RE);
+    const times = [...text.matchAll(TIME_RE)];
+    const mTime = (proseAt >= 0 && times.filter(t => t.index < proseAt).pop()) || times[0] || null;
     if (mTime) {
         let h = parseInt(mTime[1], 10);
         const mn = parseInt(mTime[2], 10);
