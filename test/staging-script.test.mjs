@@ -9,14 +9,17 @@ import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'staging-'));
-const sh = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+// Run from a git hook or a linked worktree, the caller's GIT_DIR, GIT_INDEX_FILE, and GIT_WORK_TREE are in the environment, and every git command here would act on the caller's own repository
+// (it committed this test's "base" file into a checkout and failed the pre-push hook). Leave them out.
+const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|PREFIX|OBJECT_DIRECTORY|NAMESPACE)$/.test(k)));
+const sh = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', env: { ...clean, GIT_CONFIG_GLOBAL: '/dev/null', GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
 const origin = join(tmp, 'origin.git');
 sh(tmp, 'init', '-q', '--bare', '-b', 'main', origin);
 function clone(name) { const d = join(tmp, name); sh(tmp, 'clone', '-q', origin, d); mkdirSync(join(d, 'dev'), { recursive: true }); cpSync(join(root, 'dev/staging.sh'), join(d, 'dev/staging.sh')); return d; }
 const a = clone('a');
 writeFileSync(join(a, 'f1.txt'), 'one\n'); writeFileSync(join(a, 'f2.txt'), 'two\n'); writeFileSync(join(a, 'shared.txt'), 'base\n');
 sh(a, 'add', '-A'); sh(a, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'base'); sh(a, 'push', '-q', 'origin', 'main');
-const env = { ...process.env, STAGING_REMOTE: 'origin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', HOME: tmp };
+const env = { ...clean, STAGING_REMOTE: 'origin', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', HOME: tmp };
 const run = (cwd, ...args) => new Promise((res) => { const p = spawn('bash', ['dev/staging.sh', ...args], { cwd, env }); let o = ''; p.stdout.on('data', d => o += d); p.stderr.on('data', d => o += d); p.on('close', c => res({ code: c, out: o })); });
 function feature(name, file, text) { const d = clone(name); sh(d, 'checkout', '-q', '-b', `claude/${name}`); writeFileSync(join(d, file), text); sh(d, 'add', '-A'); sh(d, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `work ${name}`); return d; }
 
