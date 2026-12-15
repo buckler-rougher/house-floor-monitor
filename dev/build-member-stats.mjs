@@ -4,7 +4,7 @@
 //   node dev/build-member-stats.mjs [--cache DIR] [--out FILE] [--years 2025,2026]
 //
 // Each roll call lists every sitting member (bioguide id, party, state) with Yea, Nay, Present, Not Voting (or a name, for a Speaker election).
-// "Missed" is Not Voting. A member's rolls are the ones they appear in, so a member who joined late, or left, is only counted for the votes held while they served.
+// "Missed" is Not Voting. The Clerk lists the Speaker only on votes he casts, so the roll calls inside his stretch that do not list him count as Not Voting too (member-stats-core foldUnlisted). A member's rolls are the ones they appear in, so a member who joined late, or left, is only counted for the votes held while they served.
 //
 //   rolls    how many roll calls they were listed on
 //   missed   of those, how many were Not Voting
@@ -20,6 +20,8 @@
 // Downloads are cached under --cache so a rerun only fetches rolls it has not seen. Nothing here guesses: a roll that cannot be fetched or parsed is reported and left out.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+const MS = createRequire(import.meta.url)('../lib/member-stats-core.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : d; };
 const CACHE = arg('cache', '.member-stats-cache');
@@ -156,7 +158,7 @@ for (const a of all_) {
 }
 
 const members = [...who.values()].filter((m) => m.state !== 'XX').map((m) => {
-  const gaps = []; for (let i = m.fi; i <= m.li; i++) if (!m.listed.has(i)) gaps.push(i);   // roll calls inside their stretch that the Clerk did not list them on (the Speaker votes only when he chooses to)
+  const gaps = []; for (let i = m.fi; i <= m.li; i++) if (!m.listed.has(i)) gaps.push(i);   // roll calls inside their stretch that the Clerk did not list them on (the Speaker votes only when he chooses to); the end of this map counts them as Not Voting
   const dayList = Object.keys(m.dayRolls);
   const daysMissed = dayList.filter((d) => m.dayMissed[d] === m.dayRolls[d]).length;
   const wk = {}; for (const d of dayList) { const w = weekOf(d); (wk[w] ||= { r: 0, x: 0 }); wk[w].r += m.dayRolls[d]; wk[w].x += m.dayMissed[d] || 0; }
@@ -171,6 +173,8 @@ const members = [...who.values()].filter((m) => m.state !== 'XX').map((m) => {
     missedAt: m.missedAt, breakAt: m.breakAt, cast: m.cast.slice(-40), like: likeOf.get(m.id) || [], unityScored: scored, breaks: m.breaks, breakPct: scored ? +(100 * m.breaks / scored).toFixed(1) : null,
   };
 }).sort((a, b) => b.missed - a.missed);
+// The Clerk lists the Speaker only on votes he casts. Count the rest as Not Voting so his total is everyone's total (days and weeks too: derive redoes them from the roll list).
+
 
 if (VOTES_OUT) {
   // one character per roll call: 1 Yea, 2 Nay, 0 anything else (not voting, present, not listed)
@@ -178,8 +182,11 @@ if (VOTES_OUT) {
   for (const m of who.values()) if (m.state !== 'XX') votes[m.id] = Array.from(m.vec, (x) => (x === 1 ? '1' : x === -1 ? '2' : '0')).join('');
   fs.writeFileSync(VOTES_OUT, JSON.stringify({ congress: CONGRESS, rolls: all.length, through: all.at(-1)?.date, votes }));
 }
-fs.writeFileSync(OUT, JSON.stringify({ congress: CONGRESS, rollList: all.map((r) => ({ y: +r.date.slice(0, 4), n: r.roll, d: r.date, l: r.legis, q: r.question, t: r.desc, u: r.unity ? 1 : 0, ye: r.yeas, na: r.nays, r: r.result })), rolls: all.length, days: days.size, weeks: weeks.size, unityRolls, through: all.at(-1)?.date, members }, null, 0));
+const out = { congress: CONGRESS, rollList: all.map((r) => ({ y: +r.date.slice(0, 4), n: r.roll, d: r.date, l: r.legis, q: r.question, t: r.desc, u: r.unity ? 1 : 0, ye: r.yeas, na: r.nays, r: r.result })), rolls: all.length, days: days.size, weeks: weeks.size, unityRolls, through: all.at(-1)?.date, members };
+MS.derive(out);   // counts the Speaker's unlisted roll calls as Not Voting, then redoes every Member's days, weeks and percentages
+fs.writeFileSync(OUT, JSON.stringify(out, null, 0));
 console.log(`rolls ${all.length}, voting days ${days.size}, weeks ${weeks.size}, party-unity rolls ${unityRolls}, members ${members.length}, through ${all.at(-1)?.date}`);
-console.log('most missed:'); for (const m of members.slice(0, 12)) console.log(`  ${m.name} (${m.party}-${m.state}) ${m.missed}/${m.rolls} rolls (${m.missedPct}%), ${m.daysMissed}/${m.days} days, ${m.weeksMissed}/${m.weeks} weeks`);
+out.members.sort((a, b) => b.missed - a.missed);
+console.log('most missed:'); for (const m of out.members.slice(0, 12)) console.log(`  ${m.name} (${m.party}-${m.state}) ${m.missed}/${m.rolls} rolls (${m.missedPct}%), ${m.daysMissed}/${m.days} days, ${m.weeksMissed}/${m.weeks} weeks`);
 const br = members.filter((m) => m.unityScored >= 50).sort((a, b) => b.breakPct - a.breakPct);
 console.log('most party breaks:'); for (const m of br.slice(0, 8)) console.log(`  ${m.name} (${m.party}-${m.state}) ${m.breaks}/${m.unityScored} (${m.breakPct}%)`);
