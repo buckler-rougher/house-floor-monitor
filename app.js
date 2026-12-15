@@ -454,11 +454,17 @@ function startRestFallback(es) {
         if (b && !b.error) push('bills', { bills: b, rules, whip });
     };
     const proceedings = async () => { const p = await get('/proceedings'); if (p && !p.error) push('proceedings', p); };
+    // The floor updates and daily notices too: with the stream out nothing else refreshes them, and the panel stayed on an older notice for as long as the page was open.
+    const whipFeed = async () => {
+        const [floor, notices] = await Promise.all([get('/whip-floor-updates'), get('/whip-notices-feed')]);
+        if (floor && notices && !floor.error) push('whip-feed', { floor: floor.items || [], notices: notices.items || [] });
+    };
     bills();
     proceedings();
+    whipFeed();
     // Every open tab polls while the stream is out, and each request counts against the Worker's daily allowance on the free plan, so: a hidden tab does not ask, and the pace is a minute and a half for the
     // proceedings and six minutes for the bills.
-    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000)];
+    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000), setInterval(() => { if (!document.hidden) whipFeed(); }, 90_000)];
 }
 
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
