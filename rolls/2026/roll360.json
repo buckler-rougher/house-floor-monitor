@@ -1,0 +1,37 @@
+{
+ "roll": "360",
+ "legis": "H RES 1698",
+ "question": "On Ordering the Previous Question",
+ "type": "YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/15/2026",
+ "time": "5:00 PM",
+ "desc": "Providing for consideration of the bill (S. 4668) Protect College Sports Act",
+ "totals": {
+  "yeas": 212,
+  "nays": 211,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 211,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 7
+  },
+  "D": {
+   "yeas": 0,
+   "nays": 211,
+   "present": 0,
+   "notVoting": 2
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-16T06:10:05.219Z"
+}

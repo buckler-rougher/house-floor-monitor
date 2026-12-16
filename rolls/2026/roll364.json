@@ -1,0 +1,37 @@
+{
+ "roll": "364",
+ "legis": "S 4668",
+ "question": "On Passage",
+ "type": "YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/15/2026",
+ "time": "8:38 PM",
+ "desc": "Protect College Sports Act",
+ "totals": {
+  "yeas": 218,
+  "nays": 205,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 191,
+   "nays": 21,
+   "present": 0,
+   "notVoting": 6
+  },
+  "D": {
+   "yeas": 26,
+   "nays": 184,
+   "present": 0,
+   "notVoting": 3
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-16T06:10:04.950Z"
+}

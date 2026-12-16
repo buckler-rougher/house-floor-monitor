@@ -1,0 +1,37 @@
+{
+ "roll": "363",
+ "legis": "S 4668",
+ "question": "On Motion to Commit",
+ "type": "YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/15/2026",
+ "time": "8:32 PM",
+ "desc": "Protect College Sports Act",
+ "totals": {
+  "yeas": 208,
+  "nays": 209,
+  "present": 0,
+  "notVoting": 14
+ },
+ "parties": {
+  "R": {
+   "yeas": 0,
+   "nays": 208,
+   "present": 0,
+   "notVoting": 9
+  },
+  "D": {
+   "yeas": 208,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 1,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-16T06:10:05.018Z"
+}
