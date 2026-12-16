@@ -2023,6 +2023,20 @@ async function handleBillSource(request, env) {
   });
 }
 
+// One measure can be listed twice, under a rule AND under suspension (the NDAA: the suspension vote failed and is being tried again). The Clerk keys its outcomes to the bill, so both
+// entries read the same status; a recorded vote requested on it is the suspension's, because a rule's own vote is on the resolution, not the bill. The rule entry goes back to scheduled.
+export function suspensionOwnsVoteRequest(ruleBills, suspensionBills) {
+  for (const rb of ruleBills) {
+    if (rb.status !== 'roll-call' || rb.actionSource !== 'proceedings') continue;
+    if (!suspensionBills.some((sb) => globalThis.BillId.sameBill(sb.id, rb.id) && sb.status === 'roll-call')) continue;
+    rb.status = 'scheduled';
+    rb.latestAction = 'Scheduled for consideration';
+    rb.considered = false;
+    rb.actionSource = null;
+    rb.actionSourceUrl = null;
+  }
+}
+
 async function handleBills(request, env) {
   const url = new URL(request.url);
   const quick = url.searchParams.has('quick');
@@ -2347,6 +2361,8 @@ async function _fetchBills(request, env) {
 
     parseBillsFromSection(ruleSection, ruleBills);
     parseBillsFromSection(suspensionSection, suspensionBills);
+
+    suspensionOwnsVoteRequest(ruleBills, suspensionBills);
     parseBillsFromSection(mayBeConsideredSection, mayBeConsideredBills);
 
     // Measures added by hand for this week (lib/manual-bills.mjs), read as if the schedule had listed them; one the schedule already lists is left as listed.
