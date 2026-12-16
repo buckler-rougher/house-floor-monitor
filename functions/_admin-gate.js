@@ -20,6 +20,7 @@ const STAGING_NOTICES_ROUTE = 'https://api-staging.evanhollander.org/house-floor
 const NOTICES_ROUTE = WORKER_BASE + 'panel-notices';   // a line under a panel's heading
 const BILLS_ROUTE = WORKER_BASE + 'bill-overrides';   // bills hidden or given a status
 const WHATS_NEW_ROUTE = WORKER_BASE + 'whats-new';   // the What's new list
+const MARKS_ROUTE = WORKER_BASE + 'committee-marks';   // committee monograms, colours and logos
 const APPROPS_ROUTE = WORKER_BASE + 'approps-overrides';   // stages set by hand on the appropriations panel
 
 // the paths this gate owns: the page, its script, anything under /admin/, and the sign-in routes
@@ -61,7 +62,7 @@ export async function adminGate({ request, env }, url, fetchImpl = fetch) {
   // Staging cannot change the live site, with one exception: panel notices save to the STAGING Worker (memory only), so they can be tried on the staging sites.
   const stagingNotices = isApi && url.hostname === ADMIN_STAGING_HOST && url.pathname === '/admin/api/notices';
   if (isApi && url.hostname !== ADMIN_HOST && !stagingNotices) return json({ error: 'Saving is not on staging.' }, 404);
-  const route = stagingNotices ? STAGING_NOTICES_ROUTE : url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : url.pathname === '/admin/api/notices' ? NOTICES_ROUTE : null;
+  const route = stagingNotices ? STAGING_NOTICES_ROUTE : url.pathname === '/admin/api/schedule' ? WORKER_ROUTE : url.pathname === '/admin/api/approps' ? APPROPS_ROUTE : url.pathname === '/admin/api/whats-new' ? WHATS_NEW_ROUTE : url.pathname === '/admin/api/bills' ? BILLS_ROUTE : url.pathname === '/admin/api/notices' ? NOTICES_ROUTE : url.pathname === '/admin/api/committee-marks' ? MARKS_ROUTE : null;
   if (route && (request.method === 'GET' || request.method === 'POST')) {
     const token = stagingNotices ? (env.SCHEDULE_TOKEN || 'staging') : env.SCHEDULE_TOKEN;
     if (!token) return json({ error: 'Saving is not set up: the site has no SCHEDULE_TOKEN.' }, 503);
