@@ -1,0 +1,37 @@
+{
+ "roll": "370",
+ "legis": "H R 11158",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/16/2026",
+ "time": "10:52 PM",
+ "desc": "Unaccompanied Children Protection and Accountability Act",
+ "totals": {
+  "yeas": 204,
+  "nays": 213,
+  "present": 0,
+  "notVoting": 15
+ },
+ "parties": {
+  "R": {
+   "yeas": 203,
+   "nays": 8,
+   "present": 0,
+   "notVoting": 7
+  },
+  "D": {
+   "yeas": 0,
+   "nays": 205,
+   "present": 0,
+   "notVoting": 8
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:49.184Z"
+}

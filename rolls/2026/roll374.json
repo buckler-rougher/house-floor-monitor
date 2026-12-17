@@ -1,0 +1,37 @@
+{
+ "roll": "374",
+ "legis": "H R 11346",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/16/2026",
+ "time": "11:08 PM",
+ "desc": "D.C. Violent Crime Accountability Act",
+ "totals": {
+  "yeas": 217,
+  "nays": 206,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 210,
+   "nays": 4,
+   "present": 0,
+   "notVoting": 4
+  },
+  "D": {
+   "yeas": 6,
+   "nays": 202,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:48.864Z"
+}

@@ -1,0 +1,37 @@
+{
+ "roll": "377",
+ "legis": "H R 7273",
+ "question": "On Motion to Suspend the Rules and Pass, as Amended",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/16/2026",
+ "time": "11:18 PM",
+ "desc": "NASA Authorization Act",
+ "totals": {
+  "yeas": 413,
+  "nays": 10,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 205,
+   "nays": 10,
+   "present": 0,
+   "notVoting": 3
+  },
+  "D": {
+   "yeas": 207,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 6
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:48.573Z"
+}

@@ -1,0 +1,37 @@
+{
+ "roll": "369",
+ "legis": "H R 1144",
+ "question": "On Motion to Suspend the Rules and Pass, as Amended",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/16/2026",
+ "time": "10:49 PM",
+ "desc": "Frederick Douglass Trafficking Victims Prevention and Protection Reauthorization Act",
+ "totals": {
+  "yeas": 376,
+  "nays": 44,
+  "present": 0,
+  "notVoting": 11
+ },
+ "parties": {
+  "R": {
+   "yeas": 168,
+   "nays": 44,
+   "present": 0,
+   "notVoting": 5
+  },
+  "D": {
+   "yeas": 207,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 6
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:49.251Z"
+}

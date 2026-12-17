@@ -1,0 +1,37 @@
+{
+ "roll": "378",
+ "legis": "H R 9237",
+ "question": "On Motion to Suspend the Rules and Concur in the Senate Amendment",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/16/2026",
+ "time": "11:25 PM",
+ "desc": "Take Care of America’s Veterans Act",
+ "totals": {
+  "yeas": 372,
+  "nays": 51,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 209,
+   "nays": 5,
+   "present": 0,
+   "notVoting": 4
+  },
+  "D": {
+   "yeas": 162,
+   "nays": 46,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:48.500Z"
+}

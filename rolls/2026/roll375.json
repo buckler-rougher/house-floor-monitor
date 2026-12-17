@@ -1,0 +1,37 @@
+{
+ "roll": "375",
+ "legis": "S 6019",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/16/2026",
+ "time": "11:11 PM",
+ "desc": "James T. Woods Act",
+ "totals": {
+  "yeas": 423,
+  "nays": 0,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 214,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 4
+  },
+  "D": {
+   "yeas": 208,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:48.796Z"
+}

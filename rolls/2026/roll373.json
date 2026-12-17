@@ -1,0 +1,37 @@
+{
+ "roll": "373",
+ "legis": "H R 4931",
+ "question": "On Motion to Suspend the Rules and Concur in the Senate Amendment",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/16/2026",
+ "time": "11:04 PM",
+ "desc": "To authorize the Secretary of the Interior to extend certain leases within units of the National Park System without opening the lease to bidding",
+ "totals": {
+  "yeas": 216,
+  "nays": 208,
+  "present": 0,
+  "notVoting": 8
+ },
+ "parties": {
+  "R": {
+   "yeas": 211,
+   "nays": 4,
+   "present": 0,
+   "notVoting": 3
+  },
+  "D": {
+   "yeas": 5,
+   "nays": 203,
+   "present": 0,
+   "notVoting": 5
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 1,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:48.958Z"
+}

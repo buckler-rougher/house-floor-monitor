@@ -1,0 +1,37 @@
+{
+ "roll": "372",
+ "legis": "H J RES 152",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/16/2026",
+ "time": "11:01 PM",
+ "desc": "Proposing an amendment to the Constitution of the United States to ensure that only citizens are eligible to vote in Federal elections",
+ "totals": {
+  "yeas": 250,
+  "nays": 173,
+  "present": 0,
+  "notVoting": 9
+ },
+ "parties": {
+  "R": {
+   "yeas": 215,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 3
+  },
+  "D": {
+   "yeas": 34,
+   "nays": 173,
+   "present": 0,
+   "notVoting": 6
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T10:49:49.037Z"
+}
