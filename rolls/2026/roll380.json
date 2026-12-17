@@ -1,0 +1,37 @@
+{
+ "roll": "380",
+ "legis": "H R 8730",
+ "question": "On Motion to Suspend the Rules and Concur in the Senate Amendments",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/17/2026",
+ "time": "10:55 AM",
+ "desc": "Connected Vehicle Security Act",
+ "totals": {
+  "yeas": 405,
+  "nays": 7,
+  "present": 1,
+  "notVoting": 19
+ },
+ "parties": {
+  "R": {
+   "yeas": 204,
+   "nays": 4,
+   "present": 0,
+   "notVoting": 10
+  },
+  "D": {
+   "yeas": 200,
+   "nays": 3,
+   "present": 1,
+   "notVoting": 9
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T18:06:48.688Z"
+}

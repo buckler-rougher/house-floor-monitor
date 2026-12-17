@@ -1,0 +1,37 @@
+{
+ "roll": "379",
+ "legis": "H R 185",
+ "question": "Passage, Objections of the President To The Contrary Notwithstanding",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Passed",
+ "date": "12/17/2026",
+ "time": "10:46 AM",
+ "desc": "Epstein Files Transparency Act II",
+ "totals": {
+  "yeas": 415,
+  "nays": 5,
+  "present": 0,
+  "notVoting": 12
+ },
+ "parties": {
+  "R": {
+   "yeas": 204,
+   "nays": 5,
+   "present": 0,
+   "notVoting": 9
+  },
+  "D": {
+   "yeas": 210,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 3
+  },
+  "I": {
+   "yeas": 1,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 0
+  }
+ },
+ "archivedAt": "2026-12-17T18:06:48.790Z"
+}
