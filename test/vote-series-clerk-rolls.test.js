@@ -34,7 +34,7 @@ const make = new Function('BillId', `
   return {
     useWorker(w) { workerRollLog = w; rollLog = mergeClerkRolls(w, clerkRolls); },
     useClerk(c) { clerkRolls = c.map(clerkRollEntry); rollLog = mergeClerkRolls(workerRollLog, clerkRolls); },
-    log: () => rollLog, statuses: resolveVoteSeriesStatuses, result: voteTlResultText, absences: getVoteTlAbsences, absHtml: buildAbsenceHtml, label: voteTlLabelAndDesc, specialRulesMap, billDataMap,
+    setFloor(f) { floorData = f; }, log: () => rollLog, statuses: resolveVoteSeriesStatuses, result: voteTlResultText, absences: getVoteTlAbsences, absHtml: buildAbsenceHtml, label: voteTlLabelAndDesc, specialRulesMap, billDataMap,
   };`)(BillId);
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'vote-series-2026-12-15-rolls.json'), 'utf8'));
@@ -88,6 +88,15 @@ ok('a suspension on a resolution is "Suspend the Rules and Agree"; on a bill it 
   assert.strictEqual(make.label('H.Con.Res. 126', 'x', 'suspension').label, 'H.Con.Res. 126 (Suspend the Rules and Agree)');
   assert.strictEqual(make.label('H.R. 11373', 'x', 'suspension').label, 'H.R. 11373 (Suspend the Rules and Pass)');
   assert.strictEqual(make.label('H.J.Res. 7', 'x', 'suspension').label, 'H.J.Res. 7 (Suspend the Rules and Pass)');
+});
+
+ok('only one row is ever active: a live previous question that names no measure lights the first previous question row, not both', () => {
+  make.useClerk(data.clerk.filter((r) => r.roll === '358'));
+  make.setFloor({ currentStatus: { value: 'vote' }, rollCall: { number: '360', question: 'On Ordering the Previous Question', bill: {} } });
+  const st = statuses();
+  assert.strictEqual(st.filter((s) => s === 'active').length, 1, st.join());
+  assert.strictEqual(st[2], 'active', 'the first previous question row still waiting is the vote on the floor');
+  make.setFloor({});
 });
 
 console.log(n + ' passed');

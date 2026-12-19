@@ -2723,7 +2723,7 @@ const PROCEDURAL_TL_ACTIONS = new Set([
 //                guard in resolveVoteSeriesStatuses().
 //   'none'    ; nothing resolved it (pending)
 // Status is one of 'pending' | 'active' | 'passed' | 'failed'.
-function getVoteTlStatusDetail(billId, action = null) {
+function getVoteTlStatusDetail(billId, action = null, skipActive = false) {
     if (!billId) return { status: 'pending', source: 'none' };
 
     // Normalize for H.Res. lookups
@@ -2739,7 +2739,7 @@ function getVoteTlStatusDetail(billId, action = null) {
     // Gated on the floor status actually saying a vote is underway: rollCall stays
     // populated after a vote ends (see getActiveRollNumber), so its mere presence would
     // otherwise pin the last-voted item at "VOTING" indefinitely.
-    const activeRC = isFloorVoteInProgress() ? floorData.rollCall : null;
+    const activeRC = isFloorVoteInProgress() && !skipActive ? floorData.rollCall : null;
     if (activeRC) {
         const activeQ = activeRC.question || '';
         // Match via extractBillNormFromText, NOT a literal-period regex. A resolution's
@@ -2764,7 +2764,7 @@ function getVoteTlStatusDetail(billId, action = null) {
         // there can only be one PQ vote at a time.
         // Only when the live roll names no measure at all: with one named (H RES 1692), a Previous Question row for another rule (1691, 1693) is not the vote on the floor.
         if (!billMatches && !qNorm && !lNorm && action === 'previous question' && /previous\s+question/i.test(activeQ)) {
-            return { status: 'active', source: 'active' };
+            return { status: 'active', source: 'active-any-pq' };   // a guess: any previous question row fits, so the series decides which (resolveVoteSeriesStatuses)
         }
     }
 
@@ -2861,7 +2861,10 @@ function resolveVoteSeriesStatuses(votes) {
     const details = votes.map(({ billId, action, amdtStatus }) => {
         if (amdtStatus === 'passed') return { status: 'passed', source: 'amendment' };
         if (amdtStatus === 'failed') return { status: 'failed', source: 'amendment' };
-        return getVoteTlStatusDetail(billId, action);
+        const d = getVoteTlStatusDetail(billId, action);
+        // a previous question the floor names no measure for fits every previous question row; one the roll log has already decided is not the one on the floor
+        if (d.source === 'active-any-pq') { const own = getVoteTlStatusDetail(billId, action, true); if (own.status !== 'pending') return own; }
+        return d;
     });
 
     // The House takes a vote series in the order the Whip notice lists it, so nothing
@@ -2870,8 +2873,11 @@ function resolveVoteSeriesStatuses(votes) {
     // this question being called, and they are the ones that jump ahead of the series.
     // Roll-call/rule/amendment outcomes are left alone; an item whose proceedings were
     // postponed legitimately stays pending while later votes complete.
-    let sawUnfinished = false;
+    // And only one vote is on the floor: a live roll can match several rows (a previous question that names no measure matches every previous question row in the series; a bill's
+    // plain row and its other questions share a number), and each used to light up yellow. The first one the series reaches is the vote happening; the rest wait.
+    let sawUnfinished = false, sawActive = false;
     return details.map(({ status, source }) => {
+        if (status === 'active') { if (sawActive) return 'pending'; sawActive = true; }
         if (status === 'pending' || status === 'active') { sawUnfinished = true; return status; }
         if (sawUnfinished && source === 'billdata') return 'pending';
         return status;
