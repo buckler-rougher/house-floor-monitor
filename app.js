@@ -1443,6 +1443,14 @@ function findBillForCurrentVote() {
 function syncVoteBillBtn() {
     if (!elements.voteBillBtn) return;
     const bill = findBillForCurrentVote();
+    // The bill's name under the question opens the bill too (the same bill the VIEW BILL button opens).
+    const sub = elements.voteTitle?.querySelector('.vote-title-sub');
+    if (sub) {
+        const on = !!bill;
+        sub.classList.toggle('bill-open', on);
+        if (on) { sub.dataset.billId = bill.id; sub.setAttribute('role', 'button'); sub.tabIndex = 0; }
+        else { delete sub.dataset.billId; sub.removeAttribute('role'); sub.removeAttribute('tabindex'); }
+    }
     if (bill) {
         elements.voteBillBtn.dataset.billId = bill.id;
         elements.voteBillBtn.style.display = '';
@@ -1511,6 +1519,7 @@ function updateFloorDisplay(status = null) {
         if (title) {
             elements.voteTitle.textContent = '';
             const sub = document.createElement('span');
+            sub.className = 'vote-title-sub';
             sub.style.cssText = 'font-weight:300;opacity:0.8';
             sub.textContent = title;
             elements.voteTitle.append(question, ...help.childNodes, document.createElement('br'), sub);
@@ -1890,6 +1899,20 @@ if (elements.debateRuleTag) {
     elements.debateRuleTag.addEventListener('click', e => {
         const btn = e.target.closest('[data-bill-id]');
         if (btn) openBillModal(btn.dataset.billId);
+    });
+}
+
+// The bill's name in the vote header opens the bill modal (click, or Enter/Space)
+if (elements.voteTitle) {
+    const openFromTitle = e => {
+        const sub = e.target.closest('.vote-title-sub[data-bill-id]');
+        if (!sub) return false;
+        openBillModal(sub.dataset.billId);
+        return true;
+    };
+    elements.voteTitle.addEventListener('click', openFromTitle);
+    elements.voteTitle.addEventListener('keydown', e => {
+        if ((e.key === 'Enter' || e.key === ' ') && openFromTitle(e)) e.preventDefault();
     });
 }
 
