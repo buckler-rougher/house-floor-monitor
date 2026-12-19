@@ -9,6 +9,8 @@ import './lib/crec-index.js';
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
 // The What's new list, kept by hand on the admin page: see lib/whats-new-store.mjs.
 import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
+// Committee marks (monogram, color, logo, other names) kept by hand on the admin page: see lib/committee-marks-store.mjs.
+import { cleanMarks as cleanCommitteeMarks, logoId as committeeLogoId } from './lib/committee-marks-store.mjs';
 // Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
 import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
@@ -7971,6 +7973,91 @@ async function handleAdminWhatsNew(request, env) {
   return say(200, { entries });
 }
 
+// ── Committee marks, kept by hand ────────────────────────────────────────────
+// One KV key holds the list (written only when the owner saves); each logo is kept under its own key as { type, b64, hash }, saved from an image URL the owner gives: the Worker fetches it once and serves its own
+// copy, so a logo never depends on another site staying up. GET /api/committee-marks and GET /api/committee-logo/<id> are public; the admin route (a bearer token, as the others') reads and replaces the list and saves logos.
+const COMMITTEE_MARKS_KEY = 'committee-marks-v1';
+const COMMITTEE_LOGO_MAX = 10 * 1024 * 1024;   // of what is downloaded: nobody should have to find a small enough image
+const COMMITTEE_LOGO_PX = 128;                  // the chip shows it at about 22 px; this keeps it sharp on a phone and small to send
+async function readCommitteeMarks(env) {
+  const mem = _mGet(COMMITTEE_MARKS_KEY);
+  if (mem) return JSON.parse(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(COMMITTEE_MARKS_KEY) : null;
+  const list = raw ? JSON.parse(raw) : { entries: [] };
+  _mSet(COMMITTEE_MARKS_KEY, JSON.stringify(list), 60_000);
+  return list;
+}
+async function handleCommitteeMarks(request, env) {
+  let body;
+  try { body = await readCommitteeMarks(env); } catch { body = { entries: [] }; }
+  return new Response(JSON.stringify(body), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
+}
+async function handleCommitteeLogo(request, env, id) {
+  if (!/^[a-z0-9-]{1,60}$/.test(id) || !env?.HLS_CACHE) return notFound(request);
+  let rec = null;
+  try { rec = JSON.parse(await env.HLS_CACHE.get(`committee-logo-v1-${id}`)); } catch { /* none */ }
+  if (!rec || !rec.b64) return notFound(request);
+  const bin = atob(rec.b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  // the address carries the hash (?v=), so a changed logo is a new address and the old one may be kept for ever
+  return new Response(bytes, { headers: { ...corsForRequest(request), 'Content-Type': rec.type, 'Cache-Control': 'public, max-age=31536000, immutable' } });
+}
+// What an image's first bytes say it is: PNG, JPEG or WebP (an SVG can carry script, so it is not taken).
+function sniffImage(b) {
+  if (b.length > 12 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return null;
+}
+async function saveCommitteeLogo(env, id, urlText) {
+  let url; try { url = new URL(String(urlText)); } catch { return { error: 'That is not a web address.' }; }
+  if (url.protocol !== 'https:') return { error: 'The address must start with https://.' };
+  if (!/^[a-z0-9-]{1,60}$/.test(id)) return { error: 'That committee has no usable name.' };
+  // Cloudflare shrinks it on the way in (never enlarging it); if that is not available for this address, the image is kept as it is.
+  const get = (cf) => fetch(url.href, { headers: { 'User-Agent': BOT_UA, Accept: 'image/png,image/jpeg,image/webp' }, signal: AbortSignal.timeout(20_000), redirect: 'follow', ...(cf ? { cf } : {}) });
+  let bytes = null, type = null, status = 0;
+  try {
+    const res = await get({ image: { width: COMMITTEE_LOGO_PX, height: COMMITTEE_LOGO_PX, fit: 'scale-down', format: 'webp' } });
+    status = res.status;
+    if (res.ok) { const b = new Uint8Array(await res.arrayBuffer()); if (b.length && sniffImage(b)) { bytes = b; type = sniffImage(b); } }
+  } catch { /* try it as it is */ }
+  if (!bytes) {
+    let res;
+    try { res = await get(null); } catch { return { error: 'That address could not be reached.' }; }
+    if (!res.ok) return { error: `That address answered ${res.status || status}.` };
+    const b = new Uint8Array(await res.arrayBuffer());
+    if (b.length > COMMITTEE_LOGO_MAX) return { error: 'That image is over 10 MB.' };
+    type = sniffImage(b);
+    if (!type) return { error: 'That is not a PNG, JPEG or WebP image.' };
+    bytes = b;
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hash = [...digest].slice(0, 5).map((x) => x.toString(16).padStart(2, '0')).join('');
+  let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  await env.HLS_CACHE.put(`committee-logo-v1-${id}`, JSON.stringify({ type, b64: btoa(bin), hash }), { expirationTtl: KV_STORAGE_TTL * 12 });
+  return { hash };
+}
+async function handleAdminCommitteeMarks(request, env) {
+  if (!scheduleAuthorized(request, env)) return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  if (request.method === 'GET') {
+    try { const raw = await env.HLS_CACHE.get(COMMITTEE_MARKS_KEY); return say(200, raw ? JSON.parse(raw) : { entries: [] }); } catch { return say(503, { error: 'The saved marks could not be read just now.' }); }
+  }
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  if (body && body.logo) {
+    const got = await saveCommitteeLogo(env, committeeLogoId(String(body.logo.key || ''), body.logo.chamber || ''), body.logo.url);
+    return got.error ? say(400, got) : say(200, got);
+  }
+  const { entries, error } = cleanCommitteeMarks(body && body.entries);
+  if (error) return say(400, { error });
+  const value = JSON.stringify({ entries });
+  try { await env.HLS_CACHE.put(COMMITTEE_MARKS_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'The marks could not be saved just now. Nothing was changed.' }); }
+  _mSet(COMMITTEE_MARKS_KEY, value, 60_000);
+  return say(200, { entries });
+}
+
 // ── Bills hidden or given a status by hand ───────────────────────────────────
 // One KV key holding a small map, written only when one is set or cleared. GET /api/bill-overrides is public (the page applies them to the bills it draws); the admin route changes them.
 const BILL_OVERRIDES_KEY = 'bill-overrides-v1';
@@ -8236,6 +8323,12 @@ async function handleRequest(request, env) {
     return await handleAppropriationsOverrides(request, env);
   } else if (path === '/api/admin/whats-new' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminWhatsNew(request, env);
+  } else if (path === '/api/admin/committee-marks' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminCommitteeMarks(request, env);
+  } else if (path === '/api/committee-marks' && request.method === 'GET') {
+    return await handleCommitteeMarks(request, env);
+  } else if (path.startsWith('/api/committee-logo/') && request.method === 'GET') {
+    return await handleCommitteeLogo(request, env, path.slice('/api/committee-logo/'.length));
   } else if (path === '/api/admin/bill-overrides' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminBillOverrides(request, env);
   } else if (path === '/api/admin/panel-notices' && (request.method === 'GET' || request.method === 'POST')) {
@@ -8563,7 +8656,7 @@ function countingKv(kv, route) {
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
 // The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
-const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices)-v\d+$/;
+const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks)-v\d+$/;
 function stagingKv(env) {
   const mem = (_stagingKv ||= globalThis.MemoryKv());
   const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
