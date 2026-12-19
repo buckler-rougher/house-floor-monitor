@@ -1,0 +1,29 @@
+name: Probe NDAA
+on:
+  push:
+    branches: [claude/project-thread-t90bci]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Read the Clerk log through the Worker's own parser
+        run: |
+          mkdir -p /tmp/clerk
+          for d in 12/15/2026 12/16/2026 12/17/2026 12/18/2026; do
+            curl -s -A 'Mozilla/5.0' "https://clerk.house.gov/FloorSummary/ViewFloorActions?date=$d" -o "/tmp/clerk/$(echo $d | tr / -).html"
+          done
+          ls -la /tmp/clerk
+          cat > probe.mjs <<'J'
+          import fs from 'node:fs';
+          import './lib/bill-id.js';
+          import { extractBillStatusesFromProceedings } from './worker.js';
+          for (const f of fs.readdirSync('/tmp/clerk')) {
+            const { statuses, titles } = extractBillStatusesFromProceedings(fs.readFileSync('/tmp/clerk/' + f, 'utf8'), f);
+            console.log('==', f);
+            for (const [id, s] of Object.entries(statuses)) console.log(id, '|', s.status, '|', s.statusText, '|', (titles[id] || '').slice(0, 90));
+          }
+          J
+          node probe.mjs
