@@ -384,6 +384,49 @@ let floorData = {
 // as tallies stream in; finalises and starts a new entry when roll number changes.
 let rollLog = [];           // in-memory mirror of what's been POSTed to worker
 let rollLogCurrentRoll = null; // roll number we're currently tracking
+let workerRollLog = [];     // the Worker's log as it last arrived; rollLog is this plus the Clerk's rolls it has no entry for
+
+// The Worker saves a roll only while its poll sees the vote (and the stream's Durable Object can be out of quota for a day), so its log can miss rolls the House has taken: on 15 December three of
+// the day's five (358, 361, 362) were never saved, and the rows for them read pending beside rows that had results. The Clerk's own roll calls (/api/house-rolls) have every roll with its party
+// splits, so a roll the log lacks, or still holds only as a provisional tally, is taken from there in the log's own shape and every lookup below finds it as before.
+let clerkRolls = [];
+let clerkRollsAt = 0;
+function clerkRollEntry(r) {
+    const party = (p) => ({ yeas: p?.yeas || 0, nays: p?.nays || 0, present: p?.present || 0, notVoting: p?.notVoting || 0 });
+    return {
+        roll: String(r.roll),
+        bill: null,   // the Worker's `bill` is a title; the question names the measure ("H RES 1699 - On Agreeing to the Resolution")
+        question: [r.legis, r.question].filter(Boolean).join(' - '),
+        totals: party(r.totals), dem: party(r.parties?.D), rep: party(r.parties?.R), ind: party(r.parties?.I),
+        result: r.result, updatedAt: new Date().toISOString(), provisional: false, tallySource: 'clerk-roll',
+    };
+}
+function mergeClerkRolls(entries, clerk) {
+    if (!clerk.length) return entries;
+    const have = new Map(entries.map((e) => [String(e.roll), e]));
+    const added = clerk.filter((c) => { const e = have.get(c.roll); return !e || e.provisional === true; });
+    if (!added.length) return entries;
+    const replaced = new Set(added.map((c) => c.roll));
+    return [...entries.filter((e) => !replaced.has(String(e.roll))), ...added].sort((a, b) => Number(a.roll) - Number(b.roll));
+}
+// Asked for only while a Vote Series row is pending with a later row already decided or on the floor (a gap, not a vote simply not taken yet), at most once every 90 seconds.
+async function refreshClerkRolls() {
+    if (Date.now() - clerkRollsAt < 90_000) return;
+    clerkRollsAt = Date.now();
+    const day = (d) => d.toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const days = new Set([day(new Date()), ...(typeof whipFloorItems !== 'undefined' && whipFloorItems[0]?.publishedAt ? [day(new Date(whipFloorItems[0].publishedAt))] : [])]);
+    try {
+        const got = [];
+        for (const d of days) {
+            const r = await fetch('https://api.evanhollander.org/house-floor/api/house-rolls?date=' + encodeURIComponent(d));
+            if (r.ok) got.push(...((await r.json()).rolls || []));
+        }
+        clerkRolls = got.map(clerkRollEntry);
+        rollLog = mergeClerkRolls(workerRollLog, clerkRolls);
+        applyRollLogToBills(rollLog, getActiveRollNumber());
+        updateVoteTimelineStatus();
+    } catch (e) { clerkRollsAt = Date.now() - 60_000; }   // try again in 30 seconds
+}
 
 // floorData.rollCall stays populated with the LAST roll's info indefinitely; DomeWatch
 // doesn't clear it just because the vote concluded or the House adjourned. Treating its
@@ -399,6 +442,16 @@ function isFloorVoteInProgress() {
     const status = floorData?.currentStatus?.value || floorData?.now?.value;
     return status === 'vote' || status === 'voting';
 }
+
+// Whether a saved roll passed. The Clerk's own verdict when the entry carries one; otherwise the rule of its question: a motion to suspend the rules needs two thirds of those voting, anything else a
+// majority. Comparing yeas with nays alone read roll 362 (H.Res. 1696, 220‒202, two thirds not reached) as PASSED.
+function rollPassed(entry) {
+    const verdict = String(entry?.result || '');
+    if (/^(?:passed|agreed)/i.test(verdict)) return true;
+    if (/^(?:failed|rejected|not agreed)/i.test(verdict)) return false;
+    const yeas = entry?.totals?.yeas || 0, nays = entry?.totals?.nays || 0;
+    return /suspend/i.test(entry?.question || '') ? yeas * 3 >= (yeas + nays) * 2 : yeas > nays;
+}
 function getActiveRollNumber() {
     if (!isFloorVoteInProgress()) return null;
     return floorData?.rollCall?.number ? String(floorData.rollCall.number) : null;
@@ -407,7 +460,8 @@ function getActiveRollNumber() {
 // Called by both the initial REST load and the SSE event: roll-log handler.
 function applyRollLogData(entries) {
     if (!Array.isArray(entries)) return;
-    rollLog = entries;
+    workerRollLog = entries;
+    rollLog = mergeClerkRolls(entries, clerkRolls);
     const activeRoll = getActiveRollNumber();
     const isSubstantive = e => {
         if (activeRoll && String(e.roll) === activeRoll) return false;
@@ -459,12 +513,15 @@ function startRestFallback(es) {
         const [floor, notices] = await Promise.all([get('/whip-floor-updates'), get('/whip-notices-feed')]);
         if (floor && notices && !floor.error) push('whip-feed', { floor: floor.items || [], notices: notices.items || [] });
     };
+    // The roll log too: it is the votes' results, and the page asked for it once at most (the connected event's cold start), so in this mode a row for a roll taken after the page opened read pending all day.
+    const rolls = async () => { const r = await get('/roll-log'); if (r && Array.isArray(r.entries)) push('roll-log', r); };
     bills();
     proceedings();
     whipFeed();
+    rolls();
     // Every open tab polls while the stream is out, and each request counts against the Worker's daily allowance on the free plan, so: a hidden tab does not ask, and the pace is a minute and a half for the
     // proceedings and six minutes for the bills.
-    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000), setInterval(() => { if (!document.hidden) whipFeed(); }, 90_000)];
+    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000), setInterval(() => { if (!document.hidden) whipFeed(); }, 90_000), setInterval(() => { if (!document.hidden) rolls(); }, 90_000)];
 }
 
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
@@ -2750,11 +2807,11 @@ function getVoteTlStatusDetail(billId, action = null) {
         const yeas = entry.totals?.yeas || 0;
         const nays = entry.totals?.nays || 0;
         if (yeas + nays > 0) {
-            if (action !== 'previous question') return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
+            if (action !== 'previous question') return { status: rollPassed(entry) ? 'passed' : 'failed', source: 'rollcall' };
             // If this entry IS the PQ roll (question contains "previous question"), resolve directly.
             // (DomeWatch often includes the bill ID in the PQ question text, so qNorm matches billNorm
             // here even though rc.bill is empty; we can read the result straight from this entry.)
-            if (/previous\s+question/i.test(entry.question || '')) return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
+            if (/previous\s+question/i.test(entry.question || '')) return { status: rollPassed(entry) ? 'passed' : 'failed', source: 'rollcall' };
             // Otherwise it's a substantive vote for the same bill; save roll for adjacency fallback below.
             anyMatchedRoll = entry.roll;
         }
@@ -2770,7 +2827,7 @@ function getVoteTlStatusDetail(billId, action = null) {
         if (pqEntry && !isProvisionalRoll(pqEntry)) {
             const yeas = pqEntry.totals?.yeas || 0;
             const nays = pqEntry.totals?.nays || 0;
-            if (yeas + nays > 0) return { status: yeas > nays ? 'passed' : 'failed', source: 'rollcall' };
+            if (yeas + nays > 0) return { status: rollPassed(pqEntry) ? 'passed' : 'failed', source: 'rollcall' };
         }
     }
 
@@ -2854,9 +2911,9 @@ function voteTlResultText(billId, status, action = null) {
     const heldKey = `${billId}::${action ?? ''}`;
     if (status === 'pending') {
         const p = provisionalRollFor(billId, action);
-        if (p) return `${p.totals.yeas}–${p.totals.nays} · CONFIRMING`;
+        if (p) return `${p.totals.yeas}‒${p.totals.nays} · CONFIRMING`;
         const h = heldLiveTallies.get(heldKey);
-        if (h && Date.now() - h.at < HELD_TALLY_MS && !rollLog.some(e => String(e.roll) === h.roll)) return `${h.yeas}–${h.nays} · CONFIRMING`;
+        if (h && Date.now() - h.at < HELD_TALLY_MS && !rollLog.some(e => String(e.roll) === h.roll)) return `${h.yeas}‒${h.nays} · CONFIRMING`;
         return '';
     }
     if (status === 'active') {
@@ -2870,7 +2927,7 @@ function voteTlResultText(billId, status, action = null) {
             const iv = v => Math.max(parseInt(v) || 0, 0);
             const roll = getActiveRollNumber();
             if (roll) heldLiveTallies.set(heldKey, { yeas: iv(totals.yeas), nays: iv(totals.nays), roll, at: Date.now() });
-            return `VOTING ${iv(totals.yeas)}–${iv(totals.nays)}`;
+            return `VOTING ${iv(totals.yeas)}‒${iv(totals.nays)}`;
         }
         return 'VOTING';
     }
@@ -2904,7 +2961,7 @@ function voteTlResultText(billId, status, action = null) {
         if (!questionMatchesAction(entry.question || '', action)) continue;
         const y = entry.totals?.yeas || 0;
         const n = entry.totals?.nays || 0;
-        if (y + n > 0) return `${status.toUpperCase()} ${y}–${n}`;
+        if (y + n > 0) return `${status.toUpperCase()} ${y}‒${n}`;
     }
     // A procedural motion has no bill-level fallback; its result exists only as its own
     // roll call, so report the outcome without a tally rather than the bill's.
@@ -2919,7 +2976,7 @@ function voteTlResultText(billId, status, action = null) {
         }
     }
     const m = (bill?.latestAction || '').match(/(\d+)-(\d+)/);
-    if (m) return `${status.toUpperCase()} ${m[1]}–${m[2]}`;
+    if (m) return `${status.toUpperCase()} ${m[1]}‒${m[2]}`;
     return status.toUpperCase();
 }
 
@@ -3012,7 +3069,7 @@ function updateVoteTimelineStatus() {
         if (circle) {
             circle.className = `vote-tl-circle ${status}`;
         }
-        const text = amdtVoteText ? `${status.toUpperCase()} ${amdtVoteText.replace('-', '–')}` : voteTlResultText(billId, status, action);
+        const text = amdtVoteText ? `${status.toUpperCase()} ${amdtVoteText.replace('-', '‒')}` : voteTlResultText(billId, status, action);
         if (result) {
             result.className = `vote-tl-result ${status}`;
             result.textContent = text;
@@ -3065,6 +3122,9 @@ function updateVoteTimelineStatus() {
         const infoEl = badgesEl && badgesEl.querySelector('.vote-tl-info');
         if (infoEl && infoEl.nextElementSibling) badgesEl.appendChild(infoEl);
     });
+    // a pending row with a later row decided or on the floor is a roll the Worker's log lacks: ask the Clerk
+    const firstPending = liveStatuses.indexOf('pending');
+    if (firstPending >= 0 && liveStatuses.slice(firstPending + 1).some((s) => s !== 'pending')) refreshClerkRolls();
     // Once every vote has a terminal result the series is over; hide immediately
     // rather than waiting for the next full re-render (matches renderVoteTimeline).
     if (liveStatuses.length && liveStatuses.every(s => s === 'passed' || s === 'failed')) {
@@ -3119,7 +3179,9 @@ function voteTlLabelAndDesc(billId, whipText, action) {
         'motion to table':      'Motion to Table',
         'motion to refer':      'Motion to Refer',
     };
-    const actionQualifier = action ? (ACTION_QUALIFIER_MAP[action.toLowerCase()] || null) : null;
+    // A simple or concurrent resolution is agreed to, not passed ("On Motion to Suspend the Rules and Agree", the Clerk's words for H.Res. 1696); a bill or joint resolution passes.
+    const agreed = /^(?:H|S)\.(?:Con\.)?Res\./i.test(billId || '');
+    const actionQualifier = action ? ((agreed && action.toLowerCase() === 'suspension' ? 'Suspend the Rules and Agree' : ACTION_QUALIFIER_MAP[action.toLowerCase()]) || null) : null;
     const label = actionQualifier ? `${baseLabel} (${actionQualifier})` : baseLabel;
 
     // Primary description: bill title from billDataMap
@@ -3391,7 +3453,7 @@ function renderVoteTimeline(items) {
         // voteTlResultText/getVoteTlAbsences can't look anything up for them via rollLog
         //—use the tally/absences already resolved onto amdtVoteText/amdtAbsences instead
         // (matched to the amendment's own rollLog entry by sponsor+number).
-        const resultText = amdtVoteText ? `${status.toUpperCase()} ${amdtVoteText.replace('-', '–')}` : voteTlResultText(billId, status, action);
+        const resultText = amdtVoteText ? `${status.toUpperCase()} ${amdtVoteText.replace('-', '‒')}` : voteTlResultText(billId, status, action);
         const absences = amdtVoteText ? amdtAbsences : getVoteTlAbsences(billId, status, action);
         const absHtml = buildAbsenceHtml(absences, status);
         const { label: billLabel, desc } = voteTlLabelAndDesc(billId, text, action);
