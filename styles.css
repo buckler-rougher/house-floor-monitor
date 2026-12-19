@@ -14240,6 +14240,12 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .has-members #absentee-list .absentee-member[data-open-member]:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
 .has-members #absentee-list .absentee-member[data-open-member]:hover .absentee-name { color: var(--text-primary); }
 
+/* DEBATE: the bill's sponsor is a ghost card that opens the Member, like the Missing Members rows. The card's inline padding is overridden and paid back by a negative margin, so the photo and the name stay where they were. */
+.has-members #debate-sponsor-inner .absentee-member[data-open-member] { padding: var(--sp-6) var(--sp-8) !important; margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-8)); border-radius: var(--ghost-radius); box-shadow: inset 0 0 0 1px transparent; cursor: pointer; }
+.has-members #debate-sponsor-inner .absentee-member[data-open-member]:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); }
+.has-members #debate-sponsor-inner .absentee-member[data-open-member]:hover .absentee-name { color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) { .has-members #debate-sponsor-inner .absentee-member[data-open-member] { transition: none; } }
+
 /* Missing Members: the same room under the numbers as above them, and the sort at the right of the key row */
 .absentee-content .party-breakdown-metrics { margin-bottom: var(--sp-16); }
 .absentee-streak-key .absentee-sort { display: flex; align-items: center; gap: var(--sp-8); margin-left: auto; }

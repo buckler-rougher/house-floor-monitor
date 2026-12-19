@@ -8187,6 +8187,7 @@ function updateDebateSection(items) {
             id: foundBill.id || '',
             title: foundBill.title || '\u2014',
             sponsor: sp ? {
+                id: sp.bioguideId || sp.bioguide || '',   // makes the card open the Member (and show its ghost hover)
                 name: `${sp.firstName} ${sp.lastName}`,
                 party: sp.party,
                 loc: sp.state + (sp.district != null ? `-${String(sp.district).padStart(2, '0')}` : ''),
