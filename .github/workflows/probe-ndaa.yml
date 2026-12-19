@@ -12,7 +12,7 @@ jobs:
       - name: Read the Clerk log through the Worker's own parser
         run: |
           mkdir -p /tmp/clerk
-          for d in 12/15/2026 12/16/2026 12/17/2026 12/18/2026; do
+          for d in 12/07/2026 12/08/2026 12/09/2026 12/10/2026 12/11/2026 12/14/2026; do
             curl -s -A 'Mozilla/5.0' "https://clerk.house.gov/FloorSummary/ViewFloorActions?date=$d" -o "/tmp/clerk/$(echo $d | tr / -).html"
           done
           ls -la /tmp/clerk
