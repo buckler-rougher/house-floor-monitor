@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Hover easing: before and after</title>
+<style>
+body{margin:0;background:#010409;color:#e6edf3;font:14px system-ui,sans-serif;padding:20px}
+h1{font-size:18px;margin:0 0 6px} p{color:#8b949e;margin:0 0 18px;max-width:900px;line-height:1.5}
+#grid{display:grid;grid-template-columns:200px repeat(6,minmax(280px,1fr));gap:8px;align-items:stretch}
+.hd{position:sticky;top:0;background:#010409;padding:8px 4px;font-weight:700;border-bottom:1px solid #30363d;z-index:5}
+.nm{padding:16px 4px;color:#c9d1d9;font-size:13px}
+.cell{border:1px solid #21262d;border-radius:8px}
+table#m{border-collapse:collapse;font-size:12px}#m td,#m th{border:1px solid #30363d;padding:5px 8px;text-align:left}h2{font-size:16px;margin:28px 0 10px}</style></head><body>
+<h1>Hover easing: before and after</h1>
+<p>Rest and Hover columns are still frames: Hover holds the hover state. Interactive columns are live, so move your mouse over them. Before is today's main; after is staging. The two REMOVED rows should react in Before and do nothing in After. Text uses a fallback font, not EMH Mono.</p>
+<div id="grid"><div class="hd"></div></div>
+<script src="hover-easing-preview.js"></script>
+</body></html>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="/styles.house.css?v=c6f0e549ea">
+    <link rel="stylesheet" href="/styles.house.css?v=ca676f5147">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
@@ -283,6 +283,57 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-cm">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-cm">Committee marks</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">The small monogram or seal beside a committee's name. Committees themselves come from Congress.gov; only the marks are kept here. Changing a built-in mark saves your version over it, and Reset brings the built-in one back. If a committee is renamed, add its old name to “Also match these names” and bills still filed under the old name keep this mark. For a logo, paste a link to an image (PNG, JPEG or WebP, any size) and the site saves its own shrunken copy, so it never depends on the other site.</p>
+            <div id="cm"><p class="adm-empty">Loading…</p></div>
+            <form class="adm-form" id="cm-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="cm-name">COMMITTEE <span class="suggest-req">*</span> <span class="suggest-opt">(its current name)</span></label>
+                        <input class="suggest-input" id="cm-name" type="text" maxlength="100" autocomplete="off">
+                    </div>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="cm-c-l">CHAMBER</span>
+                        <div class="bills-sort-switcher" id="cm-c" role="group" aria-labelledby="cm-c-l">
+                            <button type="button" class="bills-sort-btn active" data-v="" aria-pressed="true">Either</button>
+                            <button type="button" class="bills-sort-btn" data-v="House" aria-pressed="false">House</button>
+                            <button type="button" class="bills-sort-btn" data-v="Senate" aria-pressed="false">Senate</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="cm-old">ALSO MATCH THESE NAMES <span class="suggest-opt">(optional, separated by commas)</span></label>
+                        <input class="suggest-input" id="cm-old" type="text" maxlength="300" autocomplete="off" placeholder="Education and Workforce">
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="cm-abbr">MONOGRAM <span class="suggest-opt">(one to three letters)</span></label>
+                        <input class="suggest-input" id="cm-abbr" type="text" maxlength="3" autocomplete="off">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="cm-color">COLOR</label>
+                        <input class="suggest-input" id="cm-color" type="color" value="#1d4ed8">
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="cm-logo">LOGO <span class="suggest-opt">(a link to an image; leave blank to keep the monogram or the saved logo)</span></label>
+                        <input class="suggest-input" id="cm-logo" type="url" maxlength="500" autocomplete="off" placeholder="https://">
+                    </div>
+                </div>
+                <div class="adm-row"><div class="adm-field"><span class="suggest-label">HOW IT LOOKS</span><div id="cm-preview"></div></div></div>
+                <p class="adm-say" id="cm-say" role="status"></p>
+                <div class="adm-fold-in adm-fund-row"><button type="submit" class="adm-add" id="cm-add">Save mark</button><button type="button" class="adm-remove" id="cm-clearlogo" hidden>Remove the logo</button><button type="button" class="adm-remove" id="cm-cancel" hidden>Cancel</button></div>
+            </form>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-hand">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-hand">Added by hand</span>
@@ -291,6 +342,8 @@
     </section>
 </main>
 <script src="lib/whats-new.js"></script>
+<script src="lib/util.js"></script>
+<script src="lib/committees.js"></script>
 <script src="lib/clamp-list.js?v=371192f21d"></script>
 <script src="admin.js"></script>
 </body>
