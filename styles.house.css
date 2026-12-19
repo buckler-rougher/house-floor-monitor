@@ -11891,6 +11891,8 @@ body.senate-call-quorum #floor-grid .legend-item:not(:has(.dot.present)) {
     .info-popup-table tbody th { width: 28%; }
 }
 
+.vote-title .vote-title-sub.bill-open { font-family: inherit; font-size: inherit; line-height: inherit; padding: 0 var(--sp-6); display: inline-block; }
+
 .vote-title .vote-title-help {
     width: 24px;
     height: 24px;
