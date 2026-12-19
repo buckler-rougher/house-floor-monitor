@@ -4947,6 +4947,7 @@ function updateBillsDisplay() {
                     coveredBills: rule.bills || [],
                     sponsor: rule.sponsor || null,
                     scheduledRule: !!rule.fromSchedule,   // built from the schedule: Congress.gov has no record of it yet, so the window does not ask for one
+                    debateAt: debateAtFromBills(rule.hres),   // the rule's own debate, read off the schedule's row for it (see debateAtFromBills)
                 });
                 cards.push(`
                     <button class="bill-card" data-bill-id="${ruleCardId}" data-status="${statusClass}" type="button">
@@ -5348,6 +5349,18 @@ function findBillRecord(billId) {
         }
     }
     return bill;
+}
+
+// When debate began on a measure, read off the bill lists the Worker sent (its `debateAt`). A special rule is drawn from the rule map, not from those lists, so its card has no
+// `debateAt` of its own; without this, only a rule listed under suspension (H. Res. 1696) showed a link and the two listed as "may be considered" (1698, 1699) did not (15 December 2026).
+function debateAtFromBills(billId) {
+    const want = normalizeBillIdForRules(billId);
+    for (const g of BILL_GROUPS) {
+        for (const b of billsData[g] || []) {
+            if (b && b.debateAt && normalizeBillIdForRules(b.id) === want) return b.debateAt;
+        }
+    }
+    return null;
 }
 
 // VOTE SERIES: under each item's description, "Debate began 04:34 PM · Watch video ↗" when the Clerk's floor log says when debate on that bill began (the Worker's `debateAt`).
