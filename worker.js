@@ -2363,7 +2363,6 @@ async function _fetchBills(request, env) {
 
     parseBillsFromSection(ruleSection, ruleBills);
     parseBillsFromSection(suspensionSection, suspensionBills);
-
     suspensionOwnsVoteRequest(ruleBills, suspensionBills);
     parseBillsFromSection(mayBeConsideredSection, mayBeConsideredBills);
 
