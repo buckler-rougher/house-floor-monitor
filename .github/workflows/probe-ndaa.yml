@@ -26,4 +26,5 @@ jobs:
             for (const [id, s] of Object.entries(statuses)) console.log(id, '|', s.status, '|', s.statusText, '|', (titles[id] || '').slice(0, 90));
           }
           J
-          node probe.mjs
+          node probe.mjs > /dev/null
+          for f in /tmp/clerk/*.html; do echo "== $f"; sed 's/<[^>]*>/ /g' "$f" | tr -s ' \n' ' ' | grep -io '.\{0,160\}\(defense authorization\|H\. \?R\. \?[0-9]*[^.]\{0,80\}National Defense\).\{0,260\}' | head -15; done
