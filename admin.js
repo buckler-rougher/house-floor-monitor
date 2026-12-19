@@ -169,7 +169,7 @@
     try { if (STAGING) apData.funding = { ...(apData.funding || {}), through: (apData.funding || {}).auto || (apData.funding || {}).through, hand: false }; else { await apPost({ action: 'funding-clear' }); await apLoad(); } drawFd(); fdSay('Back to the date in the resolution.', 'good'); } catch (err) { fdSay(err.message, 'bad'); }
   });
   const drawAp = () => {
-    const box = $('ap'); box.textContent = '';
+    const box = $('ap'), keep = box.scrollTop; box.textContent = '';
     $('ap-fy').textContent = apData.fiscalYear ? 'FY' + apData.fiscalYear : '';
     apData.bills.forEach((b) => {
       const row = el('div', 'adm-ap');
@@ -285,6 +285,106 @@
     const builtIn = ((window.WhatsNew && window.WhatsNew.ENTRIES) || []).map((e) => ({ ...e, days: e.days || 5 }));
     try { wn.entries = STAGING ? builtIn.slice() : (await wnCall('GET')) || builtIn.slice(); } catch (err) { wnSay(err.message, 'bad'); wn.entries = builtIn.slice(); }
     drawWn();
+  })();
+  // ── Committee marks ─────────────────────────────────────────────────────────
+  // The saved marks are one list at /admin/api/committee-marks; a saved mark takes the place of the built-in one (lib/committees.js) for the same committee. A logo is saved by giving the Worker an
+  // image address: it fetches the image once and serves its own copy. On staging nothing is saved: the marks live in this page only, and a logo shows from the address typed.
+  const CM_SAVE = '/admin/api/committee-marks';
+  const CM_API = 'https://api.evanhollander.org/house-floor/api';
+  const cm = { saved: [], editing: null, chamber: '', logoNow: null, logoLocal: null };
+  const cmSay = (text, kind) => { const x = $('cm-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const cmCall = async (body) => {
+    const r = await fetch(CM_SAVE, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j;
+  };
+  const CMK = (n) => Committees.committeeKey(n);
+  const cmId = (key, chamber) => String(key).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) + (chamber ? '-' + chamber.toLowerCase() : '');
+  const cmLogoSrc = (e) => (e.logoLocal || (e.logo ? CM_API + '/committee-logo/' + e.id + '?v=' + e.logo : null) || e.builtSrc || null);
+  const cmChip = (name, abbr, color, logoSrc) => {
+    const chip = el('span', 'bill-modal-committee'); chip.style.setProperty('--mark', color);
+    if (logoSrc) { const im = el('img', 'committee-chip-logo'); im.alt = ''; im.src = logoSrc; chip.appendChild(im); }
+    else chip.appendChild(el('span', 'committee-chip-mark', abbr));
+    if (name) chip.appendChild(el('span', 'committee-chip-name', name));
+    return chip;
+  };
+  const cmPreview = () => {
+    const box = $('cm-preview'); box.textContent = '';
+    const typed = $('cm-logo').value.trim();
+    box.appendChild(cmChip($('cm-name').value.trim() || 'Committee name', ($('cm-abbr').value.trim() || '??').toUpperCase(), $('cm-color').value, /^https:\/\//.test(typed) ? typed : cm.logoLocal || (cm.logoNow ? CM_API + '/committee-logo/' + cmId(CMK($('cm-name').value), cm.chamber) + '?v=' + cm.logoNow : null)));
+    $('cm-clearlogo').hidden = !(cm.logoNow || cm.logoLocal);
+  };
+  // every committee the built-in table knows, then the saved ones that are not in it
+  const cmRows = () => {
+    const src = (key, chamber) => (chamber !== 'Senate' && Committees.COMMITTEE_LOGOS[key] ? 'committees/' + Committees.COMMITTEE_LOGOS[key] + '.png' : null);
+    const title = (key) => key.replace(/\b(?!(?:and|of|the)\b)\w/g, (c) => c.toUpperCase());
+    const built = [];
+    Object.entries(Committees.HOUSE_MARKS).forEach(([key, v]) => built.push({ key, name: title(key), chamber: Committees.SHARED_KEYS.includes(key) ? '' : 'House', abbr: v[0], color: v[1], names: [], logo: null }));
+    Object.entries(Committees.SENATE_MARKS).forEach(([key, v]) => built.push({ key, name: title(key), chamber: 'Senate', abbr: v[0], color: v[1], names: [], logo: null }));
+    built.forEach((b) => { b.builtSrc = src(b.key, b.chamber); });
+    const rows = built.map((b) => { const s = cm.saved.find((x) => x.key === b.key); return s ? { ...s, builtIn: true, changed: true, builtSrc: b.builtSrc } : { ...b, builtIn: true }; });
+    cm.saved.filter((x) => !built.some((b) => b.key === x.key)).forEach((x) => rows.push({ ...x, builtIn: false, changed: true }));
+    return rows;
+  };
+  const drawCm = () => {
+    const box = $('cm'), keep = box.scrollTop; box.textContent = '';
+    cmRows().forEach((e) => {
+      const tag = !e.builtIn ? 'Added' : e.changed ? 'Changed' : '';
+      const note = (e.chamber || 'House and Senate') + ', ' + e.abbr + ', ' + e.color + (e.names && e.names.length ? '. Was: ' + e.names.join(', ') : '') + (e.logoLocal || e.logo ? '. Has a saved logo' : e.builtSrc ? '. Has the built-in seal' : '');
+      const row = item('', e.name, note, tag, e.changed ? async () => {
+        try { cm.saved = STAGING ? cm.saved.filter((x) => x.id !== e.id) : (await cmCall({ entries: cm.saved.filter((x) => x.id !== e.id) })).entries; cmReset(); drawCm(); cmSay(e.builtIn ? 'Reset to the built-in mark.' : 'Removed.', 'good'); } catch (err) { cmSay(err.message, 'bad'); }
+      } : null);
+      if (e.changed && e.builtIn) row.lastElementChild.textContent = 'Reset';
+      row.querySelector('.adm-item-id').remove();
+      row.firstElementChild.firstElementChild.prepend(cmChip('', e.abbr, e.color, cmLogoSrc(e)));
+      const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
+      edit.addEventListener('click', () => {
+        cm.editing = e.id || cmId(e.key, e.chamber); cm.chamber = e.chamber; cm.logoNow = e.logo || null; cm.logoLocal = e.logoLocal || e.builtSrc || null;
+        $('cm-name').value = e.name; $('cm-old').value = (e.names || []).join(', '); $('cm-abbr').value = e.abbr; $('cm-color').value = e.color; $('cm-logo').value = '';
+        pick($('cm-c'), cm.chamber, 'v'); $('cm-add').textContent = 'Save changes'; $('cm-cancel').hidden = false; cmSay(''); cmPreview(); $('cm-name').focus();
+      });
+      if (e.changed) { const btns = el('div', 'adm-btns'); btns.append(edit, row.lastElementChild); row.appendChild(btns); } else row.appendChild(edit);
+      row.dataset.key = e.key + '|' + e.chamber;
+      box.appendChild(row);
+    });
+    box.scrollTop = keep;
+    if (!box._clamp) ClampList.mount(box, { keep: 4 });
+  };
+  const cmReset = () => {
+    cm.editing = null; cm.chamber = ''; cm.logoNow = null; cm.logoLocal = null; pick($('cm-c'), '', 'v');
+    ['cm-name', 'cm-old', 'cm-abbr', 'cm-logo'].forEach((i) => { $(i).value = ''; }); $('cm-color').value = '#1d4ed8';
+    $('cm-add').textContent = 'Save mark'; $('cm-cancel').hidden = true; cmPreview();
+  };
+  $('cm-cancel').addEventListener('click', () => { cmReset(); cmSay(''); });
+  $('cm-c').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; cm.chamber = b.dataset.v; pick($('cm-c'), cm.chamber, 'v'); cmPreview(); });
+  ['cm-name', 'cm-abbr', 'cm-color', 'cm-logo'].forEach((i) => $(i).addEventListener('input', cmPreview));
+  $('cm-clearlogo').addEventListener('click', () => { cm.logoNow = null; cm.logoLocal = null; $('cm-logo').value = ''; cmPreview(); });
+  $('cm-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); cmSay('');
+    const name = $('cm-name').value.trim(), abbr = $('cm-abbr').value.trim().toUpperCase(), color = $('cm-color').value, url = $('cm-logo').value.trim();
+    if (!name || !abbr) { cmSay('A committee name and a monogram are needed.', 'bad'); return; }
+    const key = CMK(name), chamber = cm.chamber, id = cmId(key, chamber);
+    const old = $('cm-old').value.split(',').map((x) => x.trim()).filter(Boolean);
+    const btn = $('cm-add'); btn.disabled = true;
+    try {
+      let logo = cm.logoNow, logoLocal = cm.logoLocal;
+      if (url) {
+        if (STAGING) { logoLocal = url; logo = null; }
+        else { cmSay('Saving the image…'); logo = (await cmCall({ logo: { key, chamber, url } })).hash; logoLocal = null; }
+      }
+      const entry = { id, key, name, chamber, abbr, color, names: old, logo };
+      if (STAGING && logoLocal) entry.logoLocal = logoLocal;
+      const list = cm.saved.filter((x) => x.id !== id && x.id !== cm.editing).concat([entry]);
+      cm.saved = STAGING ? list : (await cmCall({ entries: list })).entries;
+      cmReset(); drawCm();
+      cmSay('Saved. It shows on the site within a minute or two.', 'good');
+    } catch (err) { cmSay(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  (async () => {
+    try { cm.saved = STAGING ? [] : ((await cmCall()).entries || []); } catch (err) { cmSay(err.message, 'bad'); }
+    drawCm(); cmPreview();
   })();
   // ── Hide or fix a bill ──────────────────────────────────────────────────────
   // The map is kept by the Worker (/admin/api/bills); the site applies it to the bills it draws. On staging nothing is saved.
