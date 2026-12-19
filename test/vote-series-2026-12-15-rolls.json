@@ -1,0 +1,249 @@
+{
+ "_comment": "The House Clerk's five roll calls of 15 December 2026 as /api/house-rolls sent them (metadata dropped), and the two the Worker's roll log held that evening (359 and 360); 358, 361, and 362 were never saved there.",
+ "clerk": [
+  {
+   "roll": "358",
+   "legis": "H RES 1699",
+   "question": "On Ordering the Previous Question",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/15/2026",
+   "time": "4:15 PM",
+   "desc": "Providing for consideration of the bill (H.R. 11244) Michael D. Rogers National Defense Authorization Act for Fiscal Year 2027, and providing for disposition of the Senate amendment to the bill (H.R. 2306) The Adams Memorial-Great American Heroes Act",
+   "totals": {
+    "yeas": 213,
+    "nays": 210,
+    "present": 0,
+    "notVoting": 9
+   },
+   "parties": {
+    "R": {
+     "yeas": 212,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 6
+    },
+    "D": {
+     "yeas": 0,
+     "nays": 210,
+     "present": 0,
+     "notVoting": 3
+    },
+    "I": {
+     "yeas": 1,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 0
+    }
+   }
+  },
+  {
+   "roll": "359",
+   "legis": "H RES 1699",
+   "question": "On Agreeing to the Resolution",
+   "type": "RECORDED VOTE",
+   "result": "Failed",
+   "date": "12/15/2026",
+   "time": "4:54 PM",
+   "desc": "Providing for consideration of the bill (H.R. 11244) Michael D. Rogers National Defense Authorization Act for Fiscal Year 2027, and providing for disposition of the Senate amendment to the bill (H.R. 2306) The Adams Memorial-Great American Heroes Act",
+   "totals": {
+    "yeas": 212,
+    "nays": 216,
+    "present": 0,
+    "notVoting": 4
+   },
+   "parties": {
+    "R": {
+     "yeas": 211,
+     "nays": 4,
+     "present": 0,
+     "notVoting": 3
+    },
+    "D": {
+     "yeas": 0,
+     "nays": 212,
+     "present": 0,
+     "notVoting": 1
+    },
+    "I": {
+     "yeas": 1,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 0
+    }
+   }
+  },
+  {
+   "roll": "360",
+   "legis": "H RES 1698",
+   "question": "On Ordering the Previous Question",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/15/2026",
+   "time": "5:00 PM",
+   "desc": "Providing for consideration of the bill (S. 4668) Protect College Sports Act",
+   "totals": {
+    "yeas": 212,
+    "nays": 211,
+    "present": 0,
+    "notVoting": 9
+   },
+   "parties": {
+    "R": {
+     "yeas": 211,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 7
+    },
+    "D": {
+     "yeas": 0,
+     "nays": 211,
+     "present": 0,
+     "notVoting": 2
+    },
+    "I": {
+     "yeas": 1,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 0
+    }
+   }
+  },
+  {
+   "roll": "361",
+   "legis": "H RES 1698",
+   "question": "On Agreeing to the Resolution",
+   "type": "YEA-AND-NAY",
+   "result": "Passed",
+   "date": "12/15/2026",
+   "time": "5:08 PM",
+   "desc": "Providing for consideration of the bill (S. 4668) Protect College Sports Act",
+   "totals": {
+    "yeas": 213,
+    "nays": 211,
+    "present": 0,
+    "notVoting": 8
+   },
+   "parties": {
+    "R": {
+     "yeas": 212,
+     "nays": 1,
+     "present": 0,
+     "notVoting": 5
+    },
+    "D": {
+     "yeas": 0,
+     "nays": 210,
+     "present": 0,
+     "notVoting": 3
+    },
+    "I": {
+     "yeas": 1,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 0
+    }
+   }
+  },
+  {
+   "roll": "362",
+   "legis": "H RES 1696",
+   "question": "On Motion to Suspend the Rules and Agree, as Amended",
+   "type": "2/3 YEA-AND-NAY",
+   "result": "Failed",
+   "date": "12/15/2026",
+   "time": "5:17 PM",
+   "desc": "Amending the Rules of the House of Representatives to provide for criminal background checks of certain employees of the House, and for other purposes",
+   "totals": {
+    "yeas": 220,
+    "nays": 202,
+    "present": 0,
+    "notVoting": 9
+   },
+   "parties": {
+    "R": {
+     "yeas": 204,
+     "nays": 5,
+     "present": 0,
+     "notVoting": 8
+    },
+    "D": {
+     "yeas": 15,
+     "nays": 197,
+     "present": 0,
+     "notVoting": 1
+    },
+    "I": {
+     "yeas": 1,
+     "nays": 0,
+     "present": 0,
+     "notVoting": 0
+    }
+   }
+  }
+ ],
+ "workerLog": [
+  {
+   "roll": "359",
+   "bill": "Providing for consideration of the bill (H.R. 11244) to authorize appropriations for fiscal year 2027 for military activities of the Department of Defense, for military construction, and for defense activities of the Department of Energy, to prescribe military personnel strengths for such fiscal year, and for other purposes, and providing for disposition of the Senate amendment to the bill (H.R. 2306) to reauthorize the Adams Memorial Commission, and for other purposes.",
+   "question": "H RES 1699 - On Agreeing to the Resolution",
+   "totals": {
+    "yeas": 212,
+    "nays": 216,
+    "present": 0,
+    "notVoting": 4
+   },
+   "dem": {
+    "yeas": 0,
+    "nays": 212,
+    "present": 0,
+    "notVoting": 1
+   },
+   "rep": {
+    "yeas": 211,
+    "nays": 4,
+    "present": 0,
+    "notVoting": 3
+   },
+   "ind": {
+    "yeas": 0,
+    "nays": 0,
+    "present": 0,
+    "notVoting": 0
+   },
+   "updatedAt": "2026-12-15T21:55:44.109Z",
+   "provisional": false
+  },
+  {
+   "roll": "360",
+   "bill": "Providing for consideration of the bill (S. 4668) to protect the name, image, and likeness rights of, and provide protections for, student athletes and to promote fair competition among intercollegiate athletics, and for other purposes.",
+   "question": "H RES 1698 - On Ordering the Previous Question",
+   "totals": {
+    "yeas": 212,
+    "nays": 211,
+    "present": 0,
+    "notVoting": 9
+   },
+   "dem": {
+    "yeas": 0,
+    "nays": 211,
+    "present": 0,
+    "notVoting": 2
+   },
+   "rep": {
+    "yeas": 211,
+    "nays": 0,
+    "present": 0,
+    "notVoting": 7
+   },
+   "ind": {
+    "yeas": 0,
+    "nays": 0,
+    "present": 0,
+    "notVoting": 0
+   },
+   "updatedAt": "2026-12-15T22:02:04.463Z",
+   "provisional": false
+  }
+ ]
+}

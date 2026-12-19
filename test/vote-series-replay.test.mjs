@@ -34,6 +34,7 @@ const panel = new Function('BillId', 'resolveAmendmentVoteEntry', `
   ${extractConst('PROCEDURAL_TL_ACTIONS')}
   ${extractFunction('isFloorVoteInProgress')}
   ${extractFunction('getActiveRollNumber')}
+  ${extractFunction('rollPassed')}
   ${extractConst('isProvisionalRoll')}
   ${extractFunction('getVoteTlStatusDetail')}
   ${extractFunction('resolveVoteSeriesStatuses')}
@@ -93,7 +94,7 @@ for (const file of days) {
       const where = `${file} step ${k}, row ${v.billId} ${v.action || 'adoption'}`;
       if (own && idx < k) {
         assert.strictEqual(st[i], wordOf(own.result) === 'PASSED' ? 'passed' : 'failed', `${where}: status`);
-        assert.strictEqual(text, `${wordOf(own.result)} ${own.totals.yeas}–${own.totals.nays}`, `${where}: shows its own roll ${own.roll}'s result`);
+        assert.strictEqual(text, `${wordOf(own.result)} ${own.totals.yeas}‒${own.totals.nays}`, `${where}: shows its own roll ${own.roll}'s result`);
       } else if (own && idx === k) {
         assert.strictEqual(st[i], 'active', `${where}: roll ${own.roll} is on the floor`);
         active++;
@@ -117,13 +118,13 @@ for (const file of days) {
     sel.votes.forEach((v, i) => {
       if (!v.billId || ownRoll(rolls, v) !== target) return;
       assert.strictEqual(st[i], 'pending', `${file} late change: not decided from the tally seen`);
-      assert.strictEqual(panel.voteTlResultText(v.billId, st[i], v.action), `${seen.yeas}–${seen.nays} · CONFIRMING`);
+      assert.strictEqual(panel.voteTlResultText(v.billId, st[i], v.action), `${seen.yeas}‒${seen.nays} · CONFIRMING`);
     });
     panel.set({ rollLog: log(true), floorData: {} });
     st = panel.resolveVoteSeriesStatuses(sel.votes);
     sel.votes.forEach((v, i) => {
       if (!v.billId || ownRoll(rolls, v) !== target) return;
-      assert.strictEqual(panel.voteTlResultText(v.billId, st[i], v.action), `${wordOf(target.result)} ${target.totals.yeas}–${target.totals.nays}`, `${file} late change: the Clerk's roll settles it`);
+      assert.strictEqual(panel.voteTlResultText(v.billId, st[i], v.action), `${wordOf(target.result)} ${target.totals.yeas}‒${target.totals.nays}`, `${file} late change: the Clerk's roll settles it`);
     });
     n++;
   }
