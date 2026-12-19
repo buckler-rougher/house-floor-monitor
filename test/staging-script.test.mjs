@@ -7,6 +7,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
+// A git hook (pre-push) runs with GIT_DIR and friends set; inherited, they point every git call below at the real repo instead of the throwaway one.
+for (const k of Object.keys(process.env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE)$/.test(k)) delete process.env[k];
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'staging-'));
 // Run from a git hook or a linked worktree, the caller's GIT_DIR, GIT_INDEX_FILE, and GIT_WORK_TREE are in the environment, and every git command here would act on the caller's own repository

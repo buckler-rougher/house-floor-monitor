@@ -3407,10 +3407,10 @@ function renderVoteTimeline(items) {
                          : amdtBillId ? ` data-act="openBillModalToAmendments" data-args="${escapeHtml(JSON.stringify(amdtArgs))}"`
                          : '';
         return `
-            <div class="vote-tl-item${extraClass}"${billAttr}${actionAttr}>
+            <div class="vote-tl-item${extraClass}${clickAttr ? ' is-link' : ''}"${billAttr}${actionAttr}${clickAttr}${clickAttr ? ' role="button" tabindex="0"' : ''}>
                 <div class="vote-tl-circle ${status}"><span class="vote-tl-num">${i + 1}</span></div>
                 <div class="vote-tl-content">
-                    <div class="vote-tl-bill"${clickAttr}>${escapeHtml(billLabel)}</div>
+                    <div class="vote-tl-bill">${escapeHtml(billLabel)}</div>
                     ${desc ? `<div class="vote-tl-desc">${escapeHtml(desc)}</div>` : ''}
                     ${hasBadges ? `<div class="vote-tl-badges" data-info-sig="${resultText || absHtml ? getVoteTlMismatch(billId, status, action) : -1}">
                         ${duration ? `<span class="vote-tl-duration">${escapeHtml(duration)}</span>` : ''}
@@ -5370,7 +5370,7 @@ function decorateDebateLines() {
     if (!body) return;
     for (const item of body.querySelectorAll('.vote-tl-item')) {
         const have = item.querySelector('.vote-tl-debate');
-        const id = item.dataset.billId || (item.querySelector('[data-act="openBillModalToAmendments"]') ? (() => { try { return JSON.parse(item.querySelector('[data-act="openBillModalToAmendments"]').dataset.args)[0]; } catch { return null; } })() : null);
+        const id = item.dataset.billId || (item.dataset.act === 'openBillModalToAmendments' ? (() => { try { return JSON.parse(item.dataset.args)[0]; } catch { return null; } })() : null);
         const bill = id ? findBillRecord(id) : null;
         const link = bill && bill.debateAt ? debateReplayLink(bill.debateAt) : null;
         if (!link) { if (have) have.remove(); continue; }
@@ -5379,6 +5379,7 @@ function decorateDebateLines() {
         const line = document.createElement('div');
         line.className = 'vote-tl-debate';
         line.dataset.href = link.href;
+        line.addEventListener('click', (e) => e.stopPropagation());   // the whole item opens the bill; the video link inside it only follows its own link
         line.innerHTML = `Debate began ${escapeHtml(link.when)} · <a class="ext" href="${escapeHtml(BoardUtil.safeHref(link.href))}" target="_blank" rel="noopener" title="${escapeHtml(link.title)}">Watch video</a>`;
         const content = item.querySelector('.vote-tl-content');
         const anchor = content.querySelector('.vote-tl-badges');
