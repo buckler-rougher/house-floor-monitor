@@ -1,0 +1,27 @@
+# Is the Whip floor update the Worker serves the newest one the source has?
+#
+# 15 December 2026: the Worker's cache held an older floor update for up to 30 minutes during a vote series, and the Vote Series panel built its queue from it. Nothing was watching. This asks the
+# source and the Worker the same question every 10 minutes while the House is usually sitting (weekdays, 13:00 to 03:00 UTC) and fails the run, which emails the owner, if the Worker is more than
+# three minutes behind. Check: "house whip-floor-updates is current" in dev/check-upstreams.mjs.
+name: Whip feed is current
+
+on:
+  schedule:
+    - cron: '*/10 13-23,0-3 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fresh:
+    name: The live Whip feed is behind the source (the board shows an older notice)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Compare the Worker with the source
+        run: node dev/check-upstreams.mjs --name='whip-floor-updates is current' --mode=broken

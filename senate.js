@@ -421,7 +421,7 @@ async function loadSchedule() {
 // The plan is still worth drawing for dates the record cannot reach, because
 // floor_schedule.xml is retrospective: it ends at the last day the Senate sat
 // and says nothing about next month. Those days are drawn in the module's grey
-// rather than a colour of their own, since a tentative document should not be
+// rather than a color of their own, since a tentative document should not be
 // dressed as fact. No sitting days are invented for future dates: a weekday
 // outside a recess is a fair guess, and a guess is not what this board does.
 function scheduleToCalendarItems(data) {
@@ -827,7 +827,7 @@ function renderNoticeFilter() {
     if (!dd) return;
     const counts = { all: _notices.length };
     for (const n of _notices) counts[n.type] = (counts[n.type] || 0) + 1;
-    // The shared filter control, each option in its type's colour (`data-tone`), washed out until chosen
+    // The shared filter control, each option in its type's color (`data-tone`), washed out until chosen
     const chip = (key, label) => `<button class="bills-sort-btn${_noticeFilter === key ? ' active' : ''}" data-notice-filter="${key}" data-tone="${key}">${label}${counts[key] ? ` (${counts[key]})` : ''}</button>`;
     dd.innerHTML = `<div class="whip-filter-inner"><div class="bills-sort-switcher tone-switcher">${
         [chip('all', 'ALL'), ...Object.entries(NOTICE_TYPES).map(([k, v]) => chip(k, v.label))].join('')

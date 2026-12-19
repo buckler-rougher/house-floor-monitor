@@ -94,6 +94,22 @@ const CHECKS = [
   worker('house', 'voting-days', (j) => has(arr(j.votingDays).length > 100, 'too few voting days')),
   worker('house', 'whip-notices', (j) => arr(j.recs).length ? null : { warn: 'no whip recommendations' }),
   worker('house', 'whip-floor-updates', (j) => arr(j.items).length ? null : { warn: 'no whip floor updates' }),
+  // The newest Whip floor update the Worker serves must be the newest one the source has. 15 December 2026: the Worker's cache held an older notice for up to 30 minutes during a vote series
+  // and the Vote Series panel built its queue from it. Asked of the source directly, with the same query the Worker runs, so a cache of any length is found.
+  { group: 'worker', name: 'house whip-floor-updates is current', run: async () => {
+    const q = { structuredQuery: { from: [{ collectionId: 'ActivityFeeds' }], where: { fieldFilter: { field: { fieldPath: 'Office.id' }, op: 'EQUAL', value: { stringValue: 'C001101' } } }, orderBy: [{ field: { fieldPath: 'publishedAt' }, direction: 'DESCENDING' }], limit: 1 } };
+    const [src, srv] = await Promise.all([
+      fetch('https://firestore.googleapis.com/v1/projects/pacific-castle-135023/databases/(default)/documents:runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(30_000) }).then((r) => r.json()),
+      get(`${API}/house-floor/api/whip-floor-updates`, { headers: { Origin: 'https://house-floor.evanhollander.org' } }),
+    ]);
+    const newest = (Array.isArray(src) ? src : []).find((r) => r.document)?.document;
+    if (!newest) return { warn: 'the source returned no floor updates' };
+    const stamp = newest.fields?.publishedAt?.timestampValue;
+    const items = JSON.parse(srv.text).items || [];
+    const served = items.map((i) => Date.parse(i.publishedAt)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+    const lag = Date.parse(stamp) - served;
+    return lag > 3 * 60_000 ? { fail: `the newest floor update is ${Math.round(lag / 60_000)} minutes newer at the source than on the Worker (${stamp})` } : null;
+  } },
   worker('house', 'bills', (j) => (arr(j.ruleBills).length + arr(j.suspensionBills).length) ? null : { warn: 'no bills this week (normal when the House is out)' }),
   worker('house', 'roll-log', (j) => arr(j.entries).length ? null : { warn: 'roll log is empty' }),
   worker('house', 'tweets', (j) => has(arr(j.tweets).length >= 5, `${arr(j.tweets).length} tweets`)),
@@ -229,7 +245,8 @@ const CHECKS = [
 
 // ---- run ---------------------------------------------------------------------------------------
 
-const todo = CHECKS.filter((c) => !only || c.group === only);
+const nameArg = (args.find((a) => a.startsWith('--name=')) || '').slice(7);   // --name=current runs only the checks whose name contains it
+const todo = CHECKS.filter((c) => (!only || c.group === only) && (!nameArg || c.name.includes(nameArg)));
 const results = new Array(todo.length);
 let next = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {

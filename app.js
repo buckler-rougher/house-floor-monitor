@@ -454,11 +454,17 @@ function startRestFallback(es) {
         if (b && !b.error) push('bills', { bills: b, rules, whip });
     };
     const proceedings = async () => { const p = await get('/proceedings'); if (p && !p.error) push('proceedings', p); };
+    // The floor updates and daily notices too: with the stream out nothing else refreshes them, and the panel stayed on an older notice for as long as the page was open.
+    const whipFeed = async () => {
+        const [floor, notices] = await Promise.all([get('/whip-floor-updates'), get('/whip-notices-feed')]);
+        if (floor && notices && !floor.error) push('whip-feed', { floor: floor.items || [], notices: notices.items || [] });
+    };
     bills();
     proceedings();
+    whipFeed();
     // Every open tab polls while the stream is out, and each request counts against the Worker's daily allowance on the free plan, so: a hidden tab does not ask, and the pace is a minute and a half for the
     // proceedings and six minutes for the bills.
-    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000)];
+    restFallbackTimers = [setInterval(() => { if (!document.hidden) bills(); }, 360_000), setInterval(() => { if (!document.hidden) proceedings(); }, 90_000), setInterval(() => { if (!document.hidden) whipFeed(); }, 90_000)];
 }
 
 async function loadColdStartBundle(wantRollLog, wantWhipFeed) {
@@ -2365,12 +2371,59 @@ function parseProseVoteItems(htmlBody) {
     }
     return out;
 }
+// The Whip's forecast of the votes coming next, when it names rules rather than bills:
+// "Next votes predicted: at approximately 3:45 p.m., on Rule #3 (NDAA) and and Rule #1 (College Sports)."
+// Each rule comes back as { ruleNo, hint }; the hint (the words in parentheses) is how the page finds the rule's H.Res. (resolveRuleVoteItems).
+const PREDICTED_RE = /\bnext(?:\/last)?(?:\s+expected)?\s+votes?\s+predicted\b/i;
+function parsePredictedRuleItems(htmlBody) {
+    const text = String(htmlBody || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+    const start = text.search(PREDICTED_RE);
+    if (start < 0) return [];
+    const seg = text.slice(start).split(/\*\*|\bmembers\s+are\b/i)[0];
+    const out = [], seen = new Set();
+    for (const m of seg.matchAll(/\brule\s*#\s*(\d+)\s*(?:\(([^)]*)\))?/gi)) {
+        if (seen.has(m[1])) continue;
+        seen.add(m[1]);
+        out.push({ text: `Rule #${m[1]}${m[2] ? ` (${m[2].trim()})` : ''}`, billId: null, duration: null, action: null, ruleRef: { ruleNo: Number(m[1]), hint: (m[2] || '').trim() } });
+    }
+    return out;
+}
 // A floor notice counts as a series announcement by its title, or by announcing a series of votes in its words
 const isVoteSeriesNotice = (item) => VOTE_SERIES_RE.test(item.title) ||
-    ((item.noticeType || 'floor') === 'floor' && parseProseVoteItems(item.body).length > 0);
+    ((item.noticeType || 'floor') === 'floor' && (parsePredictedRuleItems(item.body).length > 0 || parseProseVoteItems(item.body).length > 0));
+// The votes coming next come first: a notice that forecasts rule votes ahead of a later series of votes lists the forecast (its 3:45 PM rules), not the later series
 const parseSeriesItems = (item) => VOTE_SERIES_RE.test(item.title)
     ? parseVoteItemsFromHtml(item.body)
-    : parseProseVoteItems(item.body);
+    : (parsePredictedRuleItems(item.body).length ? parsePredictedRuleItems(item.body) : parseProseVoteItems(item.body));
+
+// Find the rule behind each "Rule #N (hint)" row, by the name the Whip gives it ("NDAA", "College Sports") against the title of the rule and of the bills it covers.
+// A row whose rule is not found keeps the Whip's own words.
+function hintMatchesTitle(hint, title) {
+    const h = String(hint || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(), t = String(title || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+    if (!h) return false;
+    if (t.includes(h)) return true;
+    if (/^[a-z]{3,}$/.test(h)) {   // an acronym: its letters are the initials of some of the title's words, in order
+        let i = 0;
+        for (const w of t.split(/\s+/).filter(Boolean)) if (w[0] === h[i]) i++;
+        return i === h.length;
+    }
+    return false;
+}
+function resolveRuleVoteItems(votes) {
+    return votes.map((v) => {
+        if (!v.ruleRef) return v;
+        const matches = [];
+        for (const entry of specialRulesMap.values()) {
+            if (matches.some(e => e.hresNum === entry.hresNum)) continue;
+            const titles = [entry.title, ...(entry.bills || []).map(b => {
+                for (const [key, val] of billDataMap) if (normalizeBillIdForRules(key) === b) return val.title;
+                return '';
+            })];
+            if (titles.some(t => hintMatchesTitle(v.ruleRef.hint, t))) matches.push(entry);
+        }
+        return matches.length === 1 ? { ...v, billId: matches[0].hres, text: '' } : v;
+    });
+}
 
 // Parse vote items from a Whip notice body HTML.
 // The Whip's format is inconsistent: first vote often appears in a plain <p>,
@@ -2548,7 +2601,9 @@ function parseVoteItemsFromHtml(htmlBody) {
             action = canonicalAction(actionMatch[1] || actionMatch[0]);
             suspensionContext = false;
         } else {
-            action = suspensionContext ? 'suspension' : null;
+            // A special rule ("Rule providing for consideration of…") is never taken up under suspension of the Rules; the flag a nearby sentence set (H.Res. 1696) is not about it. 15 December 2026:
+            // the Protect College Sports rule read "Suspend the Rules and Pass".
+            action = suspensionContext && !/\bproviding\s+for\s+(?:the\s+)?consideration\b/i.test(stripped) ? 'suspension' : null;
         }
 
         // Deduplicate on (billId, action) so the same bill can appear twice with
@@ -3156,9 +3211,15 @@ function parseVoteSeriesMeta(currentItem, allVotes) {
 
     // Parse "At approximately H:MM [– H:MM] a.m./p.m."
     let approxStart = null;
-    const mTime = text.match(
-        /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/i
-    );
+    // A notice can announce more than one series ("At approximately 3:45 p.m., the House will take votes" ... "At approximately 8:15 p.m., the House will take a second
+    // series of votes on ..."). A prose-announced series takes the time of the sentence that announces ITS votes: the last time before the phrase, not the first in the text.
+    const TIME_RE = /at\s+approximately\s+(\d{1,2}):(\d{2})\s*(?:[-–—]\s*\d{1,2}:\d{2})?\s*(a\.m\.|p\.m\.)/gi;
+    const predictedAt = VOTE_SERIES_RE.test(currentItem.title) ? -1 : text.search(PREDICTED_RE);
+    const proseAt = VOTE_SERIES_RE.test(currentItem.title) || predictedAt >= 0 ? -1 : text.search(PROSE_SERIES_RE);
+    const times = [...text.matchAll(TIME_RE)];
+    // The forecast's own time follows its words ("Next votes predicted: at approximately 3:45 p.m."); a prose series' time comes before them
+    const mTime = (predictedAt >= 0 && parsePredictedRuleItems(currentItem.body).length && times.find(t => t.index >= predictedAt))
+        || (proseAt >= 0 && times.filter(t => t.index < proseAt).pop()) || times[0] || null;
     if (mTime) {
         let h = parseInt(mTime[1], 10);
         const mn = parseInt(mTime[2], 10);
@@ -3250,7 +3311,8 @@ function renderVoteTimeline(items) {
         hideSubHeader();
         return;
     }
-    const { currentItem, votes } = selected;
+    const { currentItem } = selected;
+    const votes = resolveRuleVoteItems(selected.votes);
     if (votes.length === 0) {
         body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'The notice lists no votes', text: 'When it names them, they will appear here in order.' });
         hideSubHeader();
@@ -3345,10 +3407,10 @@ function renderVoteTimeline(items) {
                          : amdtBillId ? ` data-act="openBillModalToAmendments" data-args="${escapeHtml(JSON.stringify(amdtArgs))}"`
                          : '';
         return `
-            <div class="vote-tl-item${extraClass}"${billAttr}${actionAttr}>
+            <div class="vote-tl-item${extraClass}${clickAttr ? ' is-link' : ''}"${billAttr}${actionAttr}${clickAttr}${clickAttr ? ' role="button" tabindex="0"' : ''}>
                 <div class="vote-tl-circle ${status}"><span class="vote-tl-num">${i + 1}</span></div>
                 <div class="vote-tl-content">
-                    <div class="vote-tl-bill"${clickAttr}>${escapeHtml(billLabel)}</div>
+                    <div class="vote-tl-bill">${escapeHtml(billLabel)}</div>
                     ${desc ? `<div class="vote-tl-desc">${escapeHtml(desc)}</div>` : ''}
                     ${hasBadges ? `<div class="vote-tl-badges" data-info-sig="${resultText || absHtml ? getVoteTlMismatch(billId, status, action) : -1}">
                         ${duration ? `<span class="vote-tl-duration">${escapeHtml(duration)}</span>` : ''}
@@ -3961,7 +4023,9 @@ function applyBillsData({ bills: data, rules: rulesData, whip: whipData }, isQui
         // successive rules across weeks, the newest rule always wins the .set() below;
         // Congress.gov's updateDate order is not reliable for this (a bill can appear in
         // several rules, and the map must resolve to whichever one currently governs it).
-        const sortedRules = [...(fromCongress || []), ...fromSchedule].sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
+        // Only this week's rules attach to bills: a measure that is up again (S 4668) is not still under last week's rule, failed or adopted (BillId.rulesForWeek).
+        const weekIds = (billsData.mayBeConsideredBills || []).map((b) => b.id);
+        const sortedRules = BillId.rulesForWeek([...(fromCongress || []), ...fromSchedule], weekIds).sort((a, b) => Number(a.hresNum) - Number(b.hresNum));
         for (const rule of sortedRules) {
             const override = ruleStatusOverrides.get(rule.hresNum);
             const resolvedStatus = override?.ruleStatus ?? rule.ruleStatus;
@@ -4883,6 +4947,7 @@ function updateBillsDisplay() {
                     coveredBills: rule.bills || [],
                     sponsor: rule.sponsor || null,
                     scheduledRule: !!rule.fromSchedule,   // built from the schedule: Congress.gov has no record of it yet, so the window does not ask for one
+                    debateAt: debateAtFromBills(rule.hres),   // the rule's own debate, read off the schedule's row for it (see debateAtFromBills)
                 });
                 cards.push(`
                     <button class="bill-card" data-bill-id="${ruleCardId}" data-status="${statusClass}" type="button">
@@ -5286,6 +5351,18 @@ function findBillRecord(billId) {
     return bill;
 }
 
+// When debate began on a measure, read off the bill lists the Worker sent (its `debateAt`). A special rule is drawn from the rule map, not from those lists, so its card has no
+// `debateAt` of its own; without this, only a rule listed under suspension (H. Res. 1696) showed a link and the two listed as "may be considered" (1698, 1699) did not (15 December 2026).
+function debateAtFromBills(billId) {
+    const want = normalizeBillIdForRules(billId);
+    for (const g of BILL_GROUPS) {
+        for (const b of billsData[g] || []) {
+            if (b && b.debateAt && normalizeBillIdForRules(b.id) === want) return b.debateAt;
+        }
+    }
+    return null;
+}
+
 // VOTE SERIES: under each item's description, "Debate began 04:34 PM · Watch video ↗" when the Clerk's floor log says when debate on that bill began (the Worker's `debateAt`).
 // The link opens the Time Machine at that minute in a new tab. Drawn here, not in the item's template, because the bills load separately and can arrive after the series; called after both draw.
 function decorateDebateLines() {
@@ -5293,7 +5370,7 @@ function decorateDebateLines() {
     if (!body) return;
     for (const item of body.querySelectorAll('.vote-tl-item')) {
         const have = item.querySelector('.vote-tl-debate');
-        const id = item.dataset.billId || (item.querySelector('[data-act="openBillModalToAmendments"]') ? (() => { try { return JSON.parse(item.querySelector('[data-act="openBillModalToAmendments"]').dataset.args)[0]; } catch { return null; } })() : null);
+        const id = item.dataset.billId || (item.dataset.act === 'openBillModalToAmendments' ? (() => { try { return JSON.parse(item.dataset.args)[0]; } catch { return null; } })() : null);
         const bill = id ? findBillRecord(id) : null;
         const link = bill && bill.debateAt ? debateReplayLink(bill.debateAt) : null;
         if (!link) { if (have) have.remove(); continue; }
@@ -5302,6 +5379,7 @@ function decorateDebateLines() {
         const line = document.createElement('div');
         line.className = 'vote-tl-debate';
         line.dataset.href = link.href;
+        line.addEventListener('click', (e) => e.stopPropagation());   // the whole item opens the bill; the video link inside it only follows its own link
         line.innerHTML = `Debate began ${escapeHtml(link.when)} · <a class="ext" href="${escapeHtml(BoardUtil.safeHref(link.href))}" target="_blank" rel="noopener" title="${escapeHtml(link.title)}">Watch video</a>`;
         const content = item.querySelector('.vote-tl-content');
         const anchor = content.querySelector('.vote-tl-badges');
@@ -5374,8 +5452,12 @@ function openBillModal(billId, opts = {}) {
         else if (hit && hit.error) detailsState = 'failed';
         else {
             detailsState = 'loading';
-            RemoteBill.fetch(bill.id, API_BASE).then((res) => {
+            // A refresh never asks again: the first opening's request is the one in flight. (A partial Congress.gov answer is not kept, so a refresh that asked again found nothing kept,
+            // drew "loading", asked, got another partial one, and refreshed again, forever: the modal flashed open over and over. The full answer arrives by 'remotebill:full'.)
+            if (!opts.refresh) RemoteBill.fetch(bill.id, API_BASE).then((res) => {
                 if (res.bill) applyRemoteDetails(bill, res.bill);
+                // Draw again only if there is something new to show: the details, a kept answer, or a failure; a partial answer with none of them waits for the full one
+                if (!(res.error || hasDetails(bill) || RemoteBill.cached(bill.id))) return;
                 const ov = document.getElementById('bill-modal-overlay');
                 if (ov && !ov.hidden && !ov.dataset.closing && ov.dataset.billId === bill.id) openBillModal(billId, { refresh: true });
             });

@@ -11,6 +11,8 @@ const selectVoteSeries = new Function('resolveAmendmentVoteEntry', `
   const VOTE_SERIES_RE = ${/floor\s+update\s*[–\-]\s*\d+\s*votes?/i};
   ${extractConst('PROSE_SERIES_RE')}
   ${extractFunction('parseProseVoteItems')}
+  ${extractConst('PREDICTED_RE')}
+  ${extractFunction('parsePredictedRuleItems')}
   ${extractConst('isVoteSeriesNotice')}
   ${extractConst('parseSeriesItems')}
   ${extractFunction('amendmentSponsorKey')}
