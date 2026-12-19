@@ -1413,7 +1413,7 @@ function findBillForCurrentVote() {
     };
 
     // Match both dotted ("H.R. 8464") and DomeWatch space-separated ("H R 8464", "H 8464") formats
-    const m = q.match(/(?:^|\s-\s|\s)(H\.?R\.?|H\.?\s*(?:J\.?\s*)?(?:Con\.?\s*)?Res\.?|H|S\.?(?:\s*(?:J\.?\s*)?(?:Con\.?\s*)?Res\.?)?|S)\s+(\d+)/i);
+    const m = q.match(/(?:^|\s-\s|\s)(H\.?\s*R\.?|H\.?\s*(?:J\.?\s*)?(?:Con\.?\s*)?Res\.?|H|S\.?(?:\s*(?:J\.?\s*)?(?:Con\.?\s*)?Res\.?)?|S)\s+(\d+)/i);
     if (!m) return null;
 
     const type = normType(m[1]);
