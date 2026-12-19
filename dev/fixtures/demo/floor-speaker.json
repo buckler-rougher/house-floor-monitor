@@ -1,0 +1,18 @@
+{
+  "available": true,
+  "date": "20260101",
+  "isLive": true,
+  "captionAgeSeconds": null,
+  "sessionState": "in-session",
+  "sessionUntil": null,
+  "managers": {},
+  "bindings": [],
+  "timeline": [],
+  "current": {
+    "role": "member",
+    "basis": "recognized",
+    "confidence": 1,
+    "presiding": null,
+    "member": { "bioguideId": "J000288", "first": "Henry", "last": "Johnson", "lastDisplay": "Johnson", "state": "GA", "postal": "GA", "party": "D" }
+  }
+}

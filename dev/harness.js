@@ -171,6 +171,7 @@
     '/api/proceedings':                 'proceedings.json',
     '/api/voting-days':                 'voting-days.json',
     '/api/leadership':                  'leadership.json',
+    '/api/floor-speaker':               'floor-speaker.json',   // the speaker row under the video: the demo has a member at the microphone, so the ghost card can be tried while the House is not sitting
     '/api/replay-day':                  'replay-day.json',   // the day ?speaker=YYYYMMDD reads (lib/speaker-panel.js): 3 January 2025, the Speaker election
     '/api/bluesky':                     'bluesky.json',
     '/api/tweets':                      'tweets.json',
