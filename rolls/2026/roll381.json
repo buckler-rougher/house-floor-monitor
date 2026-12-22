@@ -1,0 +1,37 @@
+{
+ "roll": "381",
+ "legis": "S 2440",
+ "question": "On Motion to Suspend the Rules and Pass",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/21/2026",
+ "time": "4:26 PM",
+ "desc": "To direct the Secretary of Agriculture to convey certain National Forest System land located in Franklin County, Mississippi, and for other purposes",
+ "totals": {
+  "yeas": 159,
+  "nays": 173,
+  "present": 0,
+  "notVoting": 100
+ },
+ "parties": {
+  "R": {
+   "yeas": 159,
+   "nays": 9,
+   "present": 0,
+   "notVoting": 50
+  },
+  "D": {
+   "yeas": 0,
+   "nays": 164,
+   "present": 0,
+   "notVoting": 49
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 1
+  }
+ },
+ "archivedAt": "2026-12-22T02:45:59.866Z"
+}

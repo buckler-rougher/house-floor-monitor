@@ -1,0 +1,37 @@
+{
+ "roll": "383",
+ "legis": "H R 6504",
+ "question": "On Motion to Suspend the Rules and Concur in the Senate Amendments",
+ "type": "2/3 YEA-AND-NAY",
+ "result": "Failed",
+ "date": "12/21/2026",
+ "time": "4:41 PM",
+ "desc": "Haiti Economic Lift Program Extension Act",
+ "totals": {
+  "yeas": 182,
+  "nays": 150,
+  "present": 0,
+  "notVoting": 100
+ },
+ "parties": {
+  "R": {
+   "yeas": 167,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 51
+  },
+  "D": {
+   "yeas": 15,
+   "nays": 150,
+   "present": 0,
+   "notVoting": 48
+  },
+  "I": {
+   "yeas": 0,
+   "nays": 0,
+   "present": 0,
+   "notVoting": 1
+  }
+ },
+ "archivedAt": "2026-12-22T02:45:59.692Z"
+}
