@@ -90,7 +90,7 @@ await ok('signed in, a save goes to the Worker with the schedule token, and the 
   const cookie = await session();
   let seen;
   const worker = async (url, init) => { seen = { url, init }; return new Response(JSON.stringify({ entries: [{ id: 'S. 4668' }] }), { status: 200 }); };
-  const res = await gate('/admin/api/schedule', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'add' }) }, ENV, worker);
+  const res = await gate('/admin/api/schedule', { method: 'POST', headers: { cookie, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }, body: JSON.stringify({ action: 'add' }) }, ENV, worker);
   assert.strictEqual(res.status, 200);
   assert.deepStrictEqual((await res.json()).entries, [{ id: 'S. 4668' }]);
   assert.strictEqual(seen.url, 'https://api.evanhollander.org/house-floor/api/admin/schedule-additions');
@@ -120,7 +120,7 @@ await ok('the middleware: /admin is a 404 on the Senate host, and behind the sig
 
 await ok('on staging the page asks for the admin sign-in too, but saving is never reached (404), so staging cannot change the live list', async () => {
   const cookie = await session();
-  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/schedule', { method: 'POST', headers: { cookie }, body: '{}' });
+  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/schedule', { method: 'POST', headers: { cookie, 'sec-fetch-site': 'same-origin' }, body: '{}' });
   const res = await adminGate({ request: r, env: ENV }, new URL(r.url), async () => { throw new Error('must not reach the Worker'); });
   assert.strictEqual(res.status, 404);
   const page = new Request('https://' + ADMIN_STAGING_HOST + '/admin', { headers: html });
@@ -131,7 +131,7 @@ await ok('on staging the page asks for the admin sign-in too, but saving is neve
 
 await ok('on staging only the panel notices route is reached, and it goes to the staging Worker', async () => {
   const cookie = await session();
-  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/notices', { method: 'POST', headers: { cookie }, body: '{}' });
+  const r = new Request('https://' + ADMIN_STAGING_HOST + '/admin/api/notices', { method: 'POST', headers: { cookie, 'sec-fetch-site': 'same-origin' }, body: '{}' });
   let hit = '';
   const res = await adminGate({ request: r, env: ENV }, new URL(r.url), async (u) => { hit = String(u); return new Response('{"notices":{}}', { status: 200 }); });
   assert.strictEqual(res.status, 200);
