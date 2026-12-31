@@ -75,7 +75,7 @@ await ok('govinfo being down is an error and is not held as "no calendar"', asyn
   assert.strictEqual(down.status, 500);
   // A thrown handler is a JSON 500 carrying the caller's CORS origin, not Cloudflare's error page, so the
   // browser can read the status instead of reporting a CORS failure.
-  assert.ok(/house calendar: HTTP 503/.test(down.body.error), JSON.stringify(down.body));
+  assert.strictEqual(down.body.error, 'internal error', JSON.stringify(down.body));   // what failed is in the log, not in the answer
   assert.strictEqual(down.cors, 'https://house-floor.evanhollander.org');
   mode = 'ok';
   const back = await get();                                  // the same day, now up: not served a held null

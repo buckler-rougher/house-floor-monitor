@@ -343,7 +343,8 @@ async function fetchRSSFeed(url, timeoutMs = 8000) {
       let said = '';
       try { said = (await response.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); } catch { /* no body */ }
       const server = response.headers.get('server') || '';
-      throw new Error(`HTTP ${response.status}: ${response.statusText}${server ? ` [server: ${server}]` : ''}${said ? ` [said: ${said}]` : ''}`);
+      console.warn('[source]', response.status, server, said);   // the source's own words go to the log, not to the visitor
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
     return await response.text();
@@ -779,9 +780,10 @@ async function handleImageProxy(request) {
     const resp = await fetch(fetchUrl, { signal: AbortSignal.timeout(8000) });
     const type = resp.headers.get('content-type') || '';
     // an upstream error or a page that is not a picture is not passed on as one (it used to go out as a 200 and be kept for a day)
-    if (!resp.ok || !/^image\//i.test(type)) return new Response('Failed', { status: 502, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
+    // raster pictures only: an SVG can carry script, and it would run as this origin
+    if (!resp.ok || !/^image\/(jpe?g|png|gif|webp|avif)\b/i.test(type)) return new Response('Failed', { status: 502, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
     return new Response(resp.body, {
-      headers: { ...CORS_HEADERS, 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' }
+      headers: { ...CORS_HEADERS, 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' }
     });
   } catch (e) { return new Response('Failed', { status: 502, headers: CORS_HEADERS }); }
 }
@@ -8725,8 +8727,7 @@ export default {
       console.error('[worker] unhandled', request.method, new URL(request.url).pathname, e && e.message);
       // The reason is the handler's own ("house calendar: HTTP 503") and the board shows it, so it stays; the Congress.gov key, which rides in request
       // addresses, is taken out of it in case a runtime error ever quotes one.
-      const why = String((e && e.message) || 'unknown').replace(/api_key=[^&\s"']*/gi, 'api_key=').split(_congressApiKey || '\u0000').join('');
-      res = new Response(JSON.stringify({ error: `internal error: ${why}` }), {
+      res = new Response(JSON.stringify({ error: 'internal error' }), {
         status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }
