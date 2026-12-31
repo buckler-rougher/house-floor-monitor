@@ -14773,6 +14773,8 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .mem-row, .cw-sub-head, .whip-sched-toggle, .reporter-search-result, .vrec-vote-btn, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
+/* KEYBOARD FOCUS on a card that opens a Member (lead-card, absentee-member): the same blue ring as the other buttons, drawn inside the card so a scrolling list cannot clip it, and the ghost fill. */
+.lead-card[data-open-member]:focus-visible, .absentee-member[data-open-member]:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; background: var(--ghost-bg); }
 .mem-row:hover, .cw-sub-head:hover, .whip-sched-toggle:hover, .reporter-search-result:hover, .vrec-vote-btn:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
 /* The airport row is already a bordered card (.airport-delay-item): its own 1px border is the hairline, so the link adds no ring of its own (a second ring stacked outside it). */
 .airport-delay-item { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
