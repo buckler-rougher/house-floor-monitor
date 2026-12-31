@@ -40,12 +40,22 @@ export async function onRequest(context) {
   return out;
 }
 
+function isProjectFile(pathname) {
+  let p = pathname;
+  try { p = decodeURIComponent(pathname); } catch { /* matched as written */ }
+  p = p.replace(/\/{2,}/g, '/').toLowerCase();
+  if (/^\/dev\/(harness\.js|senate-harness\.js|fixtures\/)/.test(p)) return false;
+  return /^\/(dev|test|shims|node_modules)(\/|$)/.test(p) || /^\/(worker\.js|package(-lock)?\.json|wrangler\.toml)$/.test(p) || /\.md$/.test(p);
+}
+
 async function handle({ request, next }) {
   const url = new URL(request.url);
 
 
   // Pages serves the whole repository root. Tool settings in it are not part of the site.
   if (/^\/\.(claude|codex|github)(\/|$)/.test(url.pathname)) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  // Nor are the tests, the Worker's source, or the project files. The demo (/?demo) does load the two harnesses and their fixtures.
+  if (isProjectFile(url.pathname)) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
   if (url.hostname === 'monitor-a6i.pages.dev') {
     return Response.redirect(

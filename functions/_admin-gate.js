@@ -53,6 +53,11 @@ export async function adminGate({ request, env }, url, fetchImpl = fetch) {
 
   const signedIn = await validSession(secret, readCookie(request, ADMIN_FLOW.sessionCookie), Date.now(), ADMIN_FLOW.label);
   const isApi = url.pathname.startsWith('/admin/api/');
+  // A save must come from the admin page itself. SameSite=Lax is not enough: every *.evanhollander.org page counts as the same site.
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const site = request.headers.get('sec-fetch-site');
+    if (site ? site !== 'same-origin' : request.headers.get('origin') !== url.origin) return json({ error: 'Cross-site request refused.' }, 403);
+  }
   if (!signedIn) {
     if (isApi) return json({ error: 'Sign in again.' }, 401);
     if (request.method === 'GET' && /text\/html/.test(request.headers.get('accept') || '')) return signInPage(`/__admin/start?to=${encodeURIComponent('/admin')}`);
