@@ -7858,6 +7858,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .reporter-search-result, .lead-card[data-open-member], .absentee-member[data-open-member] {
     transition: background-color var(--dur-150) ease, box-shadow var(--dur-150) ease, color var(--dur-150) ease, border-color var(--dur-150) ease;
 }
+.lead-card[data-open-member]:focus-visible, .absentee-member[data-open-member]:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; background: var(--ghost-bg); }
 .reporter-search-result:hover { background: var(--ghost-bg); box-shadow: var(--ghost-ring); opacity: 1; }
 .airport-delay-item { transition: background-color var(--dur-150) ease, border-color var(--dur-150) ease; }
 .airport-delay-item-link:hover { opacity: 1; }
