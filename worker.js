@@ -242,14 +242,16 @@ const DOMEWATCH_CONFIG = {
 // epoch (1970) during module-global initialization, so evaluating this at load time yields
 // the wrong Congress (91) and every Congress.gov call 404s. handleRequest() reassigns
 // CURRENT_CONGRESS on each request, where Date reflects real (request-time) wall-clock.
-function computeCurrentCongress() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const isAfterJan3 = now.getMonth() > 0 || now.getDate() >= 3;
-  const effectiveYear = isAfterJan3 ? year : year - 1;
-  const startYear = effectiveYear % 2 === 0 ? effectiveYear - 1 : effectiveYear;
-  return 118 + (startYear - 2023) / 2;
+function congressAt(ms) {
+  // A Congress begins at noon Eastern on 3 January of each odd year (20th Amendment), Sunday or not: 17:00 UTC, as it is always EST on that date.
+  // Not midnight, and not the local date: the 119th was still sitting at 3 AM on 03 January 2027.
+  const t = new Date(ms);
+  let y = t.getUTCFullYear();
+  if (y % 2 === 0) y -= 1;
+  if (ms < Date.UTC(y, 0, 3, 17)) y -= 2;
+  return 118 + (y - 2023) / 2;
 }
+function computeCurrentCongress() { return congressAt(Date.now()); }
 let CURRENT_CONGRESS = computeCurrentCongress();
 // Physical KV storage lifetime for all cached entries.
 // Entries never auto-expire so we always have a previous value to compare against.
@@ -887,7 +889,7 @@ function offScheduleBills(onSchedule, titles, statuses, dates = {}, moments = {}
   return out;
 }
 
-export { pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature };
+export { congressAt, pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature };
 
 // ── Proceedings → Bill Status ────────────────────────────────────────────────
 // Convert a Congress.gov bill URL to our canonical bill ID string.
@@ -1710,7 +1712,7 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
 const BILL_ENRICH_TTL = 6 * 60 * 60; // in-memory freshness window (6 hours)
 
 async function getCachedBillEnrichment(env, billId) {
-  const key = `bill-enrich-v3:${billId}`;
+  const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
   const mem = _mGet(key);
   if (mem) return JSON.parse(mem);
   if (!env?.HLS_CACHE) return null;
@@ -1722,7 +1724,7 @@ async function getCachedBillEnrichment(env, billId) {
 }
 
 async function setCachedBillEnrichment(env, billId, data) {
-  const key = `bill-enrich-v3:${billId}`;
+  const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
   const body = JSON.stringify(data);
   _mSet(key, body, BILL_ENRICH_TTL * 1000);
   if (!env?.HLS_CACHE) return;
@@ -2501,7 +2503,10 @@ async function _fetchBills(request, env) {
     const allBills = [...ruleBills, ...suspensionBills, ...mayBeConsideredBills];
     // The week the list is FOR: the current week's entry, or the prior week's when the current one is not out yet.
     const statusFloorISO = (matchingEntries.length ? currentWeekStart : priorWeekStart).toISOString().slice(0, 10);
-    if (!quick) await Promise.all(allBills.map(async (bill) => {
+    // A week that belongs to a LATER Congress than the one Congress.gov is being read for (the 120th's first week, listed before noon on 03 January 2027) is not enriched: "H.R. 1" would
+    // otherwise resolve to the 119th's bill of that number (the One Big Beautiful Bill Act). Those bills show the schedule's own title until the new Congress begins.
+    const weekCongress = congressAt(Date.parse(`${statusFloorISO}T12:00:00-05:00`));
+    if (!quick && weekCongress === CURRENT_CONGRESS) await Promise.all(allBills.map(async (bill) => {
       // Check KV cache first; avoids hitting Congress.gov on warm loads
       const enrichCached = await getCachedBillEnrichment(env, bill.id);
       let congressStatus, summary, meta;
@@ -3606,11 +3611,13 @@ async function handleSenateBill(env, billId) {
     if (!_congressApiKey) throw new Error('bill detail: no Congress.gov key configured');
     const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}`;
     // One retry: Congress.gov is sometimes slow from the edge (a request that timed out at nine seconds took one to two the next time).
+    let recordMissing = false;   // Congress.gov says this measure does not exist in this Congress
     const callOnce = async (path, ms) => {
       const r = await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`,
         { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
       // 429 and 5xx are transient; throwing keeps kvCache from storing a hole.
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
+      if (r.status === 404 && path === '') recordMissing = true;
       if (!r.ok) return null;
       return r.json();
     };
@@ -3656,6 +3663,12 @@ async function handleSenateBill(env, billId) {
     // keep what was learned: ONE write, once the slow calls have finished (never one now and another after, as the first version did)
     if (_ctx && typeof _ctx.waitUntil === 'function') _ctx.waitUntil((async () => { if (pending.length) await Promise.all(pending); await flushBag(); })());
     else await flushBag();
+    // Congress.gov answered 404 for the record itself: the measure does not exist in this Congress (yet). Said plainly, never served as another Congress's bill, and not kept, so it appears once introduced.
+    if (recordMissing && !record) {
+      return new Response(JSON.stringify({ error: 'not-found', congress: CURRENT_CONGRESS }), {
+        status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', [KV_NO_STORE_HEADER]: '1' },
+      });
+    }
     // More than 250 cosponsors: the rest, so the support bar counts them all.
     const moreCo = await moreCosponsorPages(base, cosponsors, (path) => part(path));
     const everyCosponsor = [...(cosponsors?.cosponsors || []), ...moreCo.flatMap(p => p.json.cosponsors || [])];
