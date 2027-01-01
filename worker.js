@@ -5561,10 +5561,16 @@ async function handleCongressIndex() {
     // The Clerk's old index page (evs/<year>/index.asp) is gone; lib/clerk-votes.js reads the
     // listing that replaced it. Nothing found is an error, not a null latest roll: the board
     // would show an old vote as the last one.
-    const year = Number(getTodayDateET().slice(0, 4));
-    const htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
-    const rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
-    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' (has the page changed?)');
+    // The last roll call there is: this year's, or, before this year's first vote (the new Congress has not voted yet), last year's.
+    let year = Number(getTodayDateET().slice(0, 4));
+    let htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+    let rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    if (!rollNumbers.length) {
+      year -= 1;
+      htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+      rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    }
+    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' or the year before (has the page changed?)');
 
     // Get the most recent roll number
     const latestRoll = rollNumbers.length > 0 ? rollNumbers[0] : null;
@@ -5572,7 +5578,8 @@ async function handleCongressIndex() {
     return new Response(JSON.stringify({ 
       htmlData: htmlText,
       rollNumbers: rollNumbers,
-      latestRollNumber: latestRoll ? latestRoll.rollNumber : null
+      latestRollNumber: latestRoll ? latestRoll.rollNumber : null,
+      year
     }), {
       headers: {
         ...CORS_HEADERS,
@@ -5596,10 +5603,12 @@ async function handleCongressIndex() {
 
 async function handleRollCall(rollNumber, year) {
   try {
-    const currentYear = /^20\d\d$/.test(year || '') ? year : new Date().getFullYear();   // an earlier year for the time machine
+    const currentYear = /^20\d\d$/.test(year || '') ? year : getTodayDateET().slice(0, 4);   // an earlier year for the time machine; the year in New York (UTC turns over at 7 PM EST on 31 December, when the Clerk's 2027 file for roll 383 does not exist)
     const rollUrl = `https://clerk.house.gov/evs/${currentYear}/roll${rollNumber}.xml`;
     const xmlText = await fetchRSSFeed(rollUrl);
-    
+    // The Clerk answers a missing roll with a 200 and an "Error sanitizing file" stub. That is not a vote: say so, so no board reads it as a roll where nobody was missing.
+    if (!/<rollcall-vote/.test(xmlText) || !/<recorded-vote>/.test(xmlText)) throw new Error('the Clerk has no roll call file there yet');
+
     return new Response(xmlText, {
       headers: {
         ...CORS_HEADERS,

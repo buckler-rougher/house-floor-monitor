@@ -10929,11 +10929,13 @@ async function _doAbsenteeTracking() {
 
             const rollNumber = jsonData.latestRollNumber;
 
-            const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}`);
+            const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}${jsonData.year ? `?year=${jsonData.year}` : ''}`);
+            if (!rollResponse.ok) throw new Error(`roll ${rollNumber}: HTTP ${rollResponse.status}`);   // never read an error as a roll where nobody was missing
             const rollXml = await rollResponse.text();
             
             const parser = new DOMParser();
             const xmlDoc = parser.parseFromString(rollXml, 'text/xml');
+            if (!xmlDoc.querySelector('recorded-vote')) throw new Error(`roll ${rollNumber}: no recorded votes`);
             
             const absentees = [];
             const recordedVotes = xmlDoc.querySelectorAll('recorded-vote');
@@ -11353,7 +11355,7 @@ async function updateQuorumStatus() {
         const jsonData = await indexResponse.json();
 
         const rollNumber = jsonData.latestRollNumber;
-        const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}`);
+        const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}${jsonData.year ? `?year=${jsonData.year}` : ''}`);
         const rollXml = await rollResponse.text();
         
         const parser = new DOMParser();
