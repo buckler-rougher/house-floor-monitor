@@ -5,13 +5,13 @@ import { readSetting, cleanWhipLabel } from '../lib/whip-label-store.mjs';
 const W = createRequire(import.meta.url)('../lib/whip-label.js');
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
 const noon = Date.parse('2027-01-03T17:00:00Z');   // 12 noon EST
-ok('Automatic: Democratic Whip until 12 noon EST on 03 January 2027, Majority Whip from that moment', () => {
+ok('Automatic: Democratic Whip until 12 noon EST on 03 January 2027, Majority Leader from that moment', () => {
   assert.strictEqual(W.resolve({ mode: 'auto' }, noon - 1), 'democratic');
   assert.strictEqual(W.resolve({ mode: 'auto' }, noon), 'majority');
   assert.strictEqual(W.resolve(null, noon - 1000), 'democratic');
   assert.strictEqual(W.resolve(undefined, noon + 86400e3), 'majority');
 });
-ok('the kill switch forces the old wording after the date, and Majority Whip can be forced early', () => {
+ok('the kill switch forces the old wording after the date, and Majority Leader can be forced early', () => {
   assert.strictEqual(W.resolve({ mode: 'democratic' }, noon + 1e9), 'democratic');
   assert.strictEqual(W.resolve({ mode: 'majority' }, noon - 1e9), 'majority');
 });
@@ -44,9 +44,9 @@ ok('a change calls the listeners once, and the kill switch changes it back', () 
   } finally { Date.now = real; st.offset = 0; st.which = null; clearTimeout(st.timer); st.setting = { mode: 'auto', switchAt: null }; st.subs.length = 0; }
 });
 ok('the wording: both names, in each size', () => {
-  assert.deepStrictEqual(W.LABELS.majority, { name: 'Majority Whip', short: 'Majority Whip', upper: 'MAJORITY WHIP', upperShort: 'MAJORITY WHIP' });
+  assert.deepStrictEqual(W.LABELS.majority, { name: 'Majority Leader', short: 'Majority Leader', upper: 'MAJORITY LEADER', upperShort: 'MAJORITY LEADER' });
   assert.deepStrictEqual(W.LABELS.democratic, { name: 'Democratic Whip', short: 'Dem Whip', upper: 'DEMOCRATIC WHIP', upperShort: 'DEM WHIP' });
-  assert.strictEqual(W.fill('We republish {name} notices', 'majority'), 'We republish Majority Whip notices');
+  assert.strictEqual(W.fill('We republish {name} notices', 'majority'), 'We republish Majority Leader notices');
 });
 ok('a saved setting is read safely: anything unreadable is Automatic', () => {
   for (const bad of [null, '', 'x', '{"mode":"nope"}', 5]) assert.deepStrictEqual(readSetting(bad), { mode: 'auto', switchAt: null });
