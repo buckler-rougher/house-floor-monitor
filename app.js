@@ -26,12 +26,12 @@ const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="
 // Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
 const CURRENT_CONGRESS = (function() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const isAfterJan3 = now.getMonth() > 0 || now.getDate() >= 3;
-    const effectiveYear = isAfterJan3 ? year : year - 1;
-    const startYear = effectiveYear % 2 === 0 ? effectiveYear - 1 : effectiveYear;
-    return 118 + (startYear - 2023) / 2;
+    // A Congress begins at noon Eastern (17:00 UTC) on 3 January of each odd year, not at midnight; the same rule as the Worker's congressAt().
+    const ms = Date.now();
+    let y = new Date(ms).getUTCFullYear();
+    if (y % 2 === 0) y -= 1;
+    if (ms < Date.UTC(y, 0, 3, 17)) y -= 2;
+    return 118 + (y - 2023) / 2;
 }());
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
