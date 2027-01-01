@@ -44,7 +44,7 @@ ok('a change calls the listeners once, and the kill switch changes it back', () 
   } finally { Date.now = real; st.offset = 0; st.which = null; clearTimeout(st.timer); st.setting = { mode: 'auto', switchAt: null }; st.subs.length = 0; }
 });
 ok('the wording: both names, in each size', () => {
-  assert.deepStrictEqual(W.LABELS.majority, { name: 'Majority Whip', short: 'Maj Whip', upper: 'MAJORITY WHIP', upperShort: 'MAJ WHIP' });
+  assert.deepStrictEqual(W.LABELS.majority, { name: 'Majority Whip', short: 'Majority', upper: 'MAJORITY WHIP', upperShort: 'MAJORITY' });
   assert.deepStrictEqual(W.LABELS.democratic, { name: 'Democratic Whip', short: 'Dem Whip', upper: 'DEMOCRATIC WHIP', upperShort: 'DEM WHIP' });
   assert.strictEqual(W.fill('We republish {name} notices', 'majority'), 'We republish Majority Whip notices');
 });

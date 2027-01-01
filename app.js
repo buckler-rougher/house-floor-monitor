@@ -6390,7 +6390,7 @@ The chair recognizes Members, maintains order and rules on points of order. Memb
     },
     'dem-whip-notices': {
         // read each time the popup opens, so the name (lib/whip-label.js) is the one showing on the page
-        get title() { return `${typeof whipWord === 'function' ? whipWord('short') : 'Dem Whip'} Notices`; },
+        get title() { return `${typeof whipWord === 'function' ? whipWord('name') : 'Dem Whip'} Notices`; },
         get tags() { return [globalThis.WhipLabel && globalThis.WhipLabel.current() === 'majority' ? 'DEMOCRATIC MAJORITY' : 'DEMOCRATIC MINORITY']; },
         get body() {
             const name = typeof whipWord === 'function' ? whipWord('name') : 'Democratic Whip';   // (the glossary builder reads this outside the page)
@@ -6422,7 +6422,7 @@ if (globalThis.SourcePop) {
     SourcePop.also(document.getElementById('bills'), [
         { name: 'Clerk floor log', href: 'https://clerk.house.gov/FloorSummary', supplies: 'each bill\'s status line, and every bill under Also on the floor' },
         { name: 'Congress.gov', href: CG, supplies: 'sponsor, summary, committees, and text' },
-        { name: 'DomeWatch', href: 'https://domewatch.us', get supplies() { return `the ${whipWord('short')} tag`; } },
+        { name: 'DomeWatch', href: 'https://domewatch.us', get supplies() { return `the ${whipWord('name')} tag`; } },
         { name: 'White House OMB', href: 'https://www.whitehouse.gov/omb/statements-of-administration-policy/', supplies: 'the Statement of Administration Policy link' },
     ]);
     SourcePop.also(document.getElementById('discharge-petitions'), [
@@ -12068,7 +12068,7 @@ PipelinePanel.mount({ base: 'https://api.evanhollander.org/house-floor/api', boa
 // The contents list at the left of the page (lib/toc.js), where there is room for it. The top item is the live floor, today's sitting or the last sitting day.
 Toc.mount({
     items: [
-        { id: '', label: 'Last sitting day' }, { id: 'proceedings', label: 'Floor proceedings' }, { id: 'vote-series-panel', label: 'Vote series' }, { id: 'whip-updates', label: `${whipWord('short')} notices` },
+        { id: '', label: 'Last sitting day' }, { id: 'proceedings', label: 'Floor proceedings' }, { id: 'vote-series-panel', label: 'Vote series' }, { id: 'whip-updates', label: `${whipWord('name')} notices` },
         { id: 'absentee', label: 'Missing members' }, { id: 'bills', label: 'Bills this week' }, { id: 'twitter', label: 'Reporters' }, { id: 'voting-calendar', label: 'House calendar' },
         { id: 'airport-delays', label: 'Airport delays' }, { id: 'party-breakdown', label: 'Balance of power' }, { id: 'committee-meetings', label: 'Committee meetings' },
         { id: 'discharge-petitions', label: 'Member-initiated action' }, { id: 'pipeline', label: 'Waiting for the floor' }, { id: 'appropriations', label: 'Appropriations' }, { id: 'data-sources', label: 'Sources' },
@@ -12168,7 +12168,7 @@ if (globalThis.Members) Members.init({
 // When the whip's name changes on the page (lib/whip-label.js), redraw the words that script put in and are not marked for it: empty panels, the contents list.
 if (globalThis.WhipLabel) {
     globalThis.WhipLabel.onChange(() => {
-        const label = `${whipWord('short')} notices`;
+        const label = `${whipWord('name')} notices`;
         document.querySelectorAll('.toc-list a[href="#whip-updates"]').forEach((a) => { a.dataset.label = label; const sp = a.querySelector('span'); if (sp) sp.textContent = label; });
         if (!whipFloorItems.length) renderWhipNoticesFeed(whipFloorItems);
         try { if (!selectVoteSeries(whipFloorItems)) renderVoteTimeline(whipFloorItems); } catch { /* left as it is */ }
