@@ -29,7 +29,7 @@
           href="https://cdn.evanhollander.org/fonts/EMHMono.woff2">
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="https://cdn.evanhollander.org/fonts/EMHGrotesk.woff2">
-    <link rel="stylesheet" href="styles.house.css?v=01ecf63c7f">
+    <link rel="stylesheet" href="styles.house.css?v=a10e933644">
     <link rel="manifest" href="house.webmanifest">
     <link rel="icon" type="image/svg+xml" href="house-favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="house-favicon.png">
@@ -41,7 +41,7 @@
          must install before hls.js and app.js run. -->
     <script>
         if (/[?&](fixtures|mode|freeze|demo)=?/.test(location.search) || /^\/demo\/?$/.test(location.pathname)) {
-            document.write('<scr' + 'ipt src="dev/harness.js?v=20261219a"></scr' + 'ipt>');
+            document.write('<scr' + 'ipt src="dev/harness.js?v=20261017a"></scr' + 'ipt>');
         }
     </script>
     <!-- The time machine (lib/replay-shim.js): only fetched for ?replay=YYYYMMDD, and for the same reason as the harness above: its clock, fetch and event stream
@@ -430,7 +430,7 @@
                         <div class="calendar-card ai-card">
                             <div class="calendar-card-body">
                                 <p class="special-order-explainer">
-                                    Special-order speeches generally follow the end of legislative business, in a period of up to four hours that may not run past 10 PM, divided evenly between the parties. Members reserve time through their party leadership and are limited to one special-order speech a week. Each party may reserve its first hour for its leaders, and its second hour is divided into two 30-minute periods. A speech may last no more than one hour during a party's first hour and 30 minutes during its second, and those allocations cannot be extended by unanimous consent.
+                                    Special-order speeches generally follow the end of legislative business, in a period of up to four hours that may not run past 10 p.m., divided evenly between the parties. Members reserve time through their party leadership and are limited to one special-order speech a week. Each party may reserve its first hour for its leaders, and its second hour is divided into two 30-minute periods. A speech may last no more than one hour during a party's first hour and 30 minutes during its second, and those allocations cannot be extended by unanimous consent.
                                 </p>
                             </div>
                             <button class="calendar-card-toggle" type="button" aria-expanded="false" aria-label="Show all"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M1.5 6h9" /><path class="v" d="M6 1.5v9" /></svg></button>
@@ -2073,7 +2073,7 @@
     <script defer src="lib/scroll-restore.js?v=eb12614619"></script>
     <script defer src="lib/toc.js?v=b352a74a11"></script>
     <script defer src="lib/pipeline-panel.js?v=23b5775bd1"></script>
-    <script defer src="lib/approps-panel.js?v=1034ff25c9"></script>
+    <script defer src="lib/approps-panel.js?v=0267b70302"></script>
     <script defer src="lib/speaker-election.js?v=7a945141c9"></script>
     <script defer src="lib/speaker-panel.js?v=1c4b14b0fb"></script>
     <script defer src="lib/opening-day.js?v=7e9784a5d7"></script>
@@ -2088,14 +2088,14 @@
     <script defer src="lib/clocks.js?v=41dc4fe2be"></script>
     <script defer src="lib/session-clock.js?v=7824518e71"></script>
     <script defer src="lib/airport-delays.js?v=914dab8c23"></script>
-    <script defer src="lib/voting-calendar.js?v=0dca2119b5"></script>
+    <script defer src="lib/voting-calendar.js?v=0f523f1b4a"></script>
     <script defer src="lib/animations.js?v=a4134e6360"></script>
     <script defer src="lib/suggest-box.js?v=2884df8975"></script>
     <script defer src="lib/header-buttons.js?v=eb437f4246"></script>
     <script defer src="lib/member-stats-core.js?v=cc7d0e63f7"></script>
     <script defer src="lib/crec-index.js?v=d54471c6b2"></script>
     <script defer src="lib/bill-record.js?v=db210b67a2"></script>
-    <script defer src="lib/members.js?v=5b5ee80d97"></script>
+    <script defer src="lib/members.js?v=567a61c9c8"></script>
     <script defer src="lib/committee-window.js?v=3ca072343d"></script>
     <script defer src="lib/floor-feed.js?v=0c3bf0275b"></script>
     <script src="lib/replay-lazy.js?v=a7f9dde310"></script>
@@ -2107,9 +2107,35 @@
     <script defer src="lib/missing-members.js?v=e85fc0e8c8"></script>
     <script defer src="lib/floor-speaker.js?v=5a97f5ea00"></script>
     <script defer src="lib/caption-panels.js?v=9fcc183cd1"></script>
+    <script defer src="lib/absentees-panel.js?v=aeae07c6f4"></script>
+    <script defer src="lib/tracked-bills-panel.js?v=682f8a54a3"></script>
+    <script defer src="lib/amendment-votes-panel.js?v=234459a3cc"></script>
+    <script defer src="lib/vote-threshold-panel.js?v=fea87fbc25"></script>
+    <script defer src="lib/morning-business-panel.js?v=24d0f52f41"></script>
+    <script defer src="lib/floor-speaker-board-panel.js?v=2b443a5288"></script>
+    <script defer src="lib/amendments-panel.js?v=6f4fc67416"></script>
+    <script defer src="lib/bill-modal-panel.js?v=fbb131fee0"></script>
+    <script defer src="lib/bills-list-panel.js?v=117cce6a97"></script>
+    <script defer src="lib/ceremony-sections-panel.js?v=1475dc8619"></script>
+    <script defer src="lib/chamber-seats-panel.js?v=0dce6e706c"></script>
+    <script defer src="lib/committee-chair-section-panel.js?v=44441d2ec5"></script>
+    <script defer src="lib/committee-meetings-panel.js?v=1fc0d7a183"></script>
+    <script defer src="lib/debate-section-panel.js?v=07bff872d1"></script>
+    <script defer src="lib/discharge-panel.js?v=32463ceef1"></script>
+    <script defer src="lib/house-calendar-panel.js?v=9109d0bcc8"></script>
+    <script defer src="lib/journal-section-panel.js?v=bb8350dabb"></script>
+    <script defer src="lib/party-balance-panel.js?v=84bc270d02"></script>
+    <script defer src="lib/prayer-pledge-section-panel.js?v=0bdf788a20"></script>
+    <script defer src="lib/privileged-panel.js?v=fca42a3781"></script>
+    <script defer src="lib/proceedings-feed-panel.js?v=72cf172015"></script>
+    <script defer src="lib/speaker-privilege-section-panel.js?v=d47a824ab5"></script>
+    <script defer src="lib/today-in-house-panel.js?v=19599eae94"></script>
+    <script defer src="lib/vote-recs-panel.js?v=3fa38ccc7c"></script>
+    <script defer src="lib/vote-series-panel.js?v=c41b18d0e0"></script>
+    <script defer src="lib/whip-notices-panel.js?v=e16e41ca31"></script>
     <script src="lib/empty-state.js?v=414b7f0749"></script>
     <script defer src="lib/whip-label.js?v=dc54553316"></script>
-    <script defer src="app.js?v=11a8043584"></script>
+    <script defer src="app.js?v=e7056c9203"></script>
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d4681f2dc9f7443eaa9eecbab8360f7a"}'></script>
 </body>
 </html>

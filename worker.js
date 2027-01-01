@@ -4656,12 +4656,20 @@ const _rollMissing = new Map();   // 'year-n' -> when the Clerk last said it is 
 async function memberRoll(env, y, n) {
   const key = `${y}-${n}`;
   if (Date.now() - (_rollMissing.get(key) || 0) < 60000) return null;
-  const resp = await kvCache(edgeEnv(env), `member-roll-v1-${key}`, 30 * 86400, async () => {
-    const xml = await fetchRSSFeed(`https://clerk.house.gov/evs/${y}/roll${String(n).padStart(3, '0')}.xml`);
-    const roll = globalThis.MemberRolls.parse(xml);
-    if (!roll) return new Response('{}', { status: 404, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-    return new Response(JSON.stringify(roll), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-  });
+  let resp;
+  try {
+    resp = await kvCache(edgeEnv(env), `member-roll-v1-${key}`, 30 * 86400, async () => {
+      const xml = await fetchRSSFeed(`https://clerk.house.gov/evs/${y}/roll${String(n).padStart(3, '0')}.xml`);
+      const roll = globalThis.MemberRolls.parse(xml);
+      if (!roll) return new Response('{}', { status: 404, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify(roll), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+    });
+  } catch (e) {
+    // The Clerk's server answers an error (HTTP 500 on 2026-384, 31 December 2026) for a file it has not published, as well as when it is down. Either way there is no roll call to add yet:
+    // remember that for a minute (so a page asking every few seconds does not hit the Clerk each time) and let the caller say so. A roll call already read is kept for 30 days, so nothing good is lost.
+    _rollMissing.set(key, Date.now());
+    const err = new Error(e.message); err.upstream = true; throw err;
+  }
   if (!resp.ok) { _rollMissing.set(key, Date.now()); return null; }
   return await resp.json();
 }
@@ -4676,7 +4684,7 @@ async function handleMemberRolls(request, env) {
   const thisYear = Number(getTodayDateET().slice(0, 4));
   if (y > thisYear + 1) return fail(400, 'that year has not begun');
   const rolls = [], members = {};
-  let done = false;
+  let done = false, upstreamError = '';
   try {
     while (rolls.length < limit) {
       let roll = await memberRoll(env, y, n + 1);
@@ -4687,8 +4695,13 @@ async function handleMemberRolls(request, env) {
       rolls.push(roll);
       y = roll.y; n = roll.n;
     }
-  } catch (e) { if (!rolls.length) return fail(502, e.message); }
-  return new Response(JSON.stringify({ at: Date.now(), congress, rolls, members, done }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' } });
+  } catch (e) {
+    // A failed read of the next roll call is not the caller's failure, and the roll calls before it were fine: hand back what was read (possibly nothing) and say the Clerk was not answering.
+    // The caller asks again after this roll call, so nothing is skipped. Anything that is not the Clerk's answer is still an error.
+    if (!e.upstream) return fail(502, e.message);
+    upstreamError = e.message; done = true;
+  }
+  return new Response(JSON.stringify({ at: Date.now(), congress, rolls, members, done, ...(upstreamError ? { upstreamError: true } : {}) }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${upstreamError ? 15 : 30}` } });
 }
 
 // MEMBER SNAPSHOT: the Members window's nightly vote record (.github/workflows/member-stats.yml publishes it as an asset of the `member-data` release; the repository is public). Passed through and
