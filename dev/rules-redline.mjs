@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// THE REDLINE DATA: the 119th Congress's Rules of the House (lib/house-rule-clauses.js) with the changes the 120th Congress draft resolution makes to them (section 2 of dev/hres5/hres5-raw.txt, read off the
+// THE REDLINE DATA: the 119th Congress's Rules of the House (dev/hres5/base-119.json, a frozen copy of lib/house-rule-clauses.js as it was for the 119th) with the changes the 120th Congress draft resolution makes to them (section 2 of dev/hres5/hres5-raw.txt, read off the
 // House Democrats' PDF), as lib/house-rules-redline.js. Each clause that changes comes out as a list of pieces (same / deleted / inserted), so the page can show the 119th rule, the redline, or the result.
 //
 //   node dev/rules-redline.mjs
@@ -14,9 +14,9 @@ import { createRequire } from 'node:module';
 import { CHANGES, SOURCE } from './rules-redline-changes.mjs';
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
-require(path.join(root, 'lib/house-rule-clauses.js'));
-const DOC = globalThis.HouseRuleClauses;
+const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/hres5/base-119.json'), 'utf8'));   // the 119th rules, frozen: the daily rebuild (dev/house-rules-refresh.mjs) replaces lib/house-rule-clauses.js with the 120th's the day that pamphlet appears, and the redline is against the 119th either way
 const fail = (m) => { console.error('redline: ' + m); process.exit(1); };
+if (DOC.source.congress !== 119) fail('dev/hres5/base-119.json is not the 119th Congress rules');
 
 // ---- the resolution's own text: page furniture dropped, line-end hyphens repaired the way dev/house-rule-clauses.mjs does it
 const rawLines = fs.readFileSync(path.join(root, 'dev/hres5/hres5-raw.txt'), 'utf8').split('\n')
