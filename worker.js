@@ -5609,10 +5609,12 @@ async function handleCongressIndex() {
 
 async function handleRollCall(rollNumber, year) {
   try {
-    const currentYear = /^20\d\d$/.test(year || '') ? year : new Date().getFullYear();   // an earlier year for the time machine
+    const currentYear = /^20\d\d$/.test(year || '') ? year : getTodayDateET().slice(0, 4);   // an earlier year for the time machine; the year in New York (UTC turns over at 7 PM EST on 31 December, when the Clerk's 2027 file for roll 383 does not exist)
     const rollUrl = `https://clerk.house.gov/evs/${currentYear}/roll${rollNumber}.xml`;
     const xmlText = await fetchRSSFeed(rollUrl);
-    
+    // The Clerk answers a missing roll with a 200 and an "Error sanitizing file" stub. That is not a vote: say so, so no board reads it as a roll where nobody was missing.
+    if (!/<rollcall-vote/.test(xmlText) || !/<recorded-vote>/.test(xmlText)) throw new Error('the Clerk has no roll call file there yet');
+
     return new Response(xmlText, {
       headers: {
         ...CORS_HEADERS,
