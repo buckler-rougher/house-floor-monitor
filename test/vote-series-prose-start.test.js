@@ -2,7 +2,7 @@
 const fs = require('fs');
 const assert = require('assert');
 global.document = { createElement: () => { const t = { set innerHTML(h) { this.content = { textContent: String(h).replace(/<[^>]+>/g, '') }; } }; return t; } };
-const src = fs.readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8');
+const src = require('./helpers/app-text');
 const pick = (start, end) => src.slice(src.indexOf(start), src.indexOf(end));
 const code = [
   pick('const VOTE_SERIES_RE', '// A floor update that announces'),

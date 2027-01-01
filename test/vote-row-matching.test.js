@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const src = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+const src = require('./helpers/app-text');
 const a = src.indexOf('const ACTION_QUESTION_PATTERNS');
 const b = src.indexOf('// Actions that are a motion ON a bill');
 const q = new Function(src.slice(a, b) + '; return questionMatchesAction;')();
