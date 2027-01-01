@@ -23,16 +23,9 @@ const CLERK_QUILL = `<svg class="pip-speaker-quill" viewBox="0 0 38.82 51.71" fi
 const GAVEL_SVG = '<svg viewBox="0 -256 1792 1792" aria-hidden="true"><g transform="matrix(1,0,0,-1,-7.5932203,1262.6441)"><path fill="currentColor" d="m 1771,0 q 0,-53 -37,-90 l -107,-108 q -39,-37 -91,-37 -53,0 -90,37 l -363,364 q -38,36 -38,90 0,53 43,96 L 832,608 706,482 q -14,-14 -34,-14 -20,0 -34,14 2,-2 12.5,-12 10.5,-10 12.5,-13 2,-3 10,-11.5 8,-8.5 10,-13.5 2,-5 6,-13.5 4,-8.5 5.5,-16.5 1.5,-8 1.5,-18 0,-38 -28,-68 -3,-3 -16.5,-18 Q 638,283 632.5,277.5 627,272 614,261 q -13,-11 -22,-15.5 -9,-4.5 -22,-9 -13,-4.5 -26,-4.5 -40,0 -68,28 L 68,668 q -28,28 -28,68 0,13 4.5,26 4.5,13 9,22 4.5,9 15.5,22 11,13 16.5,18.5 5.5,5.5 20.5,19 15,13.5 18,16.5 30,28 68,28 10,0 18,-1.5 8,-1.5 16.5,-5.5 8.5,-4 13.5,-6 5,-2 13.5,-10 8.5,-8 11.5,-10 3,-2 13,-12.5 10,-10.5 12,-12.5 -14,14 -14,34 0,20 14,34 l 348,348 q 14,14 34,14 20,0 34,-14 -2,2 -12.5,12 -10.5,10 -12.5,13 -2,3 -10,11.5 -8,8.5 -10,13.5 -2,5 -6,13.5 -4,8.5 -5.5,16.5 -1.5,8 -1.5,18 0,38 28,68 3,3 16.5,18 13.5,15 19,20.5 5.5,5.5 18.5,16.5 13,11 22,15.5 9,4.5 22,9 13,4.5 26,4.5 40,0 68,-28 l 408,-408 q 28,-28 28,-68 0,-13 -4.5,-26 -4.5,-13 -9,-22 -4.5,-9 -15.5,-22 -11,-13 -16.5,-18.5 -5.5,-5.5 -20.5,-19 -15,-13.5 -18,-16.5 -30,-28 -68,-28 -10,0 -18,1.5 -8,1.5 -16.5,5.5 -8.5,4 -13.5,6 -5,2 -13.5,10 -8.5,8 -11.5,10 -3,2 -13,12.5 -10,10.5 -12,12.5 14,-14 14,-34 0,-20 -14,-34 L 928,704 1184,448 q 43,43 96,43 52,0 91,-37 L 1734,91 q 37,-39 37,-91 z"/></g></svg>';
 const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><rect width="28" height="28" fill="#2a3a5c"/><g transform="translate(-1.5 0)"><rect y="0" width="12" height="4" fill="#a83a45"/><rect y="4" width="12" height="4" fill="#cfd4e0"/><rect y="8" width="12" height="4" fill="#a83a45"/><rect y="12" width="12" height="4" fill="#cfd4e0"/><rect y="16" width="12" height="4" fill="#a83a45"/><rect y="20" width="12" height="4" fill="#cfd4e0"/><rect y="24" width="12" height="4" fill="#a83a45"/><rect width="5" height="12" fill="#34407a"/><rect x="9" width="19" height="28" fill="#2a3a5c" opacity="0.6"/></g><circle cx="15.5" cy="11" r="5" fill="#9fb0c4"/><path d="M4.5 28C4.5 20 9.5 17 15.5 17C21.5 17 26.5 20 26.5 28Z" fill="#9fb0c4"/></svg>`;
 
-// Current Congress number; auto-advances at noon ET on 03 January of each odd year.
-// 119th started 03 January 2025; the 120th starts at noon ET on 03 January 2027; no code change needed.
-const CURRENT_CONGRESS = (function() {
-    // A Congress begins at noon Eastern (17:00 UTC) on 3 January of each odd year, not at midnight; the same rule as the Worker's congressAt().
-    const ms = Date.now();
-    let y = new Date(ms).getUTCFullYear();
-    if (y % 2 === 0) y -= 1;
-    if (ms < Date.UTC(y, 0, 3, 17)) y -= 2;
-    return 118 + (y - 2023) / 2;
-}());
+// Current Congress number; auto-advances on Jan 3 of each odd year.
+// 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
+const CURRENT_CONGRESS = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January of each odd year: lib/congress-clock.js, loaded before this file
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
     const s = n % 100;
@@ -5667,7 +5660,7 @@ function openBillModal(billId, opts = {}) {
             </div>
             <div class="bill-modal-foot">
                 <div class="bill-doc-links">
-                    <a href="https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
+                    <a href="https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
                 </div>
             </div>
         </div>` : ''}
@@ -5888,7 +5881,7 @@ async function loadAmendments(slug, bodyId = 'amendments-body', countId = 'amend
     try {
         let cached = _amendmentsDataCache.get(slug);
         if (!cached) {
-            const congress = currentCongress || 119;
+            const congress = CURRENT_CONGRESS;
             const [resp, xmlText] = await Promise.all([
                 fetch(`https://api.evanhollander.org/house-floor/api/amendments?bill=${encodeURIComponent(slug)}&congress=${congress}`),
                 getMemberDataXml().catch(() => null)
@@ -8024,7 +8017,7 @@ function updateDebateSection(items) {
         const a = elements.debateSourceLink;
         if (!a) return;
         if (panel === 'amendments' && rulesSlug) {
-            a.href = `https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}`;
+            a.href = `https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}`;
             SourcePop.retext(a, 'House Rules Committee');
         } else {
             a.href = 'https://clerk.house.gov/FloorSummary';
@@ -9614,7 +9607,9 @@ function applyCongressBanner() {
     if (!el) return;
     const day = window.__replay && window.__replay.day;
     if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
+    // By the clock, not the Clerk's member file: that file changes when the Clerk publishes it, which is not necessarily at noon on 3 January.
+    const now = CongressClock.now();
+    el.textContent = `${BoardUtil.congressName(now.congress)} • Session ${now.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
@@ -9883,7 +9878,6 @@ async function fetchHouseMakeup(preData = null) {
             controllingParty = titleInfo.querySelector('majority')?.textContent || controllingParty;
             
             // Update Congress info display
-            bannerFromMemberFile = { text: titleInfo.querySelector('congress-text')?.textContent || `${currentCongress}th Congress`, session: currentSession };
             applyCongressBanner();
         }
 

@@ -13,6 +13,9 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mock } from 'node:test';
+// The mock sources are the 119th Congress's: pin the clock to 20 December 2026 so the test does not fail when the 120th convenes (noon EST on 03 January 2027).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T17:00:00Z') });
 
 const here = dirname(fileURLToPath(import.meta.url));
 const f = (n) => readFileSync(join(here, 'congress', n), 'utf8');
