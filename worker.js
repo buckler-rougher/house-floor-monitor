@@ -15,6 +15,8 @@ import { cleanMarks as cleanCommitteeMarks, logoId as committeeLogoId } from './
 import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
 import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
+// What the whip is called (Democratic Whip, then Majority Leader), with a kill switch on the admin page: see lib/whip-label.js.
+import { readSetting, cleanWhipLabel } from './lib/whip-label-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions; see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -4641,12 +4643,20 @@ const _rollMissing = new Map();   // 'year-n' -> when the Clerk last said it is 
 async function memberRoll(env, y, n) {
   const key = `${y}-${n}`;
   if (Date.now() - (_rollMissing.get(key) || 0) < 60000) return null;
-  const resp = await kvCache(edgeEnv(env), `member-roll-v1-${key}`, 30 * 86400, async () => {
-    const xml = await fetchRSSFeed(`https://clerk.house.gov/evs/${y}/roll${String(n).padStart(3, '0')}.xml`);
-    const roll = globalThis.MemberRolls.parse(xml);
-    if (!roll) return new Response('{}', { status: 404, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-    return new Response(JSON.stringify(roll), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-  });
+  let resp;
+  try {
+    resp = await kvCache(edgeEnv(env), `member-roll-v1-${key}`, 30 * 86400, async () => {
+      const xml = await fetchRSSFeed(`https://clerk.house.gov/evs/${y}/roll${String(n).padStart(3, '0')}.xml`);
+      const roll = globalThis.MemberRolls.parse(xml);
+      if (!roll) return new Response('{}', { status: 404, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify(roll), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
+    });
+  } catch (e) {
+    // The Clerk's server answers an error (HTTP 500 on 2026-384, 31 December 2026) for a file it has not published, as well as when it is down. Either way there is no roll call to add yet:
+    // remember that for a minute (so a page asking every few seconds does not hit the Clerk each time) and let the caller say so. A roll call already read is kept for 30 days, so nothing good is lost.
+    _rollMissing.set(key, Date.now());
+    const err = new Error(e.message); err.upstream = true; throw err;
+  }
   if (!resp.ok) { _rollMissing.set(key, Date.now()); return null; }
   return await resp.json();
 }
@@ -4661,7 +4671,7 @@ async function handleMemberRolls(request, env) {
   const thisYear = Number(getTodayDateET().slice(0, 4));
   if (y > thisYear + 1) return fail(400, 'that year has not begun');
   const rolls = [], members = {};
-  let done = false;
+  let done = false, upstreamError = '';
   try {
     while (rolls.length < limit) {
       let roll = await memberRoll(env, y, n + 1);
@@ -4672,8 +4682,13 @@ async function handleMemberRolls(request, env) {
       rolls.push(roll);
       y = roll.y; n = roll.n;
     }
-  } catch (e) { if (!rolls.length) return fail(502, e.message); }
-  return new Response(JSON.stringify({ at: Date.now(), congress, rolls, members, done }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30' } });
+  } catch (e) {
+    // A failed read of the next roll call is not the caller's failure, and the roll calls before it were fine: hand back what was read (possibly nothing) and say the Clerk was not answering.
+    // The caller asks again after this roll call, so nothing is skipped. Anything that is not the Clerk's answer is still an error.
+    if (!e.upstream) return fail(502, e.message);
+    upstreamError = e.message; done = true;
+  }
+  return new Response(JSON.stringify({ at: Date.now(), congress, rolls, members, done, ...(upstreamError ? { upstreamError: true } : {}) }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${upstreamError ? 15 : 30}` } });
 }
 
 // MEMBER SNAPSHOT: the Members window's nightly vote record (.github/workflows/member-stats.yml publishes it as an asset of the `member-data` release; the repository is public). Passed through and
@@ -8173,6 +8188,40 @@ async function handleAdminPanelNotices(request, env) {
   return say(200, { notices: map });
 }
 
+// ── Whip label ───────────────────────────────────────────────────────────────
+// One small KV key ({ mode, switchAt, at }), written only from /admin. GET /api/whip-label is public and answers the setting AND this server's clock in milliseconds (`now`), so a page whose own clock is off still switches at the right moment.
+// It is never cached, and the KV read is remembered for 10 seconds only, so the kill switch takes hold on every open page within about a minute.
+const WHIP_LABEL_KEY = 'whip-label-v1';
+async function readWhipLabel(env) {
+  const mem = _mGet(WHIP_LABEL_KEY);
+  if (mem) return readSetting(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(WHIP_LABEL_KEY) : null;
+  _mSet(WHIP_LABEL_KEY, raw || '', 10_000);
+  return readSetting(raw);
+}
+async function handleWhipLabel(request, env) {
+  let setting = readSetting(null);
+  try { setting = await readWhipLabel(env); } catch { /* the date decides */ }
+  return new Response(JSON.stringify({ ...setting, now: Date.now() }), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+async function handleAdminWhipLabel(request, env) {
+  // like the panel notices: the staging Worker takes this without the token (it serves only the staging sites); the real Worker always needs it
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  if (request.method === 'GET') {
+    try { return say(200, { ...readSetting(await env.HLS_CACHE.get(WHIP_LABEL_KEY)), now: Date.now() }); } catch { return say(503, { error: 'The saved setting could not be read just now.' }); }
+  }
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const c = cleanWhipLabel(body, new Date().toISOString());
+  if (c.error) return say(400, { error: c.error });
+  const value = JSON.stringify({ mode: c.mode, switchAt: c.switchAt, title: c.title, at: c.at });   // saved with no expiry: a forced setting must not lapse on its own
+  try { await env.HLS_CACHE.put(WHIP_LABEL_KEY, value); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
+  _mSet(WHIP_LABEL_KEY, value, 10_000);
+  return say(200, { mode: c.mode, switchAt: c.switchAt, title: c.title, now: Date.now() });
+}
+
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
 // "secret not set" from "secret set but rejected (403)" from "API down";
@@ -8352,6 +8401,10 @@ async function handleRequest(request, env) {
     return await handleAdminBillOverrides(request, env);
   } else if (path === '/api/admin/panel-notices' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminPanelNotices(request, env);
+  } else if (path === '/api/admin/whip-label' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminWhipLabel(request, env);
+  } else if (path === '/api/whip-label' && request.method === 'GET') {
+    return await handleWhipLabel(request, env);
   } else if (path === '/api/panel-notices' && request.method === 'GET') {
     return await handlePanelNotices(request, env);
   } else if (path === '/api/bill-overrides' && request.method === 'GET') {
@@ -8675,7 +8728,7 @@ function countingKv(kv, route) {
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
 // The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
-const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks)-v\d+$/;
+const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label)-v\d+$/;
 function stagingKv(env) {
   const mem = (_stagingKv ||= globalThis.MemoryKv());
   const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
