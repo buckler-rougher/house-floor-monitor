@@ -243,13 +243,14 @@
       const where = e.boards.length === 2 ? 'both sites' : e.boards[0] === 'house' ? 'House' : 'Senate';
       const when = e.date > today ? 'appears ' + nice(e.date) : 'since ' + nice(e.date);
       const note = where + ', ' + when + ', on top of the page for ' + (e.days || 5) + ' legislative day' + ((e.days || 5) === 1 ? '' : 's');
-      const row = item(nice(e.date), e.title, note + '. ' + e.text, wn.editing === e.id ? 'Editing' : '', async () => {
+      const row = item(nice(e.date), e.title, note + '. ' + e.text + (e.link ? ' Link: ' + e.link.label + ' (' + e.link.href + ').' : ''), wn.editing === e.id ? 'Editing' : '', async () => {
         try { if (wn.editing === e.id) wnReset(); await wnSave(wn.entries.filter((x) => x.id !== e.id)); wnSay('Removed.', 'good'); } catch (err) { wnSay(err.message, 'bad'); }
       });
       const edit = el('button', 'adm-remove', 'Edit'); edit.type = 'button';
       edit.addEventListener('click', () => {
         wn.editing = e.id;
         $('wn-title').value = e.title; $('wn-text').value = e.text; $('wn-date').value = e.date; $('wn-days').value = e.days || 5;
+        $('wn-link').value = e.link ? e.link.href : ''; $('wn-link-label').value = e.link ? e.link.label : '';
         wn.board = e.boards.length === 2 ? 'both' : e.boards[0]; pick($('wn-b'), wn.board, 'v');
         $('wn-add').textContent = 'Save changes'; $('wn-cancel').hidden = false; wnSay(''); drawWn();
         $('wn-title').focus();
@@ -262,7 +263,7 @@
   };
   const wnReset = () => {
     wn.editing = null;
-    $('wn-title').value = ''; $('wn-text').value = ''; $('wn-days').value = 5; $('wn-date').value = iso(new Date());
+    $('wn-title').value = ''; $('wn-text').value = ''; $('wn-link').value = ''; $('wn-link-label').value = ''; $('wn-days').value = 5; $('wn-date').value = iso(new Date());
     $('wn-add').textContent = 'Add entry'; $('wn-cancel').hidden = true;
   };
   $('wn-cancel').addEventListener('click', () => { wnReset(); wnSay(''); drawWn(); });
@@ -273,6 +274,8 @@
     const title = $('wn-title').value.trim(), text = $('wn-text').value.trim(), date = $('wn-date').value, days = $('wn-days').value.trim();
     if (!title || !text) { wnSay('A title and text are needed.', 'bad'); return; }
     const entry = { title, text, date, boards: wn.board === 'both' ? ['house', 'senate'] : [wn.board], days: Number(days) || 5 };
+    const href = $('wn-link').value.trim(), label = $('wn-link-label').value.trim();
+    if (href || label) { if (!href || !label) { wnSay('A link needs both an address and the words to show.', 'bad'); return; } entry.link = { href, label }; }
     const editing = wn.editing;
     const btn = $('wn-add'); btn.disabled = true;
     try {
