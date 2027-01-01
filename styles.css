@@ -14481,6 +14481,13 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rl-lede p { margin: 0 0 var(--sp-12); }
 .rl-lede a { color: var(--accent-blue); text-decoration: none; }
 .rl-lede a:hover { text-decoration: underline; }
+.rl-disclosure { margin: var(--sp-16) 0; padding: var(--sp-12) var(--sp-16); border: 1px solid var(--border-color); border-left: 3px solid var(--accent-amber); border-radius: var(--radius-6); background: var(--bg-card); font-size: var(--fs-sm); line-height: 1.55; color: var(--text-secondary); }
+.rl-disclosure h2 { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-amber); margin: 0 0 var(--sp-8); }
+.rl-disclosure p { margin: 0 0 var(--sp-8); }
+.rl-disclosure ol { margin: 0 0 var(--sp-8); padding-left: 1.6em; }
+.rl-disclosure li { margin: 0 0 var(--sp-4); }
+.rl-disclosure a { color: var(--accent-blue); text-decoration: none; }
+.rl-disclosure a:hover { text-decoration: underline; }
 .rl-changes summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
 .rl-changes summary:hover { color: var(--text-secondary); }
 .rl-changes ol { list-style: none; margin: var(--sp-8) 0 0; padding: 0; font-size: var(--fs-sm); }

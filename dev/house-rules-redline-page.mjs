@@ -125,7 +125,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=9a65f5a1c1">
+    <link rel="stylesheet" href="styles.house.css?v=72d54dbf11">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -160,6 +160,18 @@ ${SITE_HEADER}
 
         <div class="rl-lede">
             <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p>
+            <aside class="rl-disclosure" aria-label="How this redline was made">
+                <h2>Made with AI</h2>
+                <p>The redline and the 120th draft version of the rules on this page were created with artificial intelligence (AI). The 119th rules are the House's own text, unchanged.</p>
+                <p>Accuracy was tested in four ways:</p>
+                <ol>
+                    <li>The draft resolution's PDF was converted to text by software, and each amendment instruction in section 2 (strike, insert, replace, add at the end) was written out as a checked list of changes, using the draft's own words.</li>
+                    <li>A program confirmed that every passage quoted in section 2 of the draft appears in that list, so a skipped or mistyped change stops the build.</li>
+                    <li>Each passage to be struck was required to appear exactly once in the 119th clause it names, and no two changes were allowed to touch the same words.</li>
+                    <li>An automated test confirmed that, for every changed clause, the unchanged and struck words put back together match the 119th rules word for word.</li>
+                </ol>
+                <p>A sampling of sections was also checked by hand against the draft for accuracy. Errors may remain. The <a href="${esc(RL.source.url)}" target="_blank" rel="noopener">draft resolution</a> and the <a href="/house-rules">Rules of the House</a> are the authorities.</p>
+            </aside>
             <details class="rl-changes"><summary>All ${RL.changes.length} changes</summary><ol>
 ${changeList}
             </ol></details>
