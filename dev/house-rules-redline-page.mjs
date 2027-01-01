@@ -162,7 +162,7 @@ ${SITE_HEADER}
             <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p>
             <aside class="rl-disclosure" aria-label="How this redline was made">
                 <h2>Made with AI</h2>
-                <p>The redline and the 120th draft version of the rules on this page were created with artificial intelligence (AI). The 119th rules are the House's own text, unchanged.</p>
+                <p>The redline and the 120th draft version of the rules on this page were created with artificial intelligence (AI) from the original draft from the Rules Committee. The 119th rules are the House's own text, unchanged.</p>
                 <p>Accuracy was tested in four ways:</p>
                 <ol>
                     <li>The draft resolution's PDF was converted to text by software, and each amendment instruction in section 2 (strike, insert, replace, add at the end) was written out as a checked list of changes, using the draft's own words.</li>
