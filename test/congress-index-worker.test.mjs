@@ -16,7 +16,7 @@ const listing = readFileSync(join(here, 'clerk-votes-list.html'), 'utf8');
 
 // Pin the clock to a day in 2026, so the year the Worker asks for does not depend on today.
 const RealDate = Date;
-const FIXED = RealDate.parse('2026-10-04T15:00:00Z');
+let FIXED = RealDate.parse('2026-10-04T15:00:00Z');
 globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [FIXED])); } static now() { return FIXED; } };
 
 const { default: worker } = await import('../worker.js');
@@ -64,6 +64,16 @@ await ok('the Clerk being down is a 500, as before', async () => {
   globalThis.fetch = real;
   assert.strictEqual(status, 500);
   assert.ok(/Failed to fetch congress index/.test(body.error));
+});
+
+await ok('before the new year\'s first vote, it reads the last roll of the year before, and says which year', async () => {
+  FIXED = RealDate.parse('2027-01-05T15:00:00Z');
+  try {
+    const { status, body } = await get();
+    assert.strictEqual(status, 200);
+    assert.strictEqual(body.year, 2026);
+    assert.strictEqual(body.latestRollNumber, '314');
+  } finally { FIXED = RealDate.parse('2026-10-04T15:00:00Z'); }
 });
 
 console.log(`\n${n} passed`);
