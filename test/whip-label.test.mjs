@@ -44,19 +44,25 @@ ok('a change calls the listeners once, and the kill switch changes it back', () 
   } finally { Date.now = real; st.offset = 0; st.which = null; clearTimeout(st.timer); st.setting = { mode: 'auto', switchAt: null }; st.subs.length = 0; }
 });
 ok('the wording: both names, in each size', () => {
-  assert.deepStrictEqual(W.LABELS.majority, { name: 'Majority Leader', short: 'Majority Leader', upper: 'MAJORITY LEADER', upperShort: 'MAJORITY LEADER' });
+  assert.deepStrictEqual(W.LABELS.leader, { name: 'Majority Leader', short: 'Majority Leader', upper: 'MAJORITY LEADER', upperShort: 'MAJORITY LEADER' });
+  assert.deepStrictEqual(W.LABELS.whip, { name: 'Majority Whip', short: 'Majority Whip', upper: 'MAJORITY WHIP', upperShort: 'MAJORITY WHIP' });
+  assert.strictEqual(W.keyOf('majority', { title: 'whip' }), 'whip');
+  assert.strictEqual(W.keyOf('majority', {}), 'leader');
+  assert.strictEqual(W.keyOf('democratic', { title: 'whip' }), 'democratic');
   assert.deepStrictEqual(W.LABELS.democratic, { name: 'Democratic Whip', short: 'Dem Whip', upper: 'DEMOCRATIC WHIP', upperShort: 'DEM WHIP' });
-  assert.strictEqual(W.fill('We republish {name} notices', 'majority'), 'We republish Majority Leader notices');
+  assert.strictEqual(W.fill('We republish {name} notices', 'majority', {}), 'We republish Majority Leader notices');
 });
 ok('a saved setting is read safely: anything unreadable is Automatic', () => {
-  for (const bad of [null, '', 'x', '{"mode":"nope"}', 5]) assert.deepStrictEqual(readSetting(bad), { mode: 'auto', switchAt: null });
-  assert.deepStrictEqual(readSetting('{"mode":"democratic","switchAt":"2027-01-03T17:00:00.000Z"}'), { mode: 'democratic', switchAt: '2027-01-03T17:00:00.000Z' });
-  assert.deepStrictEqual(readSetting({ mode: 'majority', switchAt: 'junk' }), { mode: 'majority', switchAt: null });
+  for (const bad of [null, '', 'x', '{"mode":"nope"}', 5]) assert.deepStrictEqual(readSetting(bad), { mode: 'auto', switchAt: null, title: 'leader' });
+  assert.deepStrictEqual(readSetting('{"mode":"democratic","switchAt":"2027-01-03T17:00:00.000Z","title":"whip"}'), { mode: 'democratic', switchAt: '2027-01-03T17:00:00.000Z', title: 'whip' });
+  assert.deepStrictEqual(readSetting({ mode: 'majority', switchAt: 'junk' }), { mode: 'majority', switchAt: null, title: 'leader' });
 });
 ok('/admin saves a mode and an optional switch time with a zone', () => {
-  assert.deepStrictEqual(cleanWhipLabel({ mode: 'auto', switchAt: '2027-01-03T12:00:00-05:00' }, 'T'), { mode: 'auto', switchAt: '2027-01-03T17:00:00.000Z', at: 'T' });
-  assert.deepStrictEqual(cleanWhipLabel({ mode: 'democratic' }, 'T'), { mode: 'democratic', switchAt: null, at: 'T' });
+  assert.deepStrictEqual(cleanWhipLabel({ mode: 'auto', switchAt: '2027-01-03T12:00:00-05:00' }, 'T'), { mode: 'auto', switchAt: '2027-01-03T17:00:00.000Z', title: 'leader', at: 'T' });
+  assert.deepStrictEqual(cleanWhipLabel({ mode: 'democratic' }, 'T'), { mode: 'democratic', switchAt: null, title: 'leader', at: 'T' });
   assert(cleanWhipLabel({ mode: 'both' }, 'T').error);
+  assert.strictEqual(cleanWhipLabel({ mode: 'auto', title: 'whip' }, 'T').title, 'whip');
+  assert(cleanWhipLabel({ mode: 'auto', title: 'king' }, 'T').error);
   assert(cleanWhipLabel({ mode: 'auto', switchAt: '2027-01-03T12:00' }, 'T').error, 'a time with no zone is refused');
 });
 console.log(`\nwhip-label: ${n} passed`);
