@@ -2,7 +2,7 @@
 const fs = require('fs');
 const assert = require('assert');
 global.document = {};
-const src = fs.readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8');
+const src = require('./helpers/app-text');
 const a = src.indexOf('const PROSE_SERIES_RE');
 const b = src.indexOf('// A floor notice counts');
 const parse = new Function(src.slice(a, b) + '; return parseProseVoteItems;')();
