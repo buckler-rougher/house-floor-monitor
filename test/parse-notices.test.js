@@ -66,7 +66,7 @@ global.document = {
 // app.js is one large browser script with no module exports, so the functions are
 // extracted by name rather than required. Nothing in app.js changes for the test.
 const APP = path.join(__dirname, '..', 'app.js');
-const source = fs.readFileSync(APP, 'utf8');
+const source = require('./helpers/app-text');
 
 function extractFunction(name) {
     const start = source.indexOf(`function ${name}(`);
