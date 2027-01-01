@@ -15,7 +15,7 @@ import { cleanMarks as cleanCommitteeMarks, logoId as committeeLogoId } from './
 import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
 import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
-// What the whip is called (Democratic Whip, then Majority Whip), with a kill switch on the admin page: see lib/whip-label.js.
+// What the whip is called (Democratic Whip, then Majority Leader), with a kill switch on the admin page: see lib/whip-label.js.
 import { readSetting, cleanWhipLabel } from './lib/whip-label-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions; see
 // lib/floor-speaker.js for why the caption labels themselves are useless.

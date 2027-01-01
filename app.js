@@ -2179,7 +2179,7 @@ function applyWhipFeedData({ floor = [], notices = [] }) {
 }
 
 // ── Whip Notices feed (scrollable, all items) ─────────────────────────────
-// What the whip is called right now (lib/whip-label.js: the Democratic Whip until 12 noon EST on 03 January 2027, then the Majority Whip, and /admin can force either). Words drawn by script ask here each time;
+// What the whip is called right now (lib/whip-label.js: the Democratic Whip until 12 noon EST on 03 January 2027, then the Majority Leader, and /admin can force either). Words drawn by script ask here each time;
 // the ones that stay on the page carry data-whip attributes, which WhipLabel.apply fills when the name changes.
 const whipWord = (k) => (globalThis.WhipLabel ? globalThis.WhipLabel.get(k) : { name: 'Democratic Whip', short: 'Dem Whip', upper: 'DEMOCRATIC WHIP', upperShort: 'DEM WHIP' }[k]);
 const WHIP_NOTICE_TYPE_LABEL = {
