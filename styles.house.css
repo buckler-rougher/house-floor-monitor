@@ -13288,7 +13288,8 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rules-page-signers span { display: block; }
 .rules-page-lab { font-family: var(--font-mono); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--text-muted); padding-top: 3px; }
 
-.rl-switch-row { margin-top: var(--sp-12); display: flex; }
+.rl-switch-row { margin-top: var(--sp-12); display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-12); }
+.rl-page[data-scope="changed"] .rl-same, .rl-page[data-scope="changed"] .rules-page-rule:not(.rl-rule-changed) { display: none; }
 .rl-lede { font-size: var(--fs-md); line-height: 1.55; color: var(--text-secondary); margin: 0 0 var(--sp-32); }
 .rl-lede p { margin: 0 0 var(--sp-12); }
 .rl-lede a { color: var(--accent-blue); text-decoration: none; }
