@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="/styles.house.css?v=0ed9454deb">
+    <link rel="stylesheet" href="/styles.house.css?v=764d87e950">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
@@ -303,6 +303,16 @@
                     <div class="adm-field">
                         <label class="suggest-label" for="wn-text">TEXT <span class="suggest-req">*</span> <span class="suggest-opt">(240 characters at most)</span></label>
                         <textarea class="suggest-textarea" id="wn-text" rows="5" maxlength="240" autocomplete="off"></textarea>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-link">LINK <span class="suggest-opt">(optional: a page such as /house-rules-redline, or an https address)</span></label>
+                        <input class="suggest-input" id="wn-link" type="text" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-link-label">LINK WORDS <span class="suggest-opt">(40 characters at most)</span></label>
+                        <input class="suggest-input" id="wn-link-label" type="text" maxlength="40" autocomplete="off">
                     </div>
                 </div>
                 <div class="adm-row">
