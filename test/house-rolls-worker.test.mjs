@@ -9,7 +9,11 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mock } from 'node:test';
 import worker from '../worker.js';
+
+// The mock Clerk is the 2026 session, and the Worker reads the current New York year as the session in progress: pin the clock to December 2026 so the test does not fail the day the year turns (it did on 01 January 2027).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T17:00:00Z') });
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = readFileSync(join(here, 'clerk-votes-list.html'), 'utf8');

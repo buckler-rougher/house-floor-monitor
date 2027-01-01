@@ -73,7 +73,7 @@ const out = {};
 for (const [rule, seg] of Object.entries(rules)) {
   // clause starts: "N. " lines in order 1, 2, 3 ...
   const starts = []; let want = 1;
-  seg.forEach((l, i) => { const m = l.match(/^(\d{1,2})\. (?=[(A-Za-z])/); if (m && Number(m[1]) === want) { starts.push({ n: want, i }); want++; } });
+  seg.forEach((l, i) => { const m = l.match(/^(\d{1,2})\.(?: (?=[(A-Za-z])|(?=\())/); if (m && Number(m[1]) === want) { starts.push({ n: want, i }); want++; } });
   let carried = null;
   starts.forEach((s, k) => {
     let to = k + 1 < starts.length ? starts[k + 1].i : seg.length;
@@ -85,7 +85,7 @@ for (const [rule, seg] of Object.entries(rules)) {
     carried = headingFrom < to ? joinLines(seg.slice(headingFrom, to)) : null;   // the lines above the NEXT clause's number are its heading
     if (k === 0) { const above = []; for (let j = s.i - 1; j >= 0 && SHORT_HEADING(seg[j]) && above.length < 4; j--) above.unshift(seg[j]); heading = above.length ? joinLines(above.slice(-1)) : null; }
     // paragraphs: the clause's joined text, cut where "(b) " follows the end of a sentence and is the next letter in order (a paragraph does not always start a line in the PDF)
-    const full = joinLines(own.map((l, j) => (j === 0 ? l.replace(/^\d{1,2}\. /, '') : l)));
+    const full = joinLines(own.map((l, j) => (j === 0 ? l.replace(/^\d{1,2}\. ?/, '') : l)));
     const paras = {}; let letter = 'a'; let pos = full.startsWith('(a)') ? 0 : -1;
     while (pos >= 0) {
       const next = String.fromCharCode(letter.charCodeAt(0) + 1);

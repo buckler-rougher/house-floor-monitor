@@ -10,6 +10,13 @@ ok('a good entry is kept, with an id and null days', () => {
   const { entries } = cleanEntries([base]);
   assert.deepStrictEqual(entries, [{ id: '2026-12-08-a-thing', date: '2026-12-08', title: 'A thing', text: 'It does a thing.', boards: ['house'], days: null }]);
 });
+ok('a link is a page of this site or an https address, with words to show', () => {
+  const good = cleanEntries([{ ...base, link: { href: '/house-rules-redline', label: 'See the redline' } }]).entries[0];
+  assert.deepStrictEqual(good.link, { href: '/house-rules-redline', label: 'See the redline' });
+  assert.strictEqual(cleanEntries([{ ...base, link: { href: 'https://example.org/a?b=1', label: 'Read it' } }]).entries[0].link.href, 'https://example.org/a?b=1');
+  assert.strictEqual(cleanEntries([{ ...base, link: { href: '', label: '' } }]).entries[0].link, undefined);
+  for (const bad of [{ href: 'javascript:alert(1)', label: 'x' }, { href: '//evil.example', label: 'x' }, { href: 'http://example.org', label: 'x' }, { href: '/ok', label: '' }, { href: '/ok', label: 'y'.repeat(41) }, { href: '', label: 'only words' }]) assert(cleanEntries([{ ...base, link: bad }]).error, JSON.stringify(bad));
+});
 ok('days are a whole number from 1 to 365, or blank', () => {
   assert.strictEqual(cleanEntries([{ ...base, days: '5' }]).entries[0].days, 5);
   assert.strictEqual(cleanEntries([{ ...base, days: '' }]).entries[0].days, null);
