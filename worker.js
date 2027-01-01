@@ -8214,10 +8214,10 @@ async function handleAdminWhipLabel(request, env) {
   let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
   const c = cleanWhipLabel(body, new Date().toISOString());
   if (c.error) return say(400, { error: c.error });
-  const value = JSON.stringify({ mode: c.mode, switchAt: c.switchAt, at: c.at });   // saved with no expiry: a forced setting must not lapse on its own
+  const value = JSON.stringify({ mode: c.mode, switchAt: c.switchAt, title: c.title, at: c.at });   // saved with no expiry: a forced setting must not lapse on its own
   try { await env.HLS_CACHE.put(WHIP_LABEL_KEY, value); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
   _mSet(WHIP_LABEL_KEY, value, 10_000);
-  return say(200, { mode: c.mode, switchAt: c.switchAt, now: Date.now() });
+  return say(200, { mode: c.mode, switchAt: c.switchAt, title: c.title, now: Date.now() });
 }
 
 // Live self-test of the Congress.gov dependency. Returns the key presence and
