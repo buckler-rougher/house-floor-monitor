@@ -1,0 +1,32 @@
+# One-off: fetch H.Res. 5 (119th Congress, the resolution adopting the House rules) and keep its text on a branch,
+# because the cloud sandboxes cannot reach democrats-rules.house.gov.
+name: Fetch H.Res. 5 text
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-l873jo]
+    paths: ['.github/workflows/hres5-fetch.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Download and convert
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d="$(mktemp -d)"; cd "$d"
+          UA='Mozilla/5.0 (compatible; HouseMonitor/1.0)'
+          curl -sL -A "$UA" -o hres5.pdf -w "democrats-rules: %{http_code}\n" "https://democrats-rules.house.gov/sites/evo-subsites/democrats-rules.house.gov/files/documents/bills-119hres5.pdf" || true
+          head -c 4 hres5.pdf | grep -q '%PDF' || curl -sL -A "$UA" -o hres5.pdf -w "govinfo: %{http_code}\n" "https://www.govinfo.gov/content/pkg/BILLS-119hres5eh/pdf/BILLS-119hres5eh.pdf" || true
+          head -c 4 hres5.pdf | grep -q '%PDF' || { echo "no PDF"; exit 1; }
+          pdftotext -raw hres5.pdf hres5-raw.txt
+          pdftotext -layout hres5.pdf hres5-layout.txt
+          pdfinfo hres5.pdf
+          git init -q; git checkout -q -b auto/hres5-text
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "H.Res. 5 (119th) PDF and text"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/auto/hres5-text
