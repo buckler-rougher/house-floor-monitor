@@ -5574,10 +5574,16 @@ async function handleCongressIndex() {
     // The Clerk's old index page (evs/<year>/index.asp) is gone; lib/clerk-votes.js reads the
     // listing that replaced it. Nothing found is an error, not a null latest roll: the board
     // would show an old vote as the last one.
-    const year = Number(getTodayDateET().slice(0, 4));
-    const htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
-    const rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
-    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' (has the page changed?)');
+    // The last roll call there is: this year's, or, before this year's first vote (the new Congress has not voted yet), last year's.
+    let year = Number(getTodayDateET().slice(0, 4));
+    let htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+    let rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    if (!rollNumbers.length) {
+      year -= 1;
+      htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+      rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    }
+    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' or the year before (has the page changed?)');
 
     // Get the most recent roll number
     const latestRoll = rollNumbers.length > 0 ? rollNumbers[0] : null;
@@ -5585,7 +5591,8 @@ async function handleCongressIndex() {
     return new Response(JSON.stringify({ 
       htmlData: htmlText,
       rollNumbers: rollNumbers,
-      latestRollNumber: latestRoll ? latestRoll.rollNumber : null
+      latestRollNumber: latestRoll ? latestRoll.rollNumber : null,
+      year
     }), {
       headers: {
         ...CORS_HEADERS,
