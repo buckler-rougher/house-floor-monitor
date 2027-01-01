@@ -138,4 +138,15 @@ await ok('on staging only the panel notices route is reached, and it goes to the
   assert.strictEqual(hit, 'https://api-staging.evanhollander.org/house-floor/api/admin/panel-notices');
 });
 
+await ok('on staging the whip label route goes to the staging Worker, and on the real host to the real one', async () => {
+  const cookie = await session();
+  for (const [host, want] of [[ADMIN_STAGING_HOST, 'https://api-staging.evanhollander.org/house-floor/api/admin/whip-label'], [ADMIN_HOST, 'https://api.evanhollander.org/house-floor/api/admin/whip-label']]) {
+    const r = new Request('https://' + host + '/admin/api/whip-label', { method: 'POST', headers: { cookie, 'sec-fetch-site': 'same-origin' }, body: '{}' });
+    let hit = '';
+    const res = await adminGate({ request: r, env: ENV }, new URL(r.url), async (u) => { hit = String(u); return new Response('{}', { status: 200 }); });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(hit, want);
+  }
+});
+
 console.log(`\n${n} passed`);
