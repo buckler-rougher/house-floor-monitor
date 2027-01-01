@@ -24,7 +24,7 @@ const API = 'https://api.evanhollander.org/senate-floor/api';
 
 // Only used if the payload omits it: a Congress starts in each odd year, and
 // the 119th began in 2025.
-const CONGRESS_FALLBACK = 119 + Math.floor((new Date().getFullYear() - 2025) / 2);
+const CONGRESS_FALLBACK = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January: lib/congress-clock.js
 
 // Day-first, matching the House board: fmtDate and fmtDateLong are lib/util.js, shared.
 

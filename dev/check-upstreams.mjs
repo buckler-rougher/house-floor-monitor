@@ -44,9 +44,10 @@ const only = args.includes('--worker') ? 'worker' : args.includes('--direct') ? 
 const API = process.env.API_BASE || 'https://api.evanhollander.org';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36';
 const year = Number(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 4));
-const congress = 119;
+const CC = require(join(ROOT, 'lib/congress-clock.js'));
+const congress = CC.congressAt(Date.now());   // by the clock: noon Eastern on 3 January
 const todayEt = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', year: 'numeric' });   // MM/DD/YYYY
-const senateSession = year % 2 ? 1 : 2;
+const senateSession = CC.sessionAt(Date.now());
 
 const get = async (url, { ms = 30_000, headers = {} } = {}) => {
   const r = await fetch(url, { headers: { 'User-Agent': UA, ...headers }, signal: AbortSignal.timeout(ms), redirect: 'follow' });
@@ -171,7 +172,8 @@ const CHECKS = [
     const r = await get(`${API}/house-floor/api/last-session-date`, { headers: { Origin: 'https://house-floor.evanhollander.org' } });
     const d = JSON.parse(r.text).date;
     if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) throw new Error(`last-session-date gave ${d}`);
-    return `https://www.govinfo.gov/content/pkg/CCAL-119hcal-${d}/html/CCAL-119hcal-${d}-pt0.htm`;
+    const cd = CC.congressAt(Date.parse(`${d}T17:00:00Z`));   // the Congress of that sitting day
+    return `https://www.govinfo.gov/content/pkg/CCAL-${cd}hcal-${d}/html/CCAL-${cd}hcal-${d}-pt0.htm`;
   }, (r) => {
     if (r.status !== 200) return { fail: `HTTP ${r.status}` };
     const c = HouseCalendar.parse(r.text);

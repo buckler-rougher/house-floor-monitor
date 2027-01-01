@@ -25,14 +25,7 @@ const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="
 
 // Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
-const CURRENT_CONGRESS = (function() {
-    // A Congress begins at noon Eastern (17:00 UTC) on 3 January of each odd year, not at midnight; the same rule as the Worker's congressAt().
-    const ms = Date.now();
-    let y = new Date(ms).getUTCFullYear();
-    if (y % 2 === 0) y -= 1;
-    if (ms < Date.UTC(y, 0, 3, 17)) y -= 2;
-    return 118 + (y - 2023) / 2;
-}());
+const CURRENT_CONGRESS = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January of each odd year: lib/congress-clock.js, loaded before this file
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
     const s = n % 100;
@@ -3748,7 +3741,8 @@ function applyCongressBanner() {
     if (!el) return;
     const day = window.__replay && window.__replay.day;
     if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
+    // By the clock, not the Clerk's member file: that file changes when the Clerk publishes it, which is not necessarily at noon on 3 January.
+    el.textContent = CongressClock.now().banner;
 }
 window.applyCongressBanner = applyCongressBanner;
 
