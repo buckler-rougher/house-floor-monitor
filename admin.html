@@ -188,6 +188,36 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-wl">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-wl">Whip label</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">What the board calls the whip whose notices it republishes. On Automatic it says Democratic Whip until 12 noon EST on 03 January 2027, then Majority Whip, on pages that are already open too. The other two choices force one wording until you change it back: Democratic Whip is the kill switch. Open pages follow within a minute.</p>
+            <form class="adm-form" id="wl-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <span class="suggest-label" id="wl-m-l">WORDING</span>
+                        <div class="bills-sort-switcher" id="wl-m" role="group" aria-labelledby="wl-m-l">
+                            <button type="button" class="bills-sort-btn active" data-v="auto" aria-pressed="true">Automatic</button>
+                            <button type="button" class="bills-sort-btn" data-v="democratic" aria-pressed="false">Democratic Whip</button>
+                            <button type="button" class="bills-sort-btn" data-v="majority" aria-pressed="false">Majority Whip</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wl-at">SWITCH TIME <span class="suggest-opt">(optional, Eastern time; replaces 12 noon on 03 January 2027, for trying it on staging)</span></label>
+                        <input class="suggest-input" id="wl-at" type="datetime-local">
+                    </div>
+                </div>
+                <p class="adm-say" id="wl-now" role="status"></p>
+                <p class="adm-say" id="wl-say" role="status"></p>
+                <button type="submit" class="adm-add" id="wl-add">Save</button>
+            </form>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-bo">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-bo">Hide or fix a bill</span>
@@ -341,6 +371,7 @@
         <div class="adm-body" id="hand"></div>
     </section>
 </main>
+<script src="lib/whip-label.js"></script>
 <script src="lib/whats-new.js"></script>
 <script src="lib/util.js"></script>
 <script src="lib/committees.js"></script>
