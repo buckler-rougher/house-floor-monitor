@@ -16,7 +16,7 @@ const require = createRequire(import.meta.url);
 const MS = require('../lib/member-stats-core.js');
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : d; };
-const byDate = () => { const n = new Date(), y = n.getUTCFullYear(), eff = n.getUTCMonth() > 0 || n.getUTCDate() >= 3 ? y : y - 1, start = eff % 2 === 0 ? eff - 1 : eff; return 118 + (start - 2023) / 2; };
+const byDate = () => require('../lib/congress-clock.js').congressAt(Date.now());   // noon Eastern on 3 January, not midnight UTC
 const CONGRESS = Number(arg('congress', byDate()));
 const API = arg('api', 'https://api.evanhollander.org/house-floor');
 const FROM = arg('from', 'https://github.com/buckler-rougher/house-floor-monitor/releases/download/member-data');
