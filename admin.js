@@ -439,6 +439,47 @@
     } catch (err) { boSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => { try { if (!STAGING) bo.map = await boCall('GET'); } catch (err) { boSay(err.message, 'bad'); } drawBo(); })();
+  // ── Whip label ──────────────────────────────────────────────────────────────
+  // Automatic, or forced to the old wording (the kill switch) or the new one; an optional switch time (typed in Eastern time) replaces 12 noon on 03 January 2027. The saved setting is read by every open page (lib/whip-label.js).
+  const WL_SAVE = '/admin/api/whip-label';
+  const wl = { mode: 'auto', switchAt: null, title: 'leader' };
+  const wlSay = (text, kind) => { const x = $('wl-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const wlCall = async (method, body) => {
+    const r = await fetch(WL_SAVE, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j;
+  };
+  // Eastern wall-clock "2027-01-03T12:00" <-> an ISO moment, by asking Intl what Eastern time it is (no offset table to get wrong)
+  const etParts = (ms) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  const toEt = (iso) => { if (!iso) return ''; const p = etParts(Date.parse(iso)); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+  const fromEt = (local) => {
+    if (!local) return null;
+    const asUtc = Date.parse(local + ':00Z');
+    let guess = asUtc;
+    for (let i = 0; i < 2; i++) { const p = etParts(guess); guess += asUtc - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`); }
+    return new Date(guess).toISOString();
+  };
+  // the SHOW control: Automatic and Democratic Whip are modes; Majority Leader and Majority Whip force the new wording with that title
+  const wlPick = () => { pick($('wl-m'), wl.mode === 'majority' ? wl.title : wl.mode, 'v'); pick($('wl-t'), wl.title, 'v'); };
+  const wlShow = (j) => {
+    wl.mode = j.mode; wl.switchAt = j.switchAt || null; wl.title = j.title === 'whip' ? 'whip' : 'leader';
+    wlPick(); $('wl-at').value = toEt(wl.switchAt);
+    const w = globalThis.WhipLabel.resolve(wl, Number.isFinite(j.now) ? j.now : Date.now());
+    $('wl-now').textContent = 'Showing now: ' + globalThis.WhipLabel.LABELS[globalThis.WhipLabel.keyOf(w, wl)].name + (wl.mode === 'auto' ? ' (Automatic)' : ' (forced)') + '.';
+  };
+  $('wl-m').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; const v = b.dataset.v; if (v === 'leader' || v === 'whip') { wl.mode = 'majority'; wl.title = v; } else wl.mode = v; wlPick(); });
+  $('wl-t').addEventListener('click', (e) => { const b = e.target.closest('.bills-sort-btn'); if (!b) return; wl.title = b.dataset.v; wlPick(); });
+  $('wl-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); wlSay('');
+    const btn = $('wl-add'); btn.disabled = true;
+    try {
+      wlShow(await wlCall('POST', { mode: wl.mode, switchAt: fromEt($('wl-at').value), title: wl.title }));
+      wlSay('Saved. Open pages follow within a minute.', 'good');
+    } catch (err) { wlSay(err.message, 'bad'); } finally { btn.disabled = false; }
+  });
+  (async () => { try { wlShow(await wlCall('GET')); } catch (err) { wlSay(err.message, 'bad'); } })();
   // ── Panel notices ───────────────────────────────────────────────────────────
   // The panels to choose from are read off the two pages themselves (each panel with a heading and an id), so a new panel shows up here without a change to this file.
   const PN_SAVE = '/admin/api/notices';
