@@ -4,7 +4,7 @@
 //   node dev/house-rules-redline-page.mjs
 //
 // The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in lib/house-rule-clauses.js with the operations in dev/rules-redline-changes.mjs applied, and checked against the
-// resolution's own quoted text). Nothing here is written by hand or by a model. Only clauses the resolution touches are on the page; the rest are on /house-rules.
+// resolution's own quoted text). Nothing here is written by hand or by a model. Every rule and clause is on the page; the ones the resolution touches carry the redline.
 import fs from 'node:fs';
 import { SITE_FOOTER } from './site-footer.mjs';
 import { SITE_HEADER } from './site-header.mjs';
@@ -65,30 +65,37 @@ function rows(segs, status) {
 const note = (c) => { const ch = RL.changes.find((x) => x.id === c.change.split(',')[0]); return ch ? `<span class="rl-cite">${esc(ch.cite)}</span> ${esc(ch.title)}` : ''; };
 const STATUS = { new: 'New clause', removed: 'Struck', renumbered: 'Renumbered', changed: '' };
 
-const rulesWith = ROMAN.filter((r) => RL.rules[r] || RL.newRules[r]);
-let clauseTotal = 0;
+const rulesWith = ROMAN.filter((r) => DOC.rules[r] || RL.newRules[r]);
+let clauseTotal = 0; let touched = 0;
+// an untouched clause is its 119th text, drawn the same way as a changed one
+const plainClause = (r, n) => { const c = DOC.rules[r][n]; return { status: 'same', heading: c.heading || null, segs: [['s', c.text]] }; };
 const body = rulesWith.map((r) => {
   const isNew = !!RL.newRules[r];
   const title = isNew ? RL.newRules[r].title : DOC.titles[r] || '';
-  let items;
-  if (isNew) items = Object.keys(RL.newRules[r].clauses).map((n) => ({ n, v: { status: 'new', heading: RL.newRules[r].clauses[n].heading, change: RL.newRules[r].change, segs: [['i', RL.newRules[r].clauses[n].text]] } }));
-  else items = Object.keys(RL.rules[r]).map((n) => ({ n, v: RL.rules[r][n] }));
-  items.sort((a, b) => Number(a.n) - Number(b.n));
-  clauseTotal += items.length;
+  const map = new Map();   // clause number -> view
+  if (isNew) for (const n of Object.keys(RL.newRules[r].clauses)) map.set(n, { status: 'new', heading: RL.newRules[r].clauses[n].heading, change: RL.newRules[r].change, segs: [['i', RL.newRules[r].clauses[n].text]] });
+  else {
+    const was = new Set(Object.values(RL.rules[r] || {}).filter((v) => v.status === 'renumbered').map((v) => String(v.was)));
+    for (const n of Object.keys(DOC.rules[r])) if (!(RL.rules[r] && RL.rules[r][n]) && !was.has(n)) map.set(n, plainClause(r, n));
+    for (const [n, v] of Object.entries(RL.rules[r] || {})) map.set(n, v);
+  }
+  const items = [...map.entries()].map(([n, v]) => ({ n, v })).sort((a, b) => Number(a.n) - Number(b.n));
+  clauseTotal += items.length; touched += items.filter((x) => x.v.status !== 'same').length;
   const clauses = items.map(({ n, v }) => {
-    const only = v.status === 'new' ? ' rl-only-new' : v.status === 'removed' ? ' rl-only-old' : '';
+    const same = v.status === 'same';
+    const only = v.status === 'new' ? ' rl-only-new' : v.status === 'removed' ? ' rl-only-old' : same ? ' rl-same' : '';
     const was = v.status === 'renumbered' ? ` <span class="rl-was">was clause ${esc(v.was)}</span>` : '';
     const tag = STATUS[v.status] ? `<span class="rl-status rl-status-${v.status}">${STATUS[v.status]}</span>` : '';
     const absent = v.status === 'new' ? `<div class="rl-absent rl-absent-old">Not in the 119th rules.</div>` : v.status === 'removed' ? `<div class="rl-absent rl-absent-new">Struck from the 120th draft.</div>` : '';
     return `            <div class="rules-page-clause${only}" id="${clauseId(r, n)}">
                 <h3>Clause ${esc(n)}${was}${v.heading ? ` <span>${esc(v.heading)}</span>` : ''} ${tag}</h3>
-                <div class="rl-note">${note(v)}</div>
-${absent}                <div class="rl-body">
+${same ? '' : `                <div class="rl-note">${note(v)}</div>\n`}${absent}                <div class="rl-body">
 ${rows(v.segs, v.status)}
                 </div>
             </div>`;
   }).join('\n');
-  return `        <section class="rules-page-rule${isNew ? ' rl-rule-new' : ''}" id="${ruleId(r)}" data-toc="${esc(`${r} · ${title}`)}">
+  const rcount = RL.rules[r] || isNew;
+  return `        <section class="rules-page-rule${isNew ? ' rl-rule-new' : ''}${rcount ? ' rl-rule-changed' : ''}" id="${ruleId(r)}" data-toc="${esc(`${r} · ${title}`)}">
             <h2><span class="rules-page-num">Rule ${r}</span> ${esc(title)}${isNew ? ' <span class="rl-status rl-status-new">New rule</span>' : ''}</h2>
 ${clauses}
         </section>`;
@@ -118,7 +125,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=a10e933644">
+    <link rel="stylesheet" href="styles.house.css?v=9a65f5a1c1">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -126,7 +133,7 @@ const html = `<!DOCTYPE html>
 <body>
 ${SITE_HEADER}
 
-    <main class="rules-page rl-page" data-view="redline">
+    <main class="rules-page rl-page" data-view="redline" data-scope="all">
         <div class="rules-page-intro">
             <div class="rules-page-top">
                 <div class="rules-page-eyebrow">119th Congress to 120th Congress draft</div>
@@ -135,7 +142,7 @@ ${SITE_HEADER}
             <h1>Rules of the House: redline</h1>
             <div class="rules-page-meta">
                 <span><b>${RL.changes.length}</b> changes</span>
-                <span><b>${clauseTotal}</b> clauses touched</span>
+                <span><b>${touched}</b> of <b>${clauseTotal}</b> clauses changed</span>
                 <span class="rules-page-date">Draft dated <b>${esc(dateText(RL.source.date))}</b></span>
             </div>
             <div class="rl-switch-row">
@@ -144,11 +151,15 @@ ${SITE_HEADER}
                     <button type="button" class="bills-sort-btn active" data-view="redline" aria-pressed="true">Redline</button>
                     <button type="button" class="bills-sort-btn" data-view="new" aria-pressed="false">120th draft</button>
                 </div>
+                <div class="bills-sort-switcher rl-switch rl-scope" role="group" aria-label="Which clauses to show">
+                    <button type="button" class="bills-sort-btn active" data-scope="all" aria-pressed="true">All clauses</button>
+                    <button type="button" class="bills-sort-btn" data-scope="changed" aria-pressed="false">Changed only</button>
+                </div>
             </div>
         </div>
 
         <div class="rl-lede">
-            <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown. Clauses the draft leaves alone are on <a href="/house-rules">Rules of the House</a>.</p>
+            <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p>
             <details class="rl-changes"><summary>All ${RL.changes.length} changes</summary><ol>
 ${changeList}
             </ol></details>
@@ -165,10 +176,10 @@ ${SITE_FOOTER}
     <script defer src="lib/site-footer.js?v=034a3531a9"></script>
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
-    <script defer src="lib/rules-redline.js?v=00227e6360"></script>
+    <script defer src="lib/rules-redline.js?v=052a82284d"></script>
     <script defer src="lib/page-search.js?v=91aa893dd6"></script>
 </body>
 </html>
 `;
 fs.writeFileSync(path.join(root, 'house-rules-redline.html'), html);
-console.log(`${rulesWith.length} rules, ${clauseTotal} clauses, ${Math.round(html.length / 1024)} KB -> house-rules-redline.html`);
+console.log(`${rulesWith.length} rules, ${clauseTotal} clauses (${touched} changed), ${Math.round(html.length / 1024)} KB -> house-rules-redline.html`);

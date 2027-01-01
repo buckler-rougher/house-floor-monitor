@@ -33,4 +33,6 @@ assert.strictEqual(RL.changes.length, 36);
 // the page carries every clause
 const html = fs.readFileSync(path.join(root, 'house-rules-redline.html'), 'utf8');
 assert.ok(html.includes('id="rule-xxviii"') && html.includes('id="rule-xi-clause-2"'));
+// the whole rules are on the page, not only the changed clauses: every clause of the 119th rules has its anchor
+for (const [rule, clauses] of Object.entries(DOC.rules)) for (const n of Object.keys(clauses)) assert.ok(html.includes(`id="rule-${rule.toLowerCase()}-clause-${n}"`), `rule ${rule} clause ${n} is missing from the redline page`);
 console.log(`rules-redline: ${checked} changed clauses reconcile with the 119th text`);
