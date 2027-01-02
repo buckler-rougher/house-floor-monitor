@@ -30,6 +30,8 @@ assert.strictEqual(RL.rules.XXIII[24].was, '22');
 assert.strictEqual(RL.rules.XVII[11].status, 'new');
 assert.deepStrictEqual(Object.keys(RL.newRules.XXVIII.clauses), ['1', '2', '3', '4']);
 assert.strictEqual(RL.changes.length, 36);
+for (const c of RL.changes) assert.ok(c.page >= 2 && c.page <= 70 && c.find, `${c.cite} has no PDF page and search phrase`);
+assert.strictEqual(RL.changes.find((c) => c.id === 'f').page, 4);
 // the page carries every clause
 const html = fs.readFileSync(path.join(root, 'house-rules-redline.html'), 'utf8');
 assert.ok(html.includes('id="rule-xxviii"') && html.includes('id="rule-xi-clause-2"'));

@@ -1,0 +1,49 @@
+# Records when the Clerk, the Senate and Congress.gov switch to calling it the 120th Congress (dev/track-clerk-congress.mjs). The boards follow the clock, not these files; this is so we know how late the files are.
+#
+# Seven runs back to back, each looking every 20 seconds for 5 hours 40 minutes, from 10:30 AM EST on 03 January 2027 (15:30 UTC) to about 08:10 PM EST on 05 January. GitHub starts scheduled jobs
+# late, sometimes by many minutes, so the runs overlap in intent and queue one after another.
+# Uses the repository secret CONGRESS_API_KEY for Congress.gov's own answer when it is set (it is never printed); without it the other three sources are still recorded.
+#
+# READING IT: Actions tab, "Track Clerk Congress", open a run, download the artifact `clerk-congress-log-<run number>` (one JSON line per change; kept 30 days). The same lines are in the run's own log.
+# A line with "source":"clerk-member-file" and a new "congress" is the moment the Clerk's file changed. Start one by hand any time with "Run workflow".
+name: Track Clerk Congress
+
+on:
+  schedule:
+    - cron: '30 15 3 1 *'
+    - cron: '10 21 3 1 *'
+    - cron: '50 2 4 1 *'
+    - cron: '30 8 4 1 *'
+    - cron: '10 14 4 1 *'
+    - cron: '50 19 4 1 *'
+    - cron: '30 1 5 1 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: track-clerk-congress
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Look at the files
+        env:
+          CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
+        run: node dev/track-clerk-congress.mjs 340 20
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clerk-congress-log-${{ github.run_number }}
+          path: clerk-congress.log
+          retention-days: 30
+          if-no-files-found: ignore
