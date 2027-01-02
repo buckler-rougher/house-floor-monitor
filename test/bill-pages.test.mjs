@@ -182,7 +182,7 @@ await ok('the search reads plain English: Congress, kind, status, sponsor, party
   assert.deepStrictEqual([Q('Senate bills by Republicans').types, Q('Senate bills by Republicans').party], [['s'], 'R']);
   assert.strictEqual(Q('House resolutions sponsored by Rep. Pingree').sponsor, 'pingree');
   assert.deepStrictEqual([Q('republican health bills that passed').party, Q('republican health bills that passed').free, Q('republican health bills that passed').status], ['R', 'health', 'passed']);
-  assert.strictEqual(Q('democratic resolutions').party, 'D');
+  assert.strictEqual(Q('democratic resolutions').party, 'D'); assert.strictEqual(Q('dem health bills').party, 'D'); assert.strictEqual(Q('bills from dems').party, 'D'); assert.strictEqual(Q('repub energy bills').party, 'R');
   assert.strictEqual(Q('veterans').free, 'veterans');
   assert.strictEqual(Q('hr 5 from 15').congress, 0, 'a number that is not a Congress is left alone');
   assert.deepStrictEqual([Q('war powers passed 119').congress, Q('war powers passed 119').free, Q('war powers passed 119').status], [119, 'war powers', 'passed']);
