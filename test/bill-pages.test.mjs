@@ -13,6 +13,7 @@ import { parseFull, indexRow, bestTitle } from '../dev/billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 await import('../functions/_board-util-shim.js');
 await import('../lib/committees.js');
+await import('../lib/congress-bills.js');
 const BP = require('../lib/bill-page-render.js');
 const BI = require('../lib/bills-index-render.js');
 const BT = require('../lib/bill-text-render.js');
@@ -100,6 +101,7 @@ await ok('a bill with almost nothing in it still draws, and an unknown bill gets
   assert.ok(r.html.includes('>S 9</span>') && r.html.includes('bill-modal-title">Tiny Act') && r.html.includes('not written a summary'));
   for (const id of ['actions', 'votes', 'cosponsors', 'amendments', 'related', 'subjects', 'titles', 'text', 'reports', 'cbo', 'notes', 'authority']) assert.ok(r.html.includes(`id="${id}"`), `${id} is shown even when empty`);
   assert.ok(r.html.includes('bp-empty">None'), 'an empty section says None');
+  assert.ok(r.html.includes('id="bill-copy-link"') && r.html.includes('View from GPO'), 'the modal\'s Copy link button and the GPO button');
   assert.ok(!/congress\.gov\/member/.test(r.html), 'members open the Members window, not Congress.gov');
   const nf = BP.notFound({ congress: 119, type: 'hr', number: 99999 });
   assert.ok(nf.html.includes('HR 99999 is not in the data'));
