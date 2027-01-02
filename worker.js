@@ -4,6 +4,8 @@
 // Shared with app.js; see lib/bill-id.js for why bill ids must never be
 // compared as raw strings. Side-effect import: the file assigns globalThis.BillId.
 import './lib/bill-id.js';
+// Which Congress and session it is, by the clock (noon Eastern on 3 January): lib/congress-clock.js, shared with both boards.
+import './lib/congress-clock.js';
 import './lib/crec-index.js';
 // Measures added to the weekly schedule by hand (the admin page): see lib/manual-bills.mjs.
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
@@ -12,9 +14,11 @@ import { cleanEntries as cleanWhatsNew } from './lib/whats-new-store.mjs';
 // Committee marks (monogram, color, logo, other names) kept by hand on the admin page: see lib/committee-marks-store.mjs.
 import { cleanMarks as cleanCommitteeMarks, logoId as committeeLogoId } from './lib/committee-marks-store.mjs';
 // Bills hidden, or given a status, by hand on the admin page: see lib/bill-overrides.mjs.
-import { cleanBillOverride, applyBillChange, applyPipelineOverrides } from './lib/bill-overrides.mjs';
+import { cleanBillOverride, applyBillChange, applyPipelineOverrides, currentOnly } from './lib/bill-overrides.mjs';
 // A line under a panel's heading, set by hand on the admin page: see lib/panel-notices-store.mjs.
 import { cleanPanelNotice } from './lib/panel-notices-store.mjs';
+// What the whip is called (Democratic Whip, then Majority Leader), with a kill switch on the admin page: see lib/whip-label.js.
+import { readSetting, cleanWhipLabel } from './lib/whip-label-store.mjs';
 // Who is speaking on the floor, derived from the Clerk's captions; see
 // lib/floor-speaker.js for why the caption labels themselves are useless.
 import './lib/floor-speaker.js';
@@ -240,14 +244,8 @@ const DOMEWATCH_CONFIG = {
 // epoch (1970) during module-global initialization, so evaluating this at load time yields
 // the wrong Congress (91) and every Congress.gov call 404s. handleRequest() reassigns
 // CURRENT_CONGRESS on each request, where Date reflects real (request-time) wall-clock.
-function computeCurrentCongress() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const isAfterJan3 = now.getMonth() > 0 || now.getDate() >= 3;
-  const effectiveYear = isAfterJan3 ? year : year - 1;
-  const startYear = effectiveYear % 2 === 0 ? effectiveYear - 1 : effectiveYear;
-  return 118 + (startYear - 2023) / 2;
-}
+function congressAt(ms) { return globalThis.CongressClock.congressAt(ms); }
+function computeCurrentCongress() { return congressAt(Date.now()); }
 let CURRENT_CONGRESS = computeCurrentCongress();
 // Physical KV storage lifetime for all cached entries.
 // Entries never auto-expire so we always have a previous value to compare against.
@@ -343,7 +341,8 @@ async function fetchRSSFeed(url, timeoutMs = 8000) {
       let said = '';
       try { said = (await response.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160); } catch { /* no body */ }
       const server = response.headers.get('server') || '';
-      throw new Error(`HTTP ${response.status}: ${response.statusText}${server ? ` [server: ${server}]` : ''}${said ? ` [said: ${said}]` : ''}`);
+      console.warn('[source]', response.status, server, said);   // the source's own words go to the log, not to the visitor
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
     return await response.text();
@@ -779,9 +778,10 @@ async function handleImageProxy(request) {
     const resp = await fetch(fetchUrl, { signal: AbortSignal.timeout(8000) });
     const type = resp.headers.get('content-type') || '';
     // an upstream error or a page that is not a picture is not passed on as one (it used to go out as a 200 and be kept for a day)
-    if (!resp.ok || !/^image\//i.test(type)) return new Response('Failed', { status: 502, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
+    // raster pictures only: an SVG can carry script, and it would run as this origin
+    if (!resp.ok || !/^image\/(jpe?g|png|gif|webp|avif)\b/i.test(type)) return new Response('Failed', { status: 502, headers: { ...CORS_HEADERS, 'Cache-Control': 'no-store' } });
     return new Response(resp.body, {
-      headers: { ...CORS_HEADERS, 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' }
+      headers: { ...CORS_HEADERS, 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=86400' }
     });
   } catch (e) { return new Response('Failed', { status: 502, headers: CORS_HEADERS }); }
 }
@@ -883,7 +883,7 @@ function offScheduleBills(onSchedule, titles, statuses, dates = {}, moments = {}
   return out;
 }
 
-export { pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature };
+export { congressAt, pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature };
 
 // ── Proceedings → Bill Status ────────────────────────────────────────────────
 // Convert a Congress.gov bill URL to our canonical bill ID string.
@@ -1706,7 +1706,7 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
 const BILL_ENRICH_TTL = 6 * 60 * 60; // in-memory freshness window (6 hours)
 
 async function getCachedBillEnrichment(env, billId) {
-  const key = `bill-enrich-v3:${billId}`;
+  const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
   const mem = _mGet(key);
   if (mem) return JSON.parse(mem);
   if (!env?.HLS_CACHE) return null;
@@ -1718,7 +1718,7 @@ async function getCachedBillEnrichment(env, billId) {
 }
 
 async function setCachedBillEnrichment(env, billId, data) {
-  const key = `bill-enrich-v3:${billId}`;
+  const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
   const body = JSON.stringify(data);
   _mSet(key, body, BILL_ENRICH_TTL * 1000);
   if (!env?.HLS_CACHE) return;
@@ -2497,7 +2497,10 @@ async function _fetchBills(request, env) {
     const allBills = [...ruleBills, ...suspensionBills, ...mayBeConsideredBills];
     // The week the list is FOR: the current week's entry, or the prior week's when the current one is not out yet.
     const statusFloorISO = (matchingEntries.length ? currentWeekStart : priorWeekStart).toISOString().slice(0, 10);
-    if (!quick) await Promise.all(allBills.map(async (bill) => {
+    // A week that belongs to a LATER Congress than the one Congress.gov is being read for (the 120th's first week, listed before noon on 03 January 2027) is not enriched: "H.R. 1" would
+    // otherwise resolve to the 119th's bill of that number (the One Big Beautiful Bill Act). Those bills show the schedule's own title until the new Congress begins.
+    const weekCongress = congressAt(Date.parse(`${statusFloorISO}T12:00:00-05:00`));
+    if (!quick && weekCongress === CURRENT_CONGRESS) await Promise.all(allBills.map(async (bill) => {
       // Check KV cache first; avoids hitting Congress.gov on warm loads
       const enrichCached = await getCachedBillEnrichment(env, bill.id);
       let congressStatus, summary, meta;
@@ -2868,10 +2871,8 @@ async function handleMemberData(env) {
 // that wants a live Senate vote count has to come from somewhere else, and
 // whether that somewhere exists is what dev/senate-rollcall-probe.mjs measures.
 function senateSession() {
-  // A Congress runs two sessions, one per calendar year, starting in the odd
-  // year. The 119th began in 2025, so 2026 is session 2.
-  const startYear = 2025 + (CURRENT_CONGRESS - 119) * 2;
-  return new Date().getFullYear() > startYear ? 2 : 1;
+  // Two sessions a Congress, one per calendar year, each beginning at noon on 3 January (lib/congress-clock.js).
+  return globalThis.CongressClock.sessionAt(Date.now());
 }
 
 // The Senate roster, which is also the balance of power.
@@ -3602,11 +3603,13 @@ async function handleSenateBill(env, billId) {
     if (!_congressApiKey) throw new Error('bill detail: no Congress.gov key configured');
     const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}`;
     // One retry: Congress.gov is sometimes slow from the edge (a request that timed out at nine seconds took one to two the next time).
+    let recordMissing = false;   // Congress.gov says this measure does not exist in this Congress
     const callOnce = async (path, ms) => {
       const r = await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`,
         { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
       // 429 and 5xx are transient; throwing keeps kvCache from storing a hole.
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
+      if (r.status === 404 && path === '') recordMissing = true;
       if (!r.ok) return null;
       return r.json();
     };
@@ -3652,6 +3655,12 @@ async function handleSenateBill(env, billId) {
     // keep what was learned: ONE write, once the slow calls have finished (never one now and another after, as the first version did)
     if (_ctx && typeof _ctx.waitUntil === 'function') _ctx.waitUntil((async () => { if (pending.length) await Promise.all(pending); await flushBag(); })());
     else await flushBag();
+    // Congress.gov answered 404 for the record itself: the measure does not exist in this Congress (yet). Said plainly, never served as another Congress's bill, and not kept, so it appears once introduced.
+    if (recordMissing && !record) {
+      return new Response(JSON.stringify({ error: 'not-found', congress: CURRENT_CONGRESS }), {
+        status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', [KV_NO_STORE_HEADER]: '1' },
+      });
+    }
     // More than 250 cosponsors: the rest, so the support bar counts them all.
     const moreCo = await moreCosponsorPages(base, cosponsors, (path) => part(path));
     const everyCosponsor = [...(cosponsors?.cosponsors || []), ...moreCo.flatMap(p => p.json.cosponsors || [])];
@@ -4184,7 +4193,7 @@ async function handleSenateAbsences(env) {
 async function handleSenateSchedule(env) {
   return kvCache(env, 'senate-schedule-v1', 900, async () => {
     const UA = BOT_HEADERS;
-    const year = new Date().getFullYear();
+    const year = Number(getTodayDateET().slice(0, 4));   // the year in New York: UTC turns over at 7 PM EST on 31 December
     const get = (url, label) => fetchSource(url, label, { xml: true });
 
     const sched = await get('https://www.senate.gov/legislative/schedule/floor_schedule.xml', 'floor schedule');
@@ -4351,7 +4360,7 @@ async function handleSenateSessionDaysSource(request, env) {
 
       // Best-effort, as handleSenateSchedule: the annual file is tentative and may not exist yet.
       let annual = null;
-      const year = new Date().getFullYear();
+      const year = Number(getTodayDateET().slice(0, 4));
       const annualUrl = `https://www.senate.gov/legislative/${year}_schedule.xml`;
       try {
         const a = await fetchSource(annualUrl, 'annual schedule', { xml: true });
@@ -4932,7 +4941,7 @@ async function handleChamberPipeline(env, board) {
       let st = null;
       let raw0 = ''; try { raw0 = (env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || ''; st = JSON.parse(raw0 || 'null'); } catch { st = null; }
       if (!st || !st.bills) st = { cursors: {}, bills: {} };
-      const start = '2025-01-03T00:00:00Z';
+      const start = `${globalThis.CongressClock.startIso(CURRENT_CONGRESS)}T00:00:00Z`;   // this Congress's first day, not the 119th's
       const budget = Number(env?.PIPELINE_PAGES) || 36;   // pages a run may ask for (the subrequest limit is 50; a test lowers it)
       let pages = 0;
       const done = {};
@@ -5413,7 +5422,7 @@ async function handleAppropriationsOverrides(request, env) {
   if (body && (body.action === 'attach' || body.action === 'unattach')) {
     const { short, number, clear, error } = AP.cleanAttach(body);
     if (error) return say(400, { error });
-    if (clear) delete attached[short]; else attached[short] = { number, at: today };
+    if (clear) delete attached[short]; else attached[short] = { number, at: today, congress: CURRENT_CONGRESS };
     try { await env.HLS_CACHE.put(APPROPS_ATTACHED_KEY, JSON.stringify(attached)); } catch { return say(503, { error: 'The bill could not be attached just now. Nothing was changed.' }); }
     _mSet(APPROPS_ATTACHED_KEY, JSON.stringify(attached), 30_000);
     // the kept answer holds the old list of bills: drop it so the next load reads the new one
@@ -5570,10 +5579,16 @@ async function handleCongressIndex() {
     // The Clerk's old index page (evs/<year>/index.asp) is gone; lib/clerk-votes.js reads the
     // listing that replaced it. Nothing found is an error, not a null latest roll: the board
     // would show an old vote as the last one.
-    const year = Number(getTodayDateET().slice(0, 4));
-    const htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
-    const rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
-    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' (has the page changed?)');
+    // The last roll call there is: this year's, or, before this year's first vote (the new Congress has not voted yet), last year's.
+    let year = Number(getTodayDateET().slice(0, 4));
+    let htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+    let rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    if (!rollNumbers.length) {
+      year -= 1;
+      htmlText = await fetchRSSFeed(globalThis.ClerkVotes.listUrl(year));
+      rollNumbers = globalThis.ClerkVotes.parseRolls(htmlText, year);
+    }
+    if (!rollNumbers.length) throw new Error('the Clerk vote listing had no roll calls for ' + year + ' or the year before (has the page changed?)');
 
     // Get the most recent roll number
     const latestRoll = rollNumbers.length > 0 ? rollNumbers[0] : null;
@@ -5581,7 +5596,8 @@ async function handleCongressIndex() {
     return new Response(JSON.stringify({ 
       htmlData: htmlText,
       rollNumbers: rollNumbers,
-      latestRollNumber: latestRoll ? latestRoll.rollNumber : null
+      latestRollNumber: latestRoll ? latestRoll.rollNumber : null,
+      year
     }), {
       headers: {
         ...CORS_HEADERS,
@@ -5605,10 +5621,12 @@ async function handleCongressIndex() {
 
 async function handleRollCall(rollNumber, year) {
   try {
-    const currentYear = /^20\d\d$/.test(year || '') ? year : new Date().getFullYear();   // an earlier year for the time machine
+    const currentYear = /^20\d\d$/.test(year || '') ? year : getTodayDateET().slice(0, 4);   // an earlier year for the time machine; the year in New York (UTC turns over at 7 PM EST on 31 December, when the Clerk's 2027 file for roll 383 does not exist)
     const rollUrl = `https://clerk.house.gov/evs/${currentYear}/roll${rollNumber}.xml`;
     const xmlText = await fetchRSSFeed(rollUrl);
-    
+    // The Clerk answers a missing roll with a 200 and an "Error sanitizing file" stub. That is not a vote: say so, so no board reads it as a roll where nobody was missing.
+    if (!/<rollcall-vote/.test(xmlText) || !/<recorded-vote>/.test(xmlText)) throw new Error('the Clerk has no roll call file there yet');
+
     return new Response(xmlText, {
       headers: {
         ...CORS_HEADERS,
@@ -5846,7 +5864,7 @@ async function handleSpecialRule(env, nRaw) {
   if (!Number.isInteger(n) || n < 1 || n > 99999) return new Response(JSON.stringify({ error: 'n must be a resolution number' }), { status: 400, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
   const today = getTodayDateET(); const iso = `${today.slice(0, 4)}-${today.slice(4, 6)}-${today.slice(6, 8)}`;
   return kvCache(env, `special-rule-${n}-${iso}-v3`, 600, async () => {
-    const KEY = `special-rules-corpus-v1`;
+    const KEY = CURRENT_CONGRESS === 119 ? 'special-rules-corpus-v1' : `special-rules-corpus-v1-${CURRENT_CONGRESS}`;   // resolution numbers start over each Congress: H.Res. 5 of the 120th is not the 119th's
     const state = (env.HLS_CACHE && await env.HLS_CACHE.get(KEY, 'json')) || {};
     for (const k of ['bodies', 'agreed', 'none', 'found', 'notAdopted', 'tried']) state[k] = state[k] || {};
     const before = JSON.stringify(state);
@@ -7351,7 +7369,7 @@ async function handleReplayProbe(request, env) {
 async function handleAmendments(request, env) {
   const url = new URL(request.url);
   const slug = url.searchParams.get('bill'); // e.g. "hr-1041"
-  const congress = url.searchParams.get('congress') || '119';
+  const congress = url.searchParams.get('congress') || String(CURRENT_CONGRESS);
   if (!slug || slug.length > 40 || !/^[a-z0-9-]+$/.test(slug) || !/^\d{3}$/.test(congress)) {
     return new Response(JSON.stringify({ amendments: [], error: 'Missing or invalid bill slug' }), {
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
@@ -8095,6 +8113,8 @@ async function readBillOverrides(env) {
   const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(BILL_OVERRIDES_KEY) : null;
   let map = raw ? JSON.parse(raw) : {};
   if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
+  // Bill numbers start over with each Congress: a bill hidden, placed or retitled before this Congress began was another bill's. Those entries stay in KV (the admin page lists them) but are not applied.
+  map = currentOnly(map, globalThis.CongressClock.startIso(CURRENT_CONGRESS));
   _mSet(BILL_OVERRIDES_KEY, JSON.stringify(map), 30_000);
   return map;
 }
@@ -8180,6 +8200,40 @@ async function handleAdminPanelNotices(request, env) {
   try { await env.HLS_CACHE.put(PANEL_NOTICES_KEY, value, { expirationTtl: KV_STORAGE_TTL }); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
   _mSet(PANEL_NOTICES_KEY, value, 30_000);
   return say(200, { notices: map });
+}
+
+// ── Whip label ───────────────────────────────────────────────────────────────
+// One small KV key ({ mode, switchAt, at }), written only from /admin. GET /api/whip-label is public and answers the setting AND this server's clock in milliseconds (`now`), so a page whose own clock is off still switches at the right moment.
+// It is never cached, and the KV read is remembered for 10 seconds only, so the kill switch takes hold on every open page within about a minute.
+const WHIP_LABEL_KEY = 'whip-label-v1';
+async function readWhipLabel(env) {
+  const mem = _mGet(WHIP_LABEL_KEY);
+  if (mem) return readSetting(mem);
+  const raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(WHIP_LABEL_KEY) : null;
+  _mSet(WHIP_LABEL_KEY, raw || '', 10_000);
+  return readSetting(raw);
+}
+async function handleWhipLabel(request, env) {
+  let setting = readSetting(null);
+  try { setting = await readWhipLabel(env); } catch { /* the date decides */ }
+  return new Response(JSON.stringify({ ...setting, now: Date.now() }), { headers: { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+async function handleAdminWhipLabel(request, env) {
+  // like the panel notices: the staging Worker takes this without the token (it serves only the staging sites); the real Worker always needs it
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  if (!env?.HLS_CACHE) return say(500, { error: 'no KV' });
+  if (request.method === 'GET') {
+    try { return say(200, { ...readSetting(await env.HLS_CACHE.get(WHIP_LABEL_KEY)), now: Date.now() }); } catch { return say(503, { error: 'The saved setting could not be read just now.' }); }
+  }
+  let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+  const c = cleanWhipLabel(body, new Date().toISOString());
+  if (c.error) return say(400, { error: c.error });
+  const value = JSON.stringify({ mode: c.mode, switchAt: c.switchAt, title: c.title, at: c.at });   // saved with no expiry: a forced setting must not lapse on its own
+  try { await env.HLS_CACHE.put(WHIP_LABEL_KEY, value); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
+  _mSet(WHIP_LABEL_KEY, value, 10_000);
+  return say(200, { mode: c.mode, switchAt: c.switchAt, title: c.title, now: Date.now() });
 }
 
 // Live self-test of the Congress.gov dependency. Returns the key presence and
@@ -8361,6 +8415,10 @@ async function handleRequest(request, env) {
     return await handleAdminBillOverrides(request, env);
   } else if (path === '/api/admin/panel-notices' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminPanelNotices(request, env);
+  } else if (path === '/api/admin/whip-label' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminWhipLabel(request, env);
+  } else if (path === '/api/whip-label' && request.method === 'GET') {
+    return await handleWhipLabel(request, env);
   } else if (path === '/api/panel-notices' && request.method === 'GET') {
     return await handlePanelNotices(request, env);
   } else if (path === '/api/bill-overrides' && request.method === 'GET') {
@@ -8541,7 +8599,7 @@ async function handleRequest(request, env) {
       }
     }
     if (!rollsToFetch.length) return new Response(JSON.stringify({ error: 'no rolls to seed', latestFound, idxFirstLine }), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } });
-    const seedYear = new Date().getFullYear();
+    const seedYear = Number(getTodayDateET().slice(0, 4));
     const SEED_MONTHS = { Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11 };
     const xmlTagVal = (xml, name) => { const m = xml.match(new RegExp(`<${name}[^>]*>([^<]*)<\\/${name}>`)); return m ? m[1].trim() : null; };
     const batch = rollsToFetch.slice(0, 30);
@@ -8684,7 +8742,7 @@ function countingKv(kv, route) {
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
 // The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
-const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks)-v\d+$/;
+const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label)-v\d+$/;
 function stagingKv(env) {
   const mem = (_stagingKv ||= globalThis.MemoryKv());
   const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
@@ -8725,8 +8783,7 @@ export default {
       console.error('[worker] unhandled', request.method, new URL(request.url).pathname, e && e.message);
       // The reason is the handler's own ("house calendar: HTTP 503") and the board shows it, so it stays; the Congress.gov key, which rides in request
       // addresses, is taken out of it in case a runtime error ever quotes one.
-      const why = String((e && e.message) || 'unknown').replace(/api_key=[^&\s"']*/gi, 'api_key=').split(_congressApiKey || '\u0000').join('');
-      res = new Response(JSON.stringify({ error: `internal error: ${why}` }), {
+      res = new Response(JSON.stringify({ error: 'internal error' }), {
         status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       });
     }

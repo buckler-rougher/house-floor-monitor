@@ -29,7 +29,7 @@
           href="https://cdn.evanhollander.org/fonts/EMHMono.woff2">
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="https://cdn.evanhollander.org/fonts/EMHGrotesk.woff2">
-    <link rel="stylesheet" href="styles.house.css?v=fac388d089">
+    <link rel="stylesheet" href="styles.house.css?v=c655db4996">
     <link rel="manifest" href="house.webmanifest">
     <link rel="icon" type="image/svg+xml" href="house-favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="house-favicon.png">
@@ -1484,7 +1484,7 @@
                     <span class="panel-label" data-icon="ballot">VOTE SERIES</span>
                     <div class="panel-header-right">
                         <button class="vrec-open-btn" data-act="openVoteRecsModal">Build Vote Recs</button>
-                        <span class="panel-source">Source: <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener">Democratic Whip</a></span>
+                        <span class="panel-source">Source: <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener" data-whip="name">Democratic Whip</a></span>
                     </div>
                 </div>
                 <div class="vote-series-sub-header" id="vote-series-sub-header" hidden>
@@ -1500,12 +1500,12 @@
             <div class="whip-updates-panel" id="whip-updates">
                 <div class="panel-header">
                     <div class="whip-label-group">
-                        <span class="panel-label" data-icon="megaphone" aria-label="Democratic Whip notices"><span><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span> NOTICES</span></span>
-                        <span class="whip-info-tip" data-tooltip="We republish Democratic Whip notices for informational purposes only. Republican Whip notices are not publicly available.">?</span>
+                        <span class="panel-label" data-icon="megaphone" aria-label="Democratic Whip notices" data-whip-tpl="{name} notices" data-whip-to="aria-label"><span><span class="whip-short" data-whip="upperShort">DEM WHIP</span><span class="whip-full" aria-hidden="true" data-whip="upper">DEMOCRATIC WHIP</span> NOTICES</span></span>
+                        <span class="whip-info-tip" data-tooltip="We republish Democratic Whip notices for informational purposes only. Republican Whip notices are not publicly available." data-whip-tpl="We republish {name} notices for informational purposes only. Republican Whip notices are not publicly available." data-whip-to="data-tooltip">?</span>
                     </div>
                     <div class="panel-header-right">
                         <button class="whip-filter-btn" id="whip-filter-btn" aria-label="Filter by notice type"><svg class="whip-filter-icon" width="11" height="11" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 2h10L7 6.5V10.5L5 9.5V6.5L1 2Z" fill="currentColor"/></svg> Filter</button>
-                        <span class="panel-source">Source: <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener">Democratic Whip</a></span>
+                        <span class="panel-source">Source: <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener" data-whip="name">Democratic Whip</a></span>
                     </div>
                 </div>
                 <div class="whip-filter-dropdown" id="whip-filter-dropdown" hidden></div>
@@ -1939,7 +1939,7 @@
                         <a href="https://rules.house.gov" target="_blank" rel="noopener">Amendments (House Rules Committee)</a>
                         <a href="https://rules.house.gov/sites/evo-subsites/rules.house.gov/files/documents/houserules119thupdated.pdf" target="_blank" rel="noopener">Rules of the House (House Rules Committee)</a>
                         <a href="https://pressgallery.house.gov/member-data/casualty-list" target="_blank" rel="noopener">Casualty List (House Press Gallery)</a>
-                        <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener">Whip Notices (House Democratic Whip)</a>
+                        <a href="https://domewatch.us/whip/floor" target="_blank" rel="noopener" data-whip-tpl="Whip Notices (House {name})">Whip Notices (House Democratic Whip)</a>
                         <a href="https://congress.gov/" target="_blank" rel="noopener">Legislative Information (Congress.gov)</a>
                     </div>
                     <div class="source-group">
@@ -2046,12 +2046,13 @@
     <script defer src="lib/status-marks.js?v=c6e8386aa9"></script>
     <script defer src="lib/bill-id.js?v=9b4109e411"></script>
     <script defer src="lib/meridiem.js?v=efa51c7b77"></script>
+    <script defer src="lib/congress-clock.js"></script>
     <script defer src="lib/util.js?v=af981989c4"></script>
     <script defer src="lib/source-error.js?v=faa0d27d72"></script>
     <script defer src="lib/placeholders.js?v=468ac3f9c1"></script>
     <script defer src="lib/live-title.js?v=767c1490ef"></script>
     <script defer src="lib/welcome.js?v=835ce980b9"></script>
-    <script defer src="lib/whats-new.js?v=ed0cf24a63"></script>
+    <script defer src="lib/whats-new.js?v=a632a50c19"></script>
     <script defer src="lib/panel-notices.js?v=6a52c7af9b"></script>
     <script defer src="lib/actions.js?v=e745328fd8"></script>
     <script defer src="lib/segmented.js?v=05b927a89b"></script>
@@ -2095,7 +2096,7 @@
     <script defer src="lib/member-stats-core.js?v=cc7d0e63f7"></script>
     <script defer src="lib/crec-index.js?v=d54471c6b2"></script>
     <script defer src="lib/bill-record.js?v=db210b67a2"></script>
-    <script defer src="lib/members.js?v=567a61c9c8"></script>
+    <script defer src="lib/members.js?v=c8fb564014"></script>
     <script defer src="lib/committee-window.js?v=3ca072343d"></script>
     <script defer src="lib/floor-feed.js?v=0c3bf0275b"></script>
     <script src="lib/replay-lazy.js?v=a7f9dde310"></script>
@@ -2108,7 +2109,8 @@
     <script defer src="lib/floor-speaker.js?v=5a97f5ea00"></script>
     <script defer src="lib/caption-panels.js?v=9fcc183cd1"></script>
     <script src="lib/empty-state.js?v=414b7f0749"></script>
-    <script defer src="app.js?v=29e06bb67d"></script>
+    <script defer src="lib/whip-label.js?v=dc54553316"></script>
+    <script defer src="app.js?v=cce7f3fa65"></script>
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "d4681f2dc9f7443eaa9eecbab8360f7a"}'></script>
 </body>
 </html>

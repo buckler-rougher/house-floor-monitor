@@ -25,14 +25,7 @@ const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="
 
 // Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
-const CURRENT_CONGRESS = (function() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const isAfterJan3 = now.getMonth() > 0 || now.getDate() >= 3;
-    const effectiveYear = isAfterJan3 ? year : year - 1;
-    const startYear = effectiveYear % 2 === 0 ? effectiveYear - 1 : effectiveYear;
-    return 118 + (startYear - 2023) / 2;
-}());
+const CURRENT_CONGRESS = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January of each odd year: lib/congress-clock.js, loaded before this file
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
     const s = n % 100;
@@ -2236,6 +2229,9 @@ function applyWhipFeedData({ floor = [], notices = [] }) {
 }
 
 // ── Whip Notices feed (scrollable, all items) ─────────────────────────────
+// What the whip is called right now (lib/whip-label.js: the Democratic Whip until 12 noon EST on 03 January 2027, then the Majority Leader, and /admin can force either). Words drawn by script ask here each time;
+// the ones that stay on the page carry data-whip attributes, which WhipLabel.apply fills when the name changes.
+const whipWord = (k) => (globalThis.WhipLabel ? globalThis.WhipLabel.get(k) : { name: 'Democratic Whip', short: 'Dem Whip', upper: 'DEMOCRATIC WHIP', upperShort: 'DEM WHIP' }[k]);
 const WHIP_NOTICE_TYPE_LABEL = {
     floor:          'FLOOR UPDATE',
     'floor update': 'FLOOR UPDATE',
@@ -2308,7 +2304,7 @@ function renderWhipNoticesFeed(items) {
         // a filter with no match: the filter itself, as its chip, is the way out (its click is the same data-filter-type handler the filter control uses)
         feed.innerHTML = whipNoticeFilter
             ? EmptyState.filtered({ shape: 'cards', noun: 'notices', term: WHIP_NOTICE_TYPE_LABEL[whipNoticeFilter] || String(whipNoticeFilter).toUpperCase(), tone: whipNoticeFilter, attrs: 'data-filter-type="all"', label: 'Show all notices' })
-            : EmptyState.html({ shape: 'cards', title: 'No notices today', text: 'The Democratic Whip\u2019s notices appear here as they are posted.' });
+            : EmptyState.html({ shape: 'cards', title: 'No notices today', text: `The ${whipWord('name')}\u2019s notices appear here as they are posted.` });
         return;
     }
 
@@ -3375,7 +3371,7 @@ function renderVoteTimeline(items) {
 
     const selected = selectVoteSeries(items);
     if (!selected) {
-        body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: 'The Democratic Whip posts a series when the House schedules a run of votes.' });
+        body.innerHTML = EmptyState.html({ shape: 'timeline', title: 'No vote series announced yet', text: `The ${whipWord('name')} posts a series when the House schedules a run of votes.` });
         hideSubHeader();
         return;
     }
@@ -3507,10 +3503,10 @@ function whipRecTagHtml(billId) {
     const dir = rec.recommendation === 'YES' ? 'yes' : 'no';
     const conf = (rec.confidence || '').toLowerCase();
     const confShort = conf === 'high' ? 'high' : conf === 'medium' ? 'med' : conf === 'low' ? 'low' : '';
-    const title = `House Democratic Whip recommends voting ${rec.recommendation}` +
+    const title = `House ${whipWord('name')} recommends voting ${rec.recommendation}` +
         (conf ? ` (${conf} confidence)` : '') + '; source: DomeWatch';
-    return `<span class="whip-tag" title="${title}">` +
-        `<span class="whip-tag-label" aria-label="Democratic Whip"><span class="whip-short">DEM WHIP</span><span class="whip-full" aria-hidden="true">DEMOCRATIC WHIP</span></span>` +
+    return `<span class="whip-tag" title="${title}" data-whip-tpl="House {name} recommends voting ${rec.recommendation}${conf ? ` (${conf} confidence)` : ''}; source: DomeWatch" data-whip-to="title">` +
+        `<span class="whip-tag-label" aria-label="${whipWord('name')}" data-whip="name" data-whip-to="aria-label"><span class="whip-short" data-whip="upperShort">${whipWord('upperShort')}</span><span class="whip-full" aria-hidden="true" data-whip="upper">${whipWord('upper')}</span></span>` +
         `<span class="whip-tag-rec whip-${dir}">${rec.recommendation}</span>` +
         `</span>`;
 }
@@ -3661,7 +3657,7 @@ function renderVoteRecsPrefs() {
 
     body.innerHTML = `
         <div class="vrec-follow-whip-row">
-            <span class="vrec-pref-label vrec-whip-label" aria-label="Democratic Whip"><span class="vrec-whip-short">Dem Whip</span><span class="vrec-whip-full" aria-hidden="true">Democratic Whip</span></span>
+            <span class="vrec-pref-label vrec-whip-label" aria-label="${whipWord('name')}" data-whip="name" data-whip-to="aria-label"><span class="vrec-whip-short" data-whip="short">${whipWord('short')}</span><span class="vrec-whip-full" aria-hidden="true" data-whip="name">${whipWord('name')}</span></span>
             <div class="bills-sort-switcher" data-pref-key="followWhip">
                 <button class="bills-sort-btn${fwCls('null')}"   data-pref-val="null"   data-act="setVrecPref" data-args='["followWhip",null]' >—</button>
                 <button class="bills-sort-btn${fwCls('follow')}" data-pref-val="follow" data-act="setVrecPref" data-args='["followWhip","follow"]' >Follow</button>
@@ -3719,7 +3715,7 @@ function renderVoteRecsRows() {
         const { label } = voteTlLabelAndDesc(billId, text, action);
         const whipRec = getWhipRecFor(billId);
         const whipChip = whipRec
-            ? `<span class="vrec-whip-chip vrec-whip-${whipRec.toLowerCase()}">DEM WHIP: ${whipRec}</span>`
+            ? `<span class="vrec-whip-chip vrec-whip-${whipRec.toLowerCase()}"><span data-whip="upperShort">${whipWord('upperShort')}</span>: ${whipRec}</span>`
             : '';
         const safeKey = escapeHtml(key);
         // Label is clickable if there's a bill to look up
@@ -5732,7 +5728,7 @@ function openBillModal(billId, opts = {}) {
             </div>
             <div class="bill-modal-foot">
                 <div class="bill-doc-links">
-                    <a href="https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
+                    <a href="https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
                 </div>
             </div>
         </div>` : ''}
@@ -5953,7 +5949,7 @@ async function loadAmendments(slug, bodyId = 'amendments-body', countId = 'amend
     try {
         let cached = _amendmentsDataCache.get(slug);
         if (!cached) {
-            const congress = currentCongress || 119;
+            const congress = CURRENT_CONGRESS;
             const [resp, xmlText] = await Promise.all([
                 fetch(`https://api.evanhollander.org/house-floor/api/amendments?bill=${encodeURIComponent(slug)}&congress=${congress}`),
                 getMemberDataXml().catch(() => null)
@@ -6023,13 +6019,13 @@ async function openRemoteBillModal(billId, trigger) {
         if (overlay.querySelector('.bill-modal')) { _billModalTrapCleanup = trapFocus(overlay); overlay.querySelector('#bill-modal-close')?.focus(); }
     };
     const hit = RemoteBill.cached(billId);
-    overlay.innerHTML = hit ? (hit.error ? RemoteBill.skeleton(billId, SourceError.text('details', 'congress')) : RemoteBill.content(hit.bill, opts)) : RemoteBill.skeleton(billId, undefined, MEMBER_PHOTO_PLACEHOLDER);
+    overlay.innerHTML = hit ? (hit.error ? RemoteBill.skeleton(billId, hit.error === 'not-found' ? `${billId} is not on Congress.gov for the ${CURRENT_CONGRESS}th Congress yet.` : SourceError.text('details', 'congress')) : RemoteBill.content(hit.bill, opts)) : RemoteBill.skeleton(billId, undefined, MEMBER_PHOTO_PLACEHOLDER);
     wire();
     document.addEventListener('keydown', onBillModalKey);
     if (hit) { if (!hit.error) { BillSections.wireCopyLink(overlay); BillSections.wireSource(overlay, hit.bill.id || billId, API); } return; }
     const entry = await RemoteBill.fetch(billId, API);
     if (overlay.hidden || overlay.dataset.closing) return;
-    overlay.innerHTML = entry.error ? RemoteBill.skeleton(billId, SourceError.text('details', 'congress')) : RemoteBill.content(entry.bill, opts);
+    overlay.innerHTML = entry.error ? RemoteBill.skeleton(billId, entry.error === 'not-found' ? `${billId} is not on Congress.gov for the ${CURRENT_CONGRESS}th Congress yet.` : SourceError.text('details', 'congress')) : RemoteBill.content(entry.bill, opts);
     overlay.querySelector('.bill-modal-scroll')?.classList.add('is-filled');   // the content fades in over the dots
     wire();
     if (!entry.error) { BillSections.wireCopyLink(overlay); BillSections.wireSource(overlay, entry.bill.id || billId, API); }
@@ -6386,9 +6382,12 @@ The chair recognizes Members, maintains order and rules on points of order. Memb
         source: 'Summary generated by AI from <a href="https://www.congress.gov/crs_external_products/R/PDF/R47314/R47314.6.pdf" target="_blank" rel="noopener">CRS Report R47314</a> (2026)'
     },
     'dem-whip-notices': {
-        title: 'Dem Whip Notices',
-        tags: ['DEMOCRATIC MINORITY'],
-        body: `This section republishes notices from the House Democratic Whip's office via DomeWatch for informational purposes only.
+        // read each time the popup opens, so the name (lib/whip-label.js) is the one showing on the page
+        get title() { return `${typeof whipWord === 'function' ? whipWord('name') : 'Dem Whip'} Notices`; },
+        get tags() { return [globalThis.WhipLabel && globalThis.WhipLabel.current() === 'majority' ? 'DEMOCRATIC MAJORITY' : 'DEMOCRATIC MINORITY']; },
+        get body() {
+            const name = typeof whipWord === 'function' ? whipWord('name') : 'Democratic Whip';   // (the glossary builder reads this outside the page)
+            return `This section republishes notices from the House ${name}'s office via DomeWatch for informational purposes only.
 
 The Republican Whip's notices are not publicly available in a machine-readable format and are therefore not included.
 
@@ -6396,7 +6395,8 @@ Notice types:
 <strong>FLOOR</strong>: real-time updates published during an active floor session, typically announcing upcoming votes, vote counts, or procedural moves.
 <strong>DAILY</strong>: published each morning with the day's expected schedule and vote positions.
 <strong>NIGHTLY</strong>: published in the evening with next-day guidance.
-<strong>WEEKLY</strong>: the week-ahead schedule distributed to Democratic Members.`,
+<strong>WEEKLY</strong>: the week-ahead schedule distributed to Democratic Members.`;
+        },
         source: 'Source: <a href="https://domewatch.us" target="_blank" rel="noopener">DomeWatch</a>'
     }
 };
@@ -6415,7 +6415,7 @@ if (globalThis.SourcePop) {
     SourcePop.also(document.getElementById('bills'), [
         { name: 'Clerk floor log', href: 'https://clerk.house.gov/FloorSummary', supplies: 'each bill\'s status line, and every bill under Also on the floor' },
         { name: 'Congress.gov', href: CG, supplies: 'sponsor, summary, committees, and text' },
-        { name: 'DomeWatch', href: 'https://domewatch.us', supplies: 'the Dem Whip tag' },
+        { name: 'DomeWatch', href: 'https://domewatch.us', get supplies() { return `the ${whipWord('name')} tag`; } },
         { name: 'White House OMB', href: 'https://www.whitehouse.gov/omb/statements-of-administration-policy/', supplies: 'the Statement of Administration Policy link' },
     ]);
     SourcePop.also(document.getElementById('discharge-petitions'), [
@@ -8085,7 +8085,7 @@ function updateDebateSection(items) {
         const a = elements.debateSourceLink;
         if (!a) return;
         if (panel === 'amendments' && rulesSlug) {
-            a.href = `https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}`;
+            a.href = `https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}`;
             SourcePop.retext(a, 'House Rules Committee');
         } else {
             a.href = 'https://clerk.house.gov/FloorSummary';
@@ -9675,7 +9675,9 @@ function applyCongressBanner() {
     if (!el) return;
     const day = window.__replay && window.__replay.day;
     if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
+    // By the clock, not the Clerk's member file: that file changes when the Clerk publishes it, which is not necessarily at noon on 3 January.
+    const now = CongressClock.now();
+    el.textContent = `${BoardUtil.congressName(now.congress)} • Session ${now.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
@@ -9944,7 +9946,6 @@ async function fetchHouseMakeup(preData = null) {
             controllingParty = titleInfo.querySelector('majority')?.textContent || controllingParty;
             
             // Update Congress info display
-            bannerFromMemberFile = { text: titleInfo.querySelector('congress-text')?.textContent || `${currentCongress}th Congress`, session: currentSession };
             applyCongressBanner();
         }
 
@@ -10990,11 +10991,13 @@ async function _doAbsenteeTracking() {
 
             const rollNumber = jsonData.latestRollNumber;
 
-            const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}`);
+            const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}${jsonData.year ? `?year=${jsonData.year}` : ''}`);
+            if (!rollResponse.ok) throw new Error(`roll ${rollNumber}: HTTP ${rollResponse.status}`);   // never read an error as a roll where nobody was missing
             const rollXml = await rollResponse.text();
             
             const parser = new DOMParser();
             const xmlDoc = parser.parseFromString(rollXml, 'text/xml');
+            if (!xmlDoc.querySelector('recorded-vote')) throw new Error(`roll ${rollNumber}: no recorded votes`);
             
             const absentees = [];
             const recordedVotes = xmlDoc.querySelectorAll('recorded-vote');
@@ -11414,7 +11417,7 @@ async function updateQuorumStatus() {
         const jsonData = await indexResponse.json();
 
         const rollNumber = jsonData.latestRollNumber;
-        const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}`);
+        const rollResponse = await fetch(`${CONGRESS_INDEX_CONFIG.workerUrl}/roll/${rollNumber}${jsonData.year ? `?year=${jsonData.year}` : ''}`);
         const rollXml = await rollResponse.text();
         
         const parser = new DOMParser();
@@ -12061,7 +12064,7 @@ PipelinePanel.mount({ base: 'https://api.evanhollander.org/house-floor/api', boa
 // The contents list at the left of the page (lib/toc.js), where there is room for it. The top item is the live floor, today's sitting or the last sitting day.
 Toc.mount({
     items: [
-        { id: '', label: 'Last sitting day' }, { id: 'proceedings', label: 'Floor proceedings' }, { id: 'vote-series-panel', label: 'Vote series' }, { id: 'whip-updates', label: 'Dem Whip notices' },
+        { id: '', label: 'Last sitting day' }, { id: 'proceedings', label: 'Floor proceedings' }, { id: 'vote-series-panel', label: 'Vote series' }, { id: 'whip-updates', label: `${whipWord('name')} notices` },
         { id: 'absentee', label: 'Missing members' }, { id: 'bills', label: 'Bills this week' }, { id: 'twitter', label: 'Reporters' }, { id: 'voting-calendar', label: 'House calendar' },
         { id: 'airport-delays', label: 'Airport delays' }, { id: 'party-breakdown', label: 'Balance of power' }, { id: 'committee-meetings', label: 'Committee meetings' },
         { id: 'discharge-petitions', label: 'Member-initiated action' }, { id: 'pipeline', label: 'Waiting for the floor' }, { id: 'appropriations', label: 'Appropriations' }, { id: 'data-sources', label: 'Sources' },
@@ -12157,3 +12160,13 @@ if (globalThis.Members) Members.init({
         return map;
     },
 });
+
+// When the whip's name changes on the page (lib/whip-label.js), redraw the words that script put in and are not marked for it: empty panels, the contents list.
+if (globalThis.WhipLabel) {
+    globalThis.WhipLabel.onChange(() => {
+        const label = `${whipWord('name')} notices`;
+        document.querySelectorAll('.toc-list a[href="#whip-updates"]').forEach((a) => { a.dataset.label = label; const sp = a.querySelector('span'); if (sp) sp.textContent = label; });
+        if (!whipFloorItems.length) renderWhipNoticesFeed(whipFloorItems);
+        try { if (!selectVoteSeries(whipFloorItems)) renderVoteTimeline(whipFloorItems); } catch { /* left as it is */ }
+    });
+}

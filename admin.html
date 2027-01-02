@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin | Monitoring the Floor</title>
     <meta name="robots" content="noindex">
-    <link rel="stylesheet" href="/styles.house.css?v=fac388d089">
+    <link rel="stylesheet" href="/styles.house.css?v=c655db4996">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <style>
@@ -188,6 +188,44 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-wl">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-wl">Whip label</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">What the board calls the whip whose notices it republishes. On Automatic it says Democratic Whip until 12 noon EST on 03 January 2027, then Majority Leader or Majority Whip, as chosen below, on pages that are already open too. The other choices force one wording until you change it back: Democratic Whip is the kill switch, and Majority Leader or Majority Whip shows that title right away. Open pages follow within a minute.</p>
+            <form class="adm-form" id="wl-form" novalidate>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <span class="suggest-label" id="wl-m-l">SHOW</span>
+                        <div class="bills-sort-switcher" id="wl-m" role="group" aria-labelledby="wl-m-l">
+                            <button type="button" class="bills-sort-btn active" data-v="auto" aria-pressed="true">Automatic</button>
+                            <button type="button" class="bills-sort-btn" data-v="democratic" aria-pressed="false">Democratic Whip</button>
+                            <button type="button" class="bills-sort-btn" data-v="leader" aria-pressed="false">Majority Leader</button>
+                            <button type="button" class="bills-sort-btn" data-v="whip" aria-pressed="false">Majority Whip</button>
+                        </div>
+                    </div>
+                    <div class="adm-field">
+                        <span class="suggest-label" id="wl-t-l">AUTOMATIC SWITCHES TO</span>
+                        <div class="bills-sort-switcher" id="wl-t" role="group" aria-labelledby="wl-t-l">
+                            <button type="button" class="bills-sort-btn active" data-v="leader" aria-pressed="true">Majority Leader</button>
+                            <button type="button" class="bills-sort-btn" data-v="whip" aria-pressed="false">Majority Whip</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wl-at">SWITCH TIME <span class="suggest-opt">(optional, Eastern time; replaces 12 noon on 03 January 2027, for trying it on staging)</span></label>
+                        <input class="suggest-input" id="wl-at" type="datetime-local">
+                    </div>
+                </div>
+                <p class="adm-say" id="wl-now" role="status"></p>
+                <p class="adm-say" id="wl-say" role="status"></p>
+                <button type="submit" class="adm-add" id="wl-add">Save</button>
+            </form>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-bo">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-bo">Hide or fix a bill</span>
@@ -269,6 +307,16 @@
                 </div>
                 <div class="adm-row">
                     <div class="adm-field">
+                        <label class="suggest-label" for="wn-link">LINK <span class="suggest-opt">(optional: a page such as /house-rules-redline, or an https address)</span></label>
+                        <input class="suggest-input" id="wn-link" type="text" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    </div>
+                    <div class="adm-field">
+                        <label class="suggest-label" for="wn-link-label">LINK WORDS <span class="suggest-opt">(40 characters at most)</span></label>
+                        <input class="suggest-input" id="wn-link-label" type="text" maxlength="40" autocomplete="off">
+                    </div>
+                </div>
+                <div class="adm-row">
+                    <div class="adm-field">
                         <label class="suggest-label" for="wn-date">APPEARS ON</label>
                         <input class="suggest-input" id="wn-date" type="date">
                     </div>
@@ -341,6 +389,7 @@
         <div class="adm-body" id="hand"></div>
     </section>
 </main>
+<script src="lib/whip-label.js"></script>
 <script src="lib/whats-new.js"></script>
 <script src="lib/util.js"></script>
 <script src="lib/committees.js"></script>

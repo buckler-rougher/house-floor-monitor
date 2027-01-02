@@ -12,7 +12,7 @@ globalThis.fetch = async (u, init) => {
   u = String(u); asked.push(u);
   if (u.includes('firestore.googleapis.com')) return new Response(JSON.stringify([{ document: { name: 'x/1', fields: { title: { stringValue: 'Floor Update' }, publishedAt: { timestampValue: '2026-09-15T14:00:00Z' } } } }]), { status: 200 });
   if (u.includes('data.domewatch.us')) return new Response(JSON.stringify({ data: [{ id: 'n1', kind: 'daily', sourceText: '<p>x</p>', publishDate: '2026-09-15', postedAt: '2026-09-15T12:00:00Z' }] }), { status: 200 });
-  if (u.includes('clerk.house.gov/evs/')) return new Response('<rollcall-vote><vote-metadata><rollcall-num>297</rollcall-num></vote-metadata></rollcall-vote>', { status: 200 });
+  if (u.includes('clerk.house.gov/evs/')) return new Response('<rollcall-vote><vote-metadata><rollcall-num>297</rollcall-num></vote-metadata><vote-data><recorded-vote><legislator name-id="A000001" party="D" state="NY">A</legislator><vote>Yea</vote></recorded-vote></vote-data></rollcall-vote>', { status: 200 });
   return new Response('', { status: 404 });
 };
 const kept = new Map();
@@ -52,8 +52,13 @@ await ok('a notices asof must be a date between 2019 and tomorrow, and a good on
 });
 await ok('a roll call for an earlier year reads that year\'s file; a year that is not 20xx is ignored', async () => {
   assert.ok((await call('/congress-index/roll/297?year=2025')).asked.some((u) => u.includes('/evs/2025/roll297.xml')));
-  const thisYear = String(new Date().getFullYear());
+  const thisYear = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date());   // the year in New York, as the Worker reads it (not UTC's, which turns over at 7 PM EST on 31 December)
   assert.ok((await call('/congress-index/roll/297?year=abcd')).asked.some((u) => u.includes(`/evs/${thisYear}/roll297.xml`)));
+});
+await ok('the Clerk\'s "Error sanitizing file" stub (a 200) is not handed back as a roll call', async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u) => (String(u).includes('clerk.house.gov/evs/') ? new Response('<html>Error sanitizing file</html>', { status: 200 }) : real(u));
+  try { assert.strictEqual((await call('/congress-index/roll/383?year=2027')).status, 500); } finally { globalThis.fetch = real; }
 });
 
 console.log(`replay-past-worker: ${n} passed`);

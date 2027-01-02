@@ -5,6 +5,9 @@
 
 import assert from 'node:assert';
 import worker from '../worker.js';
+import { mock } from 'node:test';
+// The mock sources are the 119th Congress's: pin the clock to 20 December 2026 so the test does not fail when the 120th convenes (noon EST on 03 January 2027).
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-20T17:00:00Z') });
 
 const KEY = 'senate-schedule-v1';
 const store = new Map();
