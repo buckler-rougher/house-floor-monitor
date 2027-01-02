@@ -15114,3 +15114,20 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bp-step-date { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
 @media (max-width: 560px) { .bp-step-date { display: none; } .bp-step-label { font-size: 0.6rem; letter-spacing: 0; } }
 .bp-filter { width: fit-content; max-width: 100%; overflow-x: auto; }
+
+/* the progress track, redrawn: a quiet inset panel, round markers joined by a line, a check on each finished step, the next one ringed in blue, centered labels */
+.bp-steps { margin: 0 0 var(--sp-16); padding: var(--sp-16) var(--sp-12) var(--sp-14); background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-8); align-items: flex-start; }
+.bp-step { align-items: center; text-align: center; padding-top: 30px; gap: var(--sp-2); }
+.bp-step::before { top: 10px; left: -50%; right: 50%; width: auto; height: 2px; border-radius: 1px; background: var(--border-color); }
+.bp-step:first-child::before, .bp-step:last-child::before { left: -50%; right: 50%; }
+.bp-step:first-child::before { display: none; }
+.bp-step.done::before, .bp-step.current::before { background: var(--accent-green); }
+.bp-step-dot { top: 0; left: 50%; width: 22px; height: 22px; margin-left: -11px; border: 2px solid var(--border-color); background: var(--bg-elevated); transition: background var(--dur-200) ease, border-color var(--dur-200) ease, box-shadow var(--dur-200) ease; }
+.bp-step.done .bp-step-dot { background: var(--accent-green); border-color: var(--accent-green); }
+.bp-step.done .bp-step-dot::after { content: ""; position: absolute; inset: 3px; background: var(--bg-elevated); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4l2.3 2.3 4.7-4.9' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4l2.3 2.3 4.7-4.9' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.bp-step.current .bp-step-dot { border-color: var(--accent-blue); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-blue) 18%, transparent); }
+.bp-step.current .bp-step-dot::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent-blue); }
+.bp-step-label { font-family: inherit; font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0 var(--sp-4); }
+.bp-step.todo .bp-step-label { font-weight: 500; }
+.bp-step-date { font-size: var(--fs-xs); }
+@media (max-width: 560px) { .bp-steps { padding: var(--sp-14) var(--sp-6) var(--sp-12); } .bp-step-label { font-size: 0.68rem; } }
