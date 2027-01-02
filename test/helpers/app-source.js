@@ -3,7 +3,7 @@
 // instead of silently testing nothing.
 const fs = require('fs');
 const path = require('path');
-const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app.js'), 'utf8');
+const source = require('./app-text');
 
 function extractFunction(name) {
   const start = source.indexOf(`function ${name}(`);

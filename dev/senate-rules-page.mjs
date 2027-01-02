@@ -134,7 +134,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://senate-floor.evanhollander.org/senate-social.webp">
     <!-- The House's generated stylesheet, as legal.html uses (the Senate's drops rules this page needs). Bump the tag when styles.css changes (npm run css). -->
-    <link rel="stylesheet" href="styles.house.css?v=eecb94670a">
+    <link rel="stylesheet" href="styles.house.css?v=b4dde5ab03">
     <!-- Bare names on purpose: the middleware resolves these to the asking chamber's icons. -->
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
@@ -163,7 +163,7 @@ ${SITE_FOOTER}
     <script defer src="lib/source-pop.js?v=52c7fedc02"></script>
     <script defer src="lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="lib/toc.js?v=b352a74a11"></script>
-    <script defer src="lib/site-footer.js?v=034a3531a9"></script>
+    <script defer src="lib/site-footer.js?v=415cfb658c"></script>
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
     <script defer src="lib/page-search.js?v=91aa893dd6"></script>

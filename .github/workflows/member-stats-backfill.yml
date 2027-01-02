@@ -1,0 +1,39 @@
+# One-time build of the Members window's vote record for EARLIER Congresses, so a Member who has left (and is on no current roll) still opens with their record.
+# An earlier Congress never changes, so this runs by hand, once per Congress, and is not scheduled. The nightly job (member-stats.yml) keeps only the current Congress.
+# Reads the Clerk's roll call files (evs/<year>/rollNNN.xml, two years a Congress) slowly, and publishes member-stats-<congress>.json to the `member-data` release.
+name: Build earlier Congresses' Member vote records
+
+on:
+  workflow_dispatch:
+    inputs:
+      congresses:
+        description: 'Congress numbers, separated by spaces'
+        default: '118 117 116 115 114 113'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: member-stats
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build and publish, one Congress at a time
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONGRESSES: ${{ inputs.congresses || '118 117 116 115 114 113' }}
+        run: |
+          gh release view member-data >/dev/null 2>&1 || gh release create member-data --title "Member vote record" --notes "Rebuilt nightly by .github/workflows/member-stats.yml. Served by the site at /api/member-stats."
+          mkdir -p out
+          for c in $CONGRESSES; do
+            node dev/build-member-stats.mjs --congress "$c" --cache ".cache-$c" --delay 150 --out "out/member-stats-$c.json"
+            gh release upload member-data "out/member-stats-$c.json" --clobber
+          done

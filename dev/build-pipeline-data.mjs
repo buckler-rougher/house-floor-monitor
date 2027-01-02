@@ -15,7 +15,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
+import { parseFull, indexRow } from './billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 const Pipeline = require('../lib/pipeline.js');
 const Clock = require('../lib/congress-clock.js');
@@ -97,17 +99,30 @@ const UA = { 'User-Agent': 'house-floor-monitor pipeline snapshot (github.com/bu
 
 const BASICS_CHUNK = 50;   // bills a file of basics holds (by number), so the Worker reads about 100 KB to find one
 let BASICS = null;          // type -> chunk index -> { number: basics }, filled while reading when a run asks for it
+let FULL = null;            // the same shape, whole records for the bill pages (dev/billstatus-full.mjs), when a run has --bills-out
+function keepFull(xml) {
+  if (!FULL) return;
+  const r = parseFull(xml);
+  if (!r) return;
+  const k = Math.floor((Number(r.number) - 1) / BASICS_CHUNK), t = String(r.type).toLowerCase();
+  ((FULL[t] ||= {})[k] ||= {})[r.number] = r;
+  (INDEX[r.congress] ||= []).push(indexRow(r));
+}
+const INDEX = {};   // congress -> one row per bill, for the bill index (/bills)
+// the four types the boards and a card's fallback read; the resolutions (hres, sres, hconres, sconres) are read for the bill pages alone
+const BOARD_TYPES = new Set(['hr', 'hjres', 's', 'sjres']);
 function keepBasics(xml) {
+  keepFull(xml);
   if (!BASICS) return;
   const b = parseBasics(xml);
-  if (!b) return;
+  if (!b || !BOARD_TYPES.has(b.t.toLowerCase())) return;
   const k = Math.floor((Number(b.n) - 1) / BASICS_CHUNK), t = b.t.toLowerCase();
   ((BASICS[t] ||= {})[k] ||= {})[b.n] = b;
 }
 function keepMatching(rec, into) {
   if (!rec) return;
   const k = `${rec.t}:${rec.n}`;
-  if (Pipeline.classify({ type: rec.t, a: rec.a })) into[k] = rec; else delete into[k];   // a bill that has moved on drops out
+  if (BOARD_TYPES.has(rec.t.toLowerCase()) && Pipeline.classify({ type: rec.t, a: rec.a })) into[k] = rec; else delete into[k];   // a bill that has moved on drops out
 }
 function readDir(dir, into) {
   let files = 0;
@@ -178,6 +193,8 @@ async function main() {
   const prevWhere = arg('prev', 'https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data');
   fs.mkdirSync(out, { recursive: true });
   BASICS = {};
+  const billsOut = arg('bills-out', '');
+  if (billsOut) FULL = {};
   const bills = {}, counts = {}, files = {};
   var prevBills = {};
   let source;
@@ -186,7 +203,7 @@ async function main() {
     const prevFiles = (await readPrev(prevWhere, `pipeline-files-${congress}.json`)) || {};
     prevBills = (await readPrev(prevWhere, `pipeline-${congress}.json`))?.bills || {};
     const used = [];
-    for (const type of ['hr', 'hjres', 's', 'sjres']) {
+    for (const type of [...BOARD_TYPES, ...(FULL ? ['hres', 'sres', 'hconres', 'sconres'] : [])]) {
       const z = await readZip(congress, type, bills);
       if (z !== null) { counts[type] = z; used.push('zip'); continue; }
       // the listing path only re-reads changed files, so what the last snapshot kept for this type carries over first
@@ -195,7 +212,7 @@ async function main() {
       used.push('listing');
     }
     // resolutions never wait in the pipeline, but a discharge petition's resolution, a vote's resolution and the rest open in a bill window: their basics are kept too (from the whole zip only; none until GovInfo has the folder)
-    for (const type of ['hres', 'hconres', 'sres', 'sconres']) { const z = await readZip(congress, type, {}); counts[type] = z === null ? 'no zip' : z; }
+    if (!FULL) for (const type of ['hres', 'hconres', 'sres', 'sconres']) { const z = await readZip(congress, type, {}); counts[type] = z === null ? 'no zip' : z; }
     source = used.every((u) => u === 'zip') ? 'zip' : 'listing';
     if (source !== 'zip') fs.writeFileSync(path.join(out, `pipeline-files-${congress}.json`), JSON.stringify(files));
   }
@@ -211,6 +228,21 @@ async function main() {
     fs.writeFileSync(path.join(out, `basics-${congress}-${t}-${k}.json`), JSON.stringify(sorted)); chunks++;
   }
   counts.basicsFiles = chunks;
+  // the bill pages' files: bill-<congress>-<type>-<k>.json.gz, the same fifty-number chunks, every field the bulk file holds. Gzip writes no timestamp here, so an unchanged chunk is the same bytes (the workflow uploads only the ones that differ).
+  if (FULL && source !== 'listing') {
+    fs.mkdirSync(billsOut, { recursive: true });
+    let n = 0;
+    for (const [t, byChunk] of Object.entries(FULL)) for (const [k, nums] of Object.entries(byChunk)) {
+      const sorted = Object.fromEntries(Object.keys(nums).sort((a, c) => a - c).map((x) => [x, nums[x]]));
+      fs.writeFileSync(path.join(billsOut, `bill-${congress}-${t}-${k}.json.gz`), zlib.gzipSync(JSON.stringify(sorted), { level: 9 })); n++;
+    }
+    // the index the /bills page searches: one row per bill, in number order so an unchanged index is the same bytes
+    for (const [c, rows] of Object.entries(INDEX)) {
+      rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+      fs.writeFileSync(path.join(billsOut, `bill-index-${c}.json.gz`), zlib.gzipSync(JSON.stringify(rows), { level: 9 })); n++;
+    }
+    counts.billFiles = n;
+  }
   const same = JSON.stringify(Object.entries(bills).sort()) === JSON.stringify(Object.entries(prevBills).sort());
   console.log(`${same && !fromDir ? 'unchanged' : 'changed'} ${Object.keys(bills).length} bills kept (${source}); ${JSON.stringify(counts)}`);
 }

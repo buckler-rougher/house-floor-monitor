@@ -127,7 +127,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=eecb94670a">
+    <link rel="stylesheet" href="styles.house.css?v=b4dde5ab03">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -188,7 +188,7 @@ ${SITE_FOOTER}
     <script defer src="lib/source-pop.js?v=52c7fedc02"></script>
     <script defer src="lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="lib/toc.js?v=b352a74a11"></script>
-    <script defer src="lib/site-footer.js?v=034a3531a9"></script>
+    <script defer src="lib/site-footer.js?v=415cfb658c"></script>
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
     <script defer src="lib/rules-redline.js?v=052a82284d"></script>
