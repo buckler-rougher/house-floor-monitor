@@ -6,6 +6,8 @@
 import './lib/bill-id.js';
 // Which Congress and session it is, by the clock (noon Eastern on 3 January): lib/congress-clock.js, shared with both boards.
 import './lib/congress-clock.js';
+import './lib/rules-redline-status.js';
+import './lib/rules-redline-passages.js';
 // When a law appoints a different day for a new Congress to convene (it has, 1995 to 2015): lib/convening-law.js, read by refreshConvening() below.
 import './lib/convening-law.js';
 import './lib/crec-index.js';
@@ -4845,6 +4847,38 @@ const congressCall = async (url) => {
   return r.ok ? r.json() : null;
 };
 
+// What the redline page (house-rules-redline.html) should call the 120th Congress's rules resolution: a draft (nothing introduced yet), introduced, agreed to, or rejected, and whether the text the House
+// has matches the draft the redline was made from. Read from Congress.gov (lib/rules-redline-status.js does the reading); cached in KV for ten minutes until the House has decided, then for hours.
+// With no key, or nothing found, the answer is { state: 'draft' } and the page keeps the wording it was built with. An error is a 502 and the page does the same.
+async function handleRulesRedlineStatus(env) {
+  const json = (o, age) => new Response(JSON.stringify(o), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${age}` } });
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!_congressApiKey) return json({ state: 'draft' }, 300);
+  const R = globalThis.RulesRedlineStatus;
+  return kvCache(env, 'rules-redline-status-v1', 21600, async () => {
+    try {
+      const list = await congressCall('https://api.congress.gov/v3/bill/120/hres?limit=250&sort=updateDate+desc');
+      const res = R.findResolution((list && list.bills) || []);
+      if (!res) return json({ state: 'draft', at: Date.now() }, 300);
+      const base = `https://api.congress.gov/v3/bill/120/hres/${res.number}`;
+      const acts = await congressCall(`${base}/actions?limit=250`);
+      const { state, date } = R.classify((acts && acts.actions) || []);
+      // the newest text version, as Congress.gov's own formatted text, compared with the draft
+      let same = null;
+      try {
+        const tv = await congressCall(`${base}/text`);
+        const v = ((tv && tv.textVersions) || []).filter((x) => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+        const f = v && (v.formats || []).find((x) => /formatted text/i.test(x.type || ''));
+        if (f && /^https:\/\/www\.congress\.gov\//.test(f.url)) {
+          const page = await fetch(f.url, { headers: { 'User-Agent': 'house-floor-monitor' }, signal: AbortSignal.timeout(9000) });
+          if (page.ok) { const c = R.compare((await page.text()).replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' '), globalThis.RulesRedlinePassages); same = c ? c.same : null; }
+        }
+      } catch { /* no text to compare: same stays null, and the page says the text was not compared */ }
+      return json({ state, number: res.number, date, same, url: `https://www.congress.gov/bill/120th-congress/house-resolution/${res.number}`, at: Date.now() }, state === 'introduced' ? 300 : 1800);
+    } catch (e) { return fail(502, e.message); }
+  }, 21600, { browserSeconds: 300, ttlOf: (b) => { try { const o = JSON.parse(b); return (o.state === 'agreed' || o.state === 'failed') && (o.state === 'failed' || o.same !== null) ? 0 : 600; } catch { return 600; } } });
+}
+
 async function handleSenateCommitteeMeetings(env) {
   const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (!_congressApiKey) return fail(503, 'committee meetings: no Congress.gov key configured');
@@ -8502,6 +8536,8 @@ async function handleRequest(request, env) {
     return await handlePanelNotices(request, env);
   } else if (path === '/api/bill-overrides' && request.method === 'GET') {
     return await handleBillOverrides(request, env);
+  } else if (path === '/api/rules-redline-status' && request.method === 'GET') {
+    return await handleRulesRedlineStatus(env);
   } else if (path === '/api/whats-new' && request.method === 'GET') {
     return await handleWhatsNew(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {
