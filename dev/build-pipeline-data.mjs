@@ -212,7 +212,7 @@ async function main() {
       used.push('listing');
     }
     // resolutions never wait in the pipeline, but a discharge petition's resolution, a vote's resolution and the rest open in a bill window: their basics are kept too (from the whole zip only; none until GovInfo has the folder)
-    for (const type of ['hres', 'hconres', 'sres', 'sconres']) { const z = await readZip(congress, type, {}); counts[type] = z === null ? 'no zip' : z; }
+    if (!FULL) for (const type of ['hres', 'hconres', 'sres', 'sconres']) { const z = await readZip(congress, type, {}); counts[type] = z === null ? 'no zip' : z; }
     source = used.every((u) => u === 'zip') ? 'zip' : 'listing';
     if (source !== 'zip') fs.writeFileSync(path.join(out, `pipeline-files-${congress}.json`), JSON.stringify(files));
   }
