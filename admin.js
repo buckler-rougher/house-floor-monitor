@@ -455,6 +455,7 @@
     else if (typeof j.remaining === 'number' && j.remaining < j.reserve) parts.push('Background reads are paused while fewer than ' + n(j.reserve) + ' are left.');
     if (j.last429) parts.push('The last refusal was at ' + cqClock(j.last429) + '.');
     if (j.staging) parts.push('This is the staging Worker.');
+    if (j.build) parts.push('Worker build: ' + j.build + '.');
     $('cq-more').textContent = parts.join(' ');
   };
   const cqLoad = async () => {
