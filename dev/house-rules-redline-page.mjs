@@ -12,7 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
-require(path.join(root, 'lib/house-rule-clauses.js'));
+require(path.join(root, 'dev/hres5/house-rule-clauses-119.js'));
 require(path.join(root, 'lib/house-rules-redline.js'));
 const RM = require(path.join(root, 'lib/rule-modal.js'));
 const DOC = globalThis.HouseRuleClauses;
@@ -125,7 +125,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=764d87e950">
+    <link rel="stylesheet" href="styles.house.css?v=c655db4996">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
