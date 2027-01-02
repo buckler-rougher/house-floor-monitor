@@ -473,6 +473,27 @@
   };
   $('cq-refresh').addEventListener('click', cqLoad);
   cqLoad();
+  // ── Fast path ───────────────────────────────────────────────────────────
+  // The switch for the speed-up (default off); the state of the last bills rebuild is shown beside it so a bad flip shows at once.
+  const FP = '/admin/api/fast-path';
+  const fpSay = (text, kind) => { const x = $('fp-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const fpCall = async (method, body) => {
+    const r = await fetch(FP, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+    return j;
+  };
+  const fpShow = (j) => {
+    pick($('fp-m'), j.on ? 'on' : 'off', 'v');
+    const b = j.billsBuild;
+    $('fp-now').textContent = (j.on ? 'On.' : 'Off.') + ' Build ' + j.build + '. ' + (b ? (b.ok ? 'The last bills rebuild worked' : 'The last bills rebuild FAILED: ' + b.error) + ' (' + new Date(b.at).toLocaleString() + ').' : 'No bills rebuild has been recorded yet.');
+  };
+  $('fp-m').addEventListener('click', async (e) => {
+    const b = e.target.closest('.bills-sort-btn'); if (!b) return; fpSay('');
+    try { fpShow(await fpCall('POST', { on: b.dataset.v === 'on' })); fpSay('Saved. It reaches every page and the Worker within a minute.', 'good'); } catch (err) { fpSay(err.message, 'bad'); }
+  });
+  (async () => { try { fpShow(await fpCall('GET')); } catch (err) { fpSay(err.message, 'bad'); } })();
   // ── Whip label ──────────────────────────────────────────────────────────────
   // Automatic, or forced to the old wording (the kill switch) or the new one; an optional switch time (typed in Eastern time) replaces 12 noon on 03 January 2027. The saved setting is read by every open page (lib/whip-label.js).
   const WL_SAVE = '/admin/api/whip-label';

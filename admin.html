@@ -203,6 +203,24 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-fp">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-fp">Fast path</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">Off is how the site ran before: nothing here changes. On makes Waiting for the floor load faster (the bulk files are kept at Cloudflare's edge, a bill that has passed or failed leaves the live list, and a browser draws its last answer at once). If the bills stop loading or anything looks wrong, turn it off; every open page and the Worker follow within a minute.</p>
+            <div class="adm-field">
+                <span class="suggest-label" id="fp-m-l">FAST PATH</span>
+                <div class="bills-sort-switcher" id="fp-m" role="group" aria-labelledby="fp-m-l">
+                    <button type="button" class="bills-sort-btn active" data-v="off" aria-pressed="true">Off</button>
+                    <button type="button" class="bills-sort-btn" data-v="on" aria-pressed="false">On</button>
+                </div>
+            </div>
+            <p class="adm-say" id="fp-now" role="status">Reading…</p>
+            <p class="adm-say" id="fp-say" role="status"></p>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-wl">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-wl">Whip label</span>

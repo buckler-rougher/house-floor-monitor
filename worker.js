@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-14';
+const WORKER_BUILD = 'bulk-details-17';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -401,8 +401,9 @@ async function isLiveBill(env, type, number) {
 async function isLiveBillNow(env, type, number) {
   try {
     let raw = _mGet(LIVE_KEY);
+    if (raw === 'none') { if (fastNow()) return true; raw = null; }   // looked for a moment ago and there is no list: not looked for again (every look is a subrequest)
     if (!env?.HLS_CACHE && env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR) env = { ...env, HLS_CACHE: stagingKv(env) };
-    if (!raw && env?.HLS_CACHE) { raw = await env.HLS_CACHE.get(LIVE_KEY); if (raw) _mSet(LIVE_KEY, raw, 60_000); }
+    if (!raw && env?.HLS_CACHE) { raw = await env.HLS_CACHE.get(LIVE_KEY); _mSet(LIVE_KEY, raw || (fastNow() ? 'none' : ''), 60_000); }
     if (!raw) return true;
     const cur = JSON.parse(raw);
     if (!Array.isArray(cur.house) && !Array.isArray(cur.senate)) return true;
@@ -413,6 +414,22 @@ async function isLiveBillNow(env, type, number) {
 // A bill's basics from GovInfo's BILLSTATUS (dev/build-pipeline-data.mjs writes basics-<congress>-<type>-<k>.json, fifty bill numbers a file, to the `pipeline-data` release): sponsor, cosponsors, committees, policy
 // area, text version, the newest CRS summary and the floor and committee actions the status is read from. Used when Congress.gov cannot be asked (cgConstrained) or did not answer, so a card is never left blank;
 // Congress.gov refines it on a later rebuild, since a bill filled this way is not kept. A file is held in memory two hours, and a missing one five minutes.
+// THE FAST-PATH SWITCH (/admin, KV `fast-path-v1`, default off): turns on the edge-cached bulk files, the left-out-when-finished live list and the page's kept last answer. Off is the
+// behavior that ran before them. A read is remembered for a minute (each one is a subrequest), so a flip reaches every instance within a minute; any trouble reading it means off.
+const FAST_KEY = 'fast-path-v1';
+async function fastPathOn(env) {
+  try {
+    const held = _mGet(FAST_KEY);
+    if (held) return held === '1';
+    let kv = env?.HLS_CACHE;
+    if (!kv && env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR) kv = stagingKv(env);
+    const on = !!kv && (await kv.get(FAST_KEY)) === '1';
+    _mSet(FAST_KEY, on ? '1' : '0', 60_000);
+    return on;
+  } catch { return false; }
+}
+const fastNow = () => _mGet(FAST_KEY) === '1';   // the last read, for code with no env to hand
+
 async function readBulkBasics(billId) {
   const parsed = billIdToCongressType(billId);
   if (!parsed) return null;
@@ -421,7 +438,7 @@ async function readBulkBasics(billId) {
   let held = _mGet(key);
   if (!held) {
     try {
-      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : 'none'; });
+      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), ...(fastNow() ? { cf: { cacheEverything: true, cacheTtl: 900 } } : {}) }); return r.ok ? await r.text() : 'none'; });   // kept at Cloudflare's edge, so a cold isolate does not wait on GitHub
     } catch { held = 'none'; }
     _mSet(key, held, held === 'none' ? 5 * 60_000 : 2 * 3600_000);
   }
@@ -448,7 +465,7 @@ async function basicsEnrichment(billId) {
 }
 // What the bulk data looks like to this Worker right now, for /api/health and /admin: when the snapshot the GitHub job published was made, and whether the live-bills list (which bills are on the floor) exists
 async function dataStatus(env) {
-  const out = { snapshotAt: null, snapshotAgeMinutes: null, liveList: { present: false, house: 0, senate: 0, at: null } };
+  const out = { fastPath: await fastPathOn(env), billsBuild: await readBillsBuild(env), snapshotAt: null, snapshotAgeMinutes: null, liveList: { present: false, house: 0, senate: 0, at: null } };
   try { const b = await readPipelineBulk(env); if (b && b.at) { out.snapshotAt = b.at; out.snapshotAgeMinutes = Math.round((Date.now() - Date.parse(b.at)) / 60000); } } catch { /* unknown */ }
   try {
     let raw = _mGet(LIVE_KEY);
@@ -2270,7 +2287,9 @@ async function handleBills(request, env) {
 // The bills answer is cached under two keys by handleBills (full and quick). A build the stream object made from the source is written under the full key (and into this isolate's memory) so a
 // reader of the plain route gets it too instead of a copy up to an hour old. The quick key is left to expire: its readers refetch every 30 seconds in memory and fall back to the full one.
 async function storeBillsBuild(env, body) {
-  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string') ids.push(b.id); holdOpen(noteLiveBills(env, 'house', ids)); } catch { /* the list is only a hint */ }   // not waited for: it must never slow or stop a build
+  // (with the fast path on, the list of live bills leaves out a bill already passed or failed: it is not on the floor any more)
+  const _fast = await fastPathOn(env);
+  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string' && (!_fast || !TERMINAL_STATUSES.has(b.congressStatus?.status))) ids.push(b.id); holdOpen(noteLiveBills(env, 'house', ids)); } catch { /* the list is only a hint */ }   // not waited for: it must never slow or stop a build
   try {
     _mSet('bills-weekly-v14', body, 60_000);
     await kvPutIfChanged(env, 'bills-weekly-v14', body, () => env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL }),
@@ -5253,8 +5272,9 @@ async function readPipelineBulk(env) {
   const held = _mGet(key);
   if (held) return held === 'none' ? null : JSON.parse(held);
   let out = null;
+  const fast = await fastPathOn(env);
   try {
-    const r = await timed('bulk snapshot read', () => fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }));
+    const r = await timed('bulk snapshot read', () => fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), ...(fast ? { cf: { cacheEverything: true, cacheTtl: 300 } } : {}) }));
     if (r.ok) { const j = await r.json(); if (j && j.congress === CURRENT_CONGRESS && j.bills && typeof j.bills === 'object' && j.at) out = j; }
   } catch { out = null; }
   _mSet(key, out ? JSON.stringify(out) : 'none', out ? 30 * 60_000 : 2 * 60_000);
@@ -5265,6 +5285,17 @@ async function readPipelineBulk(env) {
 // the ones that match in KV and updates them from Congress.gov's bill lists, oldest update first from a cursor per bill type (hr, s, hjres, sjres: about 17,000 bills, 250 a
 // page), 36 pages a run: the first fills over a few runs (`complete` says when it has caught up) and after that a run is a page or two. A bill that stops matching is dropped the
 // next time its record updates, because the cursor goes by update time.
+// Tells the page whether the fast path is on (it keeps its last answer only then). Put on after the answer is read back from the cache, so a flip shows at the next request, not in five minutes;
+// an answer that cannot be read as JSON goes out untouched.
+async function withFastFlag(resp, env) {
+  try {
+    if (!resp || !resp.ok) return resp;
+    const body = JSON.parse(await resp.clone().text());
+    if (!body || typeof body !== 'object') return resp;
+    body.fast = await fastPathOn(env);
+    return new Response(JSON.stringify(body), { status: resp.status, headers: resp.headers });
+  } catch { return resp; }
+}
 async function handleChamberPipeline(env, board) {
   const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (board !== 'house' && board !== 'senate') return fail(400, 'board must be house or senate');
@@ -8605,6 +8636,37 @@ async function handleAdminWhipLabel(request, env) {
   return say(200, { mode: c.mode, switchAt: c.switchAt, title: c.title, now: Date.now() });
 }
 
+// /admin: the fast-path switch (see fastPathOn). GET says where it stands, POST { on: true|false } sets it. Saved with no expiry.
+async function handleAdminFastPath(request, env) {
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
+  const headers = { ...corsForRequest(request), 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const say = (status, obj) => new Response(JSON.stringify(obj), { status, headers });
+  const kv = env?.HLS_CACHE || (env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR ? stagingKv(env) : null);
+  if (!kv) return say(500, { error: 'no KV' });
+  if (request.method === 'POST') {
+    let body; try { body = await request.json(); } catch { return say(400, { error: 'send JSON' }); }
+    if (typeof body?.on !== 'boolean') return say(400, { error: 'on must be true or false' });
+    try { await kv.put(FAST_KEY, body.on ? '1' : '0'); } catch { return say(503, { error: 'It could not be saved just now. Nothing was changed.' }); }
+    _mSet(FAST_KEY, body.on ? '1' : '0', 60_000);
+  }
+  let on = false; try { on = (await kv.get(FAST_KEY)) === '1'; } catch { return say(503, { error: 'The saved setting could not be read just now.' }); }
+  return say(200, { on, build: WORKER_BUILD, billsBuild: await readBillsBuild(env), now: Date.now() });
+}
+// The state of the last bills rebuild (the Durable Object does it, a health check in another instance reads it): written only when it changes, since a KV write is scarce.
+const BILLS_BUILD_KEY = 'bills-build-v1';
+async function readBillsBuild(env) {
+  try { const kv = env?.HLS_CACHE || (env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR ? stagingKv(env) : null); return kv ? JSON.parse((await kv.get(BILLS_BUILD_KEY)) || 'null') : null; } catch { return null; }
+}
+async function noteBillsBuild(env, rec, last) {
+  try {
+    const sig = rec.ok ? 'ok' : String(rec.error || '').slice(0, 200);
+    if (last.sig === sig) return;
+    last.sig = sig;
+    const kv = env?.HLS_CACHE || (env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR ? stagingKv(env) : null);
+    if (kv) await kv.put(BILLS_BUILD_KEY, JSON.stringify({ ok: !!rec.ok, error: rec.ok ? null : sig, at: new Date().toISOString(), build: WORKER_BUILD }));
+  } catch { /* the record is a courtesy */ }
+}
+
 // Live self-test of the Congress.gov dependency. Returns the key presence and
 // the HTTP status of a minimal API call so /api/health can distinguish
 // "secret not set" from "secret set but rejected (403)" from "API down";
@@ -8860,6 +8922,8 @@ async function handleRequest(request, env) {
     return await handleAdminPanelNotices(request, env);
   } else if (path === '/api/admin/whip-label' && (request.method === 'GET' || request.method === 'POST')) {
     return await handleAdminWhipLabel(request, env);
+  } else if (path === '/api/admin/fast-path' && (request.method === 'GET' || request.method === 'POST')) {
+    return await handleAdminFastPath(request, env);
   } else if (path === '/api/congress-clock' && request.method === 'GET') {
     return await handleCongressClock(env);
   } else if (path === '/api/admin/congress-quota' && request.method === 'GET') {
@@ -8905,7 +8969,7 @@ async function handleRequest(request, env) {
   } else if (path === '/api/senate/amendments' && request.method === 'GET') {
     return await handleSenateAmendments(env, url.searchParams.get('id'));
   } else if (path === '/api/pipeline' && request.method === 'GET') {
-    return await withHandBillChanges(await handleChamberPipeline(env, url.searchParams.get('board')), env, url.searchParams.get('board'));
+    return await withFastFlag(await withHandBillChanges(await handleChamberPipeline(env, url.searchParams.get('board')), env, url.searchParams.get('board')), env);
   } else if (path === '/api/senate/treaties' && request.method === 'GET') {
     return await handleSenateTreaties(env);
   } else if (path === '/api/committee-meetings' && request.method === 'GET') {
@@ -9193,7 +9257,7 @@ function countingKv(kv, route) {
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
 // The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
-const STAGING_PERSISTED = /^(live-bills|approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label)-v\d+$/;
+const STAGING_PERSISTED = /^(live-bills|approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label|fast-path|bills-build)-v\d+$/;
 function stagingKv(env) {
   const mem = (_stagingKv ||= globalThis.MemoryKv());
   const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
@@ -9514,7 +9578,8 @@ export class DomeWatchStreamCoordinator {
             timed('rules (cache or read)', () => handleRules(new Request('https://internal/api/rules'), this.env)),
             handleWhipNotices(this.env),
           ]);
-          if (!billsResp.ok) return; // bills are essential; skip if unavailable
+          if (!billsResp.ok) { await noteBillsBuild(this.env, { ok: false, error: `bills build answered ${billsResp.status}: ${(await billsResp.text().catch(() => '')).slice(0, 120)}` }, this._buildNote ||= {}); return; }   // bills are essential; skip if unavailable
+          await noteBillsBuild(this.env, { ok: true }, this._buildNote ||= {});
           this._billsBuiltAt = Date.now();   // built from the source just now, changed or not
           const bills = await billsResp.text();
           const rules = rulesResp.ok  ? await rulesResp.text()  : null;
@@ -9532,7 +9597,7 @@ export class DomeWatchStreamCoordinator {
           });
           this.dataCache.set('bills-payload', payload); // cached for immediate replay to new clients
           await this.broadcast(`event: bills\ndata: ${payload}\n\n`);
-        } catch { /* non-critical */ } finally { this._billsBuilding = false; }
+        } catch (e) { await noteBillsBuild(this.env, { ok: false, error: `bills build threw: ${e && e.message}` }, this._buildNote ||= {}); } finally { this._billsBuilding = false; }
       };
       this._pollBills = pollBills;
       pollBills();
