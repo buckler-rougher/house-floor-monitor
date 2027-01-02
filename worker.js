@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-7';
+const WORKER_BUILD = 'bulk-details-8';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -3928,14 +3928,14 @@ async function handleSenateBill(env, billId) {
 
     timeNote(`bill window: ${bulkOnly ? 'bulk' : fb ? 'bulk+congress.gov' : 'congress.gov'} (${liveNow ? 'live' : 'not live'})`, performance.now() - t0);
     return new Response(JSON.stringify({
-      id: billId,
-      // something was slow and is missing (the sponsor, a section): the page asks again in a few seconds
-      partial: partial || degraded,
       // where this answer came from, for the admin page and for anyone asking why a window is slow: bulk (no Congress.gov request), bulk then Congress.gov, or Congress.gov alone
       source: bulkOnly ? 'bulk' : fb ? 'bulk+congress.gov' : 'congress.gov',
       live: liveNow,
       bulkHad: !!fb,
       builtAt: Date.now(),
+      id: billId,
+      // something was slow and is missing (the sponsor, a section): the page asks again in a few seconds
+      partial: partial || degraded,
       title: bill.title || null,
       introduced: bill.introducedDate || null,
       policyArea: bill.policyArea?.name || null,
