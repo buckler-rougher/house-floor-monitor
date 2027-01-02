@@ -1,0 +1,44 @@
+# Refresh the snapshot behind "Waiting for the floor" every six hours.
+#
+# WHY: the bills waiting on a calendar, or in the other chamber, are days old by nature. They used to be paged out of Congress.gov's bill lists (four list calls every run, and a first fill of thousands of pages), a
+# share of the key's 5,000 requests an hour. GovInfo's BILLSTATUS bulk data (https://www.govinfo.gov/bulkdata/BILLSTATUS) carries each bill's latest action and costs no API requests, so this job reads
+# it, keeps the bills that belong on a board (lib/pipeline.js), and publishes them. GovInfo states no update schedule; its files change in batches at least daily.
+#
+# WHERE THE RESULT GOES: pipeline-<congress>.json, an asset of the `pipeline-data` release (not a commit: `main` wants a pull request with green tests, and a release asset triggers no deploy). The Worker reads it
+# (readPipelineBulk in worker.js) and asks Congress.gov only for the House's own bills since the file's date. With no file the Worker reads everything from Congress.gov as it always did.
+# A new Congress needs nothing done: the number comes from lib/congress-clock.js.
+name: Refresh pipeline snapshot
+
+on:
+  schedule:
+    - cron: '17 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the release's assets
+
+concurrency:
+  group: pipeline-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Read the bulk data
+        id: build
+        run: |
+          node dev/build-pipeline-data.mjs --out out | tee result.txt
+          if grep -q '^changed' result.txt; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Publish
+        if: steps.build.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pipeline-data >/dev/null 2>&1 || gh release create pipeline-data --title "Pipeline snapshot" --notes "Rebuilt by .github/workflows/pipeline-data.yml from GovInfo BILLSTATUS. Read by the Worker (/api/pipeline)."
+          gh release upload pipeline-data out/*.json --clobber
