@@ -15,6 +15,8 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+  push:
+    branches: ['claude/bill-pages-try']   # TRIAL ONLY: a hand start is possible only from main; this branch is never merged
 
 permissions:
   contents: write   # the release's assets
