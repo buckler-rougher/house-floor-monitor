@@ -301,7 +301,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-5';
+const WORKER_BUILD = 'bulk-details-6';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -378,6 +378,8 @@ const LIVE_KEY = 'live-bills-v1';
 const liveKey = (id) => { const p = billIdToCongressType(String(id || '')); return p ? `${p.type}-${Number(p.number)}` : null; };
 async function noteLiveBills(env, side, ids) {
   try {
+    // staging has no KV in the stream object: its list is kept in the shared staging store, so the Worker reads what the stream object wrote
+    if (!env?.HLS_CACHE && env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR) env = { ...env, HLS_CACHE: stagingKv(env) };
     if (!env?.HLS_CACHE) return;
     const keys = [...new Set((ids || []).map(liveKey).filter(Boolean))].sort();
     let cur = {}; try { cur = JSON.parse((await env.HLS_CACHE.get(LIVE_KEY)) || '{}') || {}; } catch { cur = {}; }
@@ -391,6 +393,7 @@ async function noteLiveBills(env, side, ids) {
 async function isLiveBill(env, type, number) {
   try {
     let raw = _mGet(LIVE_KEY);
+    if (!env?.HLS_CACHE && env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR) env = { ...env, HLS_CACHE: stagingKv(env) };
     if (!raw && env?.HLS_CACHE) { raw = await env.HLS_CACHE.get(LIVE_KEY); if (raw) _mSet(LIVE_KEY, raw, 60_000); }
     if (!raw) return true;
     const cur = JSON.parse(raw);
@@ -3784,8 +3787,8 @@ async function handleSenateBill(env, billId) {
   // The one live measure is the pending one, and what it is doing next comes
   // from the caucus schedule on ON THE FLOOR, which refreshes every 30 minutes.
   // This endpoint is not where the board learns that.
-  return kvCache(env, `senate-bill-${CURRENT_CONGRESS}-${type}-${number}-v8`, 600, async () => {
-    if (!_congressApiKey) throw new Error('bill detail: no Congress.gov key configured');
+  return kvCache(env, `senate-bill-${CURRENT_CONGRESS}-${type}-${number}-v9`, 600, async () => {
+    const t0 = performance.now();
     const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}`;
     // One retry: Congress.gov is sometimes slow from the edge (a request that timed out at nine seconds took one to two the next time).
     let recordMissing = false;   // Congress.gov says this measure does not exist in this Congress
@@ -3837,7 +3840,9 @@ async function handleSenateBill(env, billId) {
     // The bulk record of this bill (GovInfo, see readBulkBasics): what the window shows at once if Congress.gov is slow, paused, or has nothing yet. Only a section Congress.gov gives is kept over it.
     const fb = await readBulkBasics(billId).catch(() => null);
     // A bill that is not on the floor is served from the bulk record alone: no Congress.gov request. A live one (or one the bulk data does not have yet) gets the bulk record first and Congress.gov after.
-    const bulkOnly = !!fb && !(await isLiveBill(env, type, number));
+    const liveNow = await isLiveBill(env, type, number);
+    const bulkOnly = !!fb && !liveNow;
+    if (!fb && !_congressApiKey) throw new Error('bill detail: no Congress.gov key configured, and the bulk data does not have this bill');
     let [record, summaries, cosponsors, committees, actions, sapRaw, textVersions, titles] = await Promise.all([
       part(''), part('/summaries?limit=5'), part('/cosponsors?limit=250'), part('/committees'),
       part('/actions?limit=250'), fetchSapMap(env).catch(() => '{}'), part('/text?limit=20'), part('/titles?limit=10'),
@@ -3912,10 +3917,16 @@ async function handleSenateBill(env, billId) {
     const sapKey = Object.keys(sapMap).find((k) => squash(k) === squash(billId));
     const sapUrl = sapKey ? sapMap[sapKey] : null;
 
+    timeNote(`bill window: ${bulkOnly ? 'bulk' : fb ? 'bulk+congress.gov' : 'congress.gov'} (${liveNow ? 'live' : 'not live'})`, performance.now() - t0);
     return new Response(JSON.stringify({
       id: billId,
       // something was slow and is missing (the sponsor, a section): the page asks again in a few seconds
       partial: partial || degraded,
+      // where this answer came from, for the admin page and for anyone asking why a window is slow: bulk (no Congress.gov request), bulk then Congress.gov, or Congress.gov alone
+      source: bulkOnly ? 'bulk' : fb ? 'bulk+congress.gov' : 'congress.gov',
+      live: liveNow,
+      bulkHad: !!fb,
+      builtAt: Date.now(),
       title: bill.title || null,
       introduced: bill.introducedDate || null,
       policyArea: bill.policyArea?.name || null,
@@ -9024,7 +9035,7 @@ function countingKv(kv, route) {
 // the staging Worker's stand-in KV: ONE per isolate (a new one per request forgot everything the moment the request ended, so nothing saved on staging could be read back)
 let _stagingKv = null;
 // The admin-set keys: kept in a Durable Object on staging (its storage survives redeploys), so a notice typed there is not lost every time staging is rebuilt. Everything else (caches) stays in memory.
-const STAGING_PERSISTED = /^(approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label)-v\d+$/;
+const STAGING_PERSISTED = /^(live-bills|approps-overrides|approps-attached|whats-new|bill-overrides|panel-notices|committee-marks|whip-label)-v\d+$/;
 function stagingKv(env) {
   const mem = (_stagingKv ||= globalThis.MemoryKv());
   const stub = () => env.DOMEWATCH_STREAM_COORDINATOR.get(env.DOMEWATCH_STREAM_COORDINATOR.idFromName('staging-admin-kv'));
