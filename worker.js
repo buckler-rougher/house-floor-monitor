@@ -8392,8 +8392,9 @@ async function discoverConveningLaw(target) {
   return null;
 }
 let _conveningRun = null;
-function refreshConvening(env) { return _conveningRun || (_conveningRun = refreshConveningNow(env).finally(() => { _conveningRun = null; })); }   // one at a time per isolate
-async function refreshConveningNow(env) {
+// Only /api/congress-clock (asked by every page on load, and hourly) goes to Congress.gov to look for the law (`discover`); every other route just applies what is kept, and makes no upstream call.
+function refreshConvening(env, discover) { return _conveningRun || (_conveningRun = refreshConveningNow(env, discover).finally(() => { _conveningRun = null; })); }   // one at a time per isolate
+async function refreshConveningNow(env, discover) {
   const CC = globalThis.CongressClock;
   try {
     const target = CURRENT_CONGRESS + 1;
@@ -8405,18 +8406,21 @@ async function refreshConveningNow(env) {
       // `starts` (Congress => moment) outlives the Congress it was found for: once the new Congress has begun, the moved day must still be what says when it began
       rec = raw && raw.forCongress === target ? raw : { forCongress: target, found: null, checkedAt: 0, starts: (raw && raw.starts) || {} };
       if (!rec.starts) rec.starts = {};
-      const window = Date.now() > CC.startMs(target) - 240 * 86400e3 && Date.now() < CC.startMs(target);   // August of the even year until it begins
-      const due = Date.now() - (rec.checkedAt || 0) > (rec.found ? CONVENING_FOUND_RECHECK_MS : CONVENING_NONE_RECHECK_MS);
-      if (window && due && _congressApiKey) {
-        let found = null, ok = true;
-        try { found = await discoverConveningLaw(target); } catch (e) { ok = false; console.warn('[convening]', e.message); }
-        if (ok) {
-          const starts = { ...rec.starts }; if (found) starts[target] = found.ms; else delete starts[target];
-          rec = { forCongress: target, found, checkedAt: Date.now(), starts };
-          if (env?.HLS_CACHE) { try { await env.HLS_CACHE.put(CONVENING_KEY, JSON.stringify(rec), { expirationTtl: KV_STORAGE_TTL }); } catch { /* found again */ } }
-        }
-      }
       _mSet(CONVENING_KEY, JSON.stringify(rec), 5 * 60_000);
+    }
+    const inWindow = Date.now() > CC.startMs(target) - 240 * 86400e3 && Date.now() < CC.startMs(target);   // August of the even year until it begins
+    const due = Date.now() - (rec.checkedAt || 0) > (rec.found ? CONVENING_FOUND_RECHECK_MS : CONVENING_NONE_RECHECK_MS);
+    if (discover && inWindow && due && _congressApiKey) {
+      let found = null, ok = true;
+      try { found = await discoverConveningLaw(target); } catch (e) { ok = false; console.warn('[convening]', e.message); }
+      if (ok) {
+        const prevStarts = rec.starts || {};
+        const starts = { ...prevStarts }; if (found) starts[target] = found.ms; else delete starts[target];
+        rec = { forCongress: target, found, checkedAt: Date.now(), starts };
+        // written when a law was found (about once a day) or one has gone; "nothing found" stays in the isolate's memory, so it costs no KV write (the free tier allows 1,000 a day)
+        if (env?.HLS_CACHE && (found || Object.keys(starts).length !== Object.keys(prevStarts).length)) { try { await env.HLS_CACHE.put(CONVENING_KEY, JSON.stringify(rec), { expirationTtl: KV_STORAGE_TTL }); } catch { /* found again */ } }
+      } else rec = { ...rec, checkedAt: Date.now() - CONVENING_NONE_RECHECK_MS + 15 * 60_000 };   // Congress.gov failed: try again in 15 minutes
+      _mSet(CONVENING_KEY, JSON.stringify(rec), rec.found ? 60 * 60_000 : CONVENING_NONE_RECHECK_MS);
     }
     CC.setStarts(rec.starts || {});
     CURRENT_CONGRESS = computeCurrentCongress();
@@ -8424,7 +8428,7 @@ async function refreshConveningNow(env) {
   } catch (e) { console.warn('[convening]', e.message); return null; }
 }
 async function handleCongressClock(env) {
-  const rec = await refreshConvening(env);
+  const rec = await refreshConvening(env, true);
   const found = rec && rec.found;
   return new Response(JSON.stringify({ now: Date.now(), congress: CURRENT_CONGRESS, starts: (rec && rec.starts) || {}, source: found ? { bill: found.bill, textUrl: found.textUrl, iso: found.iso } : null }), {
     headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
