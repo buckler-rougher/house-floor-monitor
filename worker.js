@@ -300,6 +300,8 @@ function initRuntimeGlobals(env) {
 //   3. below CG_RESERVE requests left, stops the BACKGROUND calls (bill lists, laws, treaties, committees: nothing a reader is waiting on) and keeps the rest, so an opened bill still loads.
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
+// Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
+const WORKER_BUILD = 'bulk-details-2';
 const CG_RESERVE = 250;
 const CG_QUOTA_KEY = 'congress-quota-v1';
 const CG_SAVE_EVERY_MS = 10 * 60_000;
@@ -400,7 +402,7 @@ async function handleAdminCongressQuota(request, env) {
   const here = cgSnapshot();
   // the newer reading wins: the one this isolate took, or the one the Durable Object saved
   const best = here.at && (!kept || !kept.at || here.at >= kept.at) ? here : (kept || here);
-  return new Response(JSON.stringify({ keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, now: Date.now() }), { status: 200, headers });
+  return new Response(JSON.stringify({ build: WORKER_BUILD, keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, now: Date.now() }), { status: 200, headers });
 }
 
 // The one stream object everyone connects to. It is long-lived and keeps the code it STARTED with while it has connections, so a deploy that changes what it builds (the bills payload) can leave it
@@ -8909,6 +8911,7 @@ async function handleRequest(request, env) {
     ]);
     return new Response(JSON.stringify({
       status: 'ok',
+      build: WORKER_BUILD,
       timestamp: new Date().toISOString(),
       sourceOfTruth: 'durable-object',
       stream: streamStatus,
