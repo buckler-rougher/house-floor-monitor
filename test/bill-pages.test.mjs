@@ -85,7 +85,10 @@ await ok('the bill text is drawn from GovInfo\'s XML: enum and header lead the f
   assert.deepStrictEqual(t.toc.map((x) => x.label), ['Sec. 1. Short title', 'Sec. 2. Thing'], 'the contents list the bill\'s own sections, not the quoted ones');
   assert.strictEqual(t.side, 2); assert.ok(/id="[^"]+" data-toc="Sec\. 2\. Thing"/.test(t.html), 'the side list\'s entries are marked where they stand');
   assert.strictEqual(BT.sideToc([{ depth: 0, label: 'A', id: 'a' }, { depth: 1, label: 'T1', id: 't1' }, { depth: 1, label: 'T2', id: 't2' }]).length, 3);
-  assert.strictEqual(BT.sideToc(Array.from({ length: 80 }, (_, i) => ({ depth: 4, label: 's' + i, id: 's' + i }))).length, 0, 'eighty sections are too many for a side list');
+  assert.strictEqual(BT.sideToc(Array.from({ length: 80 }, (_, i) => ({ depth: 4, label: 's' + i, id: 's' + i }))).length, 80, 'eighty sections and nothing above them: the sections are the list');
+  assert.strictEqual(BT.sideToc([{ depth: 4, label: 'only', id: 'o' }]).length, 1, 'one section is still listed');
+  assert.strictEqual(BT.sideToc([]).length, 0);
+  assert.ok(BP.renderText({}, { congress: 119, type: 'hr', number: 5 }, { html: '<p>Resolved.</p>', toc: [], side: 0 }, [], 'ih').html.includes('id="bt-text" data-toc="The text"'), 'a text with no sections at all still has its list');
   assert.ok(t.html.includes('<p class="bt-p bt-heading"><span class="bt-enum">1.</span> <span class="bt-header">Short title</span></p><p class="bt-p">This Act may be cited as the'));
   assert.ok(t.html.includes('<span class="bt-short">Big Act</span>'));
   assert.ok(/<div class="bt-subsection"[^>]*><p class="bt-p"><span class="bt-enum">\(a\)<\/span> <span class="bt-header">In general<\/span> The Secretary/.test(t.html));
