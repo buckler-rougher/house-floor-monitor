@@ -76,3 +76,27 @@ export function parseFull(xml) {
 
 // the people who hold the seat of a name: "Rep. Smith, Jane [D-TX-3]" the way fullName comes, or built from the parts
 export const personName = (p) => (p && (p.fullName || [p.firstName, p.lastName].filter(Boolean).join(' '))) || '';
+
+// ── the row a bill has in the index (/bills): [type, number, title, sponsorName, party, state, policyArea, introduced, latestDate, latestText, status] ─────────────────────────────────
+// title: the name a reader knows (the newest short title, else the display title); the SAME choice lib/bill-page-render.js makes for a bill's own page (test/bill-pages.test.mjs holds them equal).
+// status: 'law' | 'passed' | 'failed' | 'active'.
+const arrOf = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+export function bestTitle(rec) {
+  const titles = arrOf(rec.titles);
+  const rank = (t) => { const x = String(t.titleType || ''); return /short title/i.test(x) ? (/enacted/i.test(x) ? 5 : /passed senate|engrossed in senate/i.test(x) ? 4 : /passed house|engrossed in house/i.test(x) ? 4 : /reported/i.test(x) ? 3 : 2) : 0; };
+  const shortT = titles.filter((t) => rank(t) && t.title).sort((a, b) => rank(b) - rank(a))[0];
+  const official = (titles.find((t) => /official title/i.test(t.titleType || '') && /as introduced/i.test(t.titleType || '')) || titles.find((t) => /official title/i.test(t.titleType || '')) || {}).title;
+  return (shortT && shortT.title) || (titles.find((t) => /display title/i.test(t.titleType || '')) || {}).title || rec.title || official || '';
+}
+export function statusOfRecord(rec) {
+  const la = (rec.latestAction && rec.latestAction.text) || '';
+  if (arrOf(rec.laws).length || /became (public|private) law|signed by president/i.test(la)) return 'law';
+  if (/passed|agreed to/i.test(la)) return 'passed';
+  if (/failed|rejected|tabled/i.test(la)) return 'failed';
+  return 'active';
+}
+export function indexRow(rec) {
+  const sp = arrOf(rec.sponsors)[0] || {}, la = rec.latestAction || {};
+  const clip = (t) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 140 ? t.slice(0, 137).replace(/\s+\S*$/, '') + '…' : t; };
+  return [String(rec.type).toLowerCase(), Number(rec.number), bestTitle(rec), [sp.firstName, sp.lastName].filter(Boolean).join(' '), sp.party || '', sp.state || '', (rec.policyArea && rec.policyArea.name) || '', rec.introducedDate || '', la.actionDate || '', clip(la.text), statusOfRecord(rec)];
+}

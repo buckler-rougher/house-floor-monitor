@@ -11531,7 +11531,12 @@ html.replay-mode .weather-panel { display: none; }
 /* PANEL SKELETONS: while a list panel waits for its first answer it shows rows shaped like the real ones (a name, a date, and for appropriations the five-step track), and the panel's
    source line says what it is waiting on ("Loading from Congress.gov..", from the span's data-loading). Both go the moment the renderer replaces the list: the skeleton is the list's own
    first content, and the source line comes back because the panel no longer holds one. */
-.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); }
+/* The loading skeleton shows only if loading lasts: for the first 300 ms it is invisible, so an answer that comes straight back replaces nothing at all (a skeleton flashing up and being swapped for the data was jarring);
+   after that it eases in. What replaces it eases in too (setIfChanged adds .is-filling). */
+.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); animation: skeleton-in 200ms ease 300ms both; }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+.is-filling { animation: fill-in 240ms ease both; }
+@media (prefers-reduced-motion: reduce) { .panel-skeleton { animation: none; } .is-filling { animation: none; } }
 .panel-skeleton > i { display: block; position: relative; height: 40px; }
 .panel-skeleton > i::before, .panel-skeleton > i::after { content: ''; position: absolute; top: 0; height: 12px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.13), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: pending-shimmer 1.4s linear infinite; }
 .panel-skeleton > i::before { left: 0; width: 150px; }
@@ -14967,3 +14972,33 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bt .bt-heading .bt-header::after { content: "."; }
 .bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
 .bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
+.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; }
+.bt-toc li { font-size: var(--fs-lg); line-height: 1.5; padding: 2px 0; }
+.bt-toc a { color: var(--text-secondary); text-decoration: none; transition: color var(--dur-150) ease; }
+.bt-toc a:hover { color: var(--accent-green); }
+.bt-toc .bt-toc-d0 { font-weight: 600; margin-top: var(--sp-8); } .bt-toc .bt-toc-d0 a { color: var(--text-primary); }
+.bt-toc .bt-toc-d1 { padding-left: var(--sp-12); font-weight: 600; } .bt-toc .bt-toc-d2 { padding-left: var(--sp-24); }
+.bt-toc .bt-toc-d3 { padding-left: var(--sp-32); } .bt-toc .bt-toc-d4 { padding-left: var(--sp-40); font-size: var(--fs-base); }
+.bt-page .bp-section { margin-bottom: var(--sp-16); }
+.bt [id^="bt-"] { scroll-margin-top: calc(var(--rules-bar-h, 50px) + var(--sp-16)); }
+.bp-section + .bt { border-top: 0; padding-top: var(--sp-8); }
+/* the bill index (/bills; lib/bills-index-render.js, lib/bills-index.js) */
+.bx-form { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin: var(--sp-16) 0 var(--sp-20); }
+.bx-input, .bx-select { font: inherit; font-size: var(--fs-lg); color: var(--text-primary); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-full); padding: 7px 14px; transition: border-color var(--dur-150) ease, background var(--dur-150) ease; }
+.bx-input { flex: 1 1 100%; min-width: 0; }
+.bx-select { flex: 1 1 150px; min-width: 0; cursor: pointer; }
+.bx-input:hover, .bx-select:hover { border-color: color-mix(in srgb, var(--text-muted) 55%, var(--border-color)); }
+.bx-input:focus-visible, .bx-select:focus-visible { outline: none; border-color: var(--accent-blue); }
+.bx-results { transition: opacity var(--dur-200) ease; }
+.bx-count { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--text-muted); margin: 0 0 var(--sp-8); }
+.bx-list { list-style: none; margin: 0; padding: 0; }
+.bx-item { padding: var(--sp-12) 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); animation: fill-in 240ms ease both; }
+.bx-link { font-size: 1rem; font-weight: 600; color: var(--text-primary); text-decoration: none; line-height: 1.35; transition: color var(--dur-150) ease; }
+.bx-link:hover { color: var(--accent-green); }
+.bx-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-12); margin-top: var(--sp-6); font-size: var(--fs-base); color: var(--text-secondary); }
+.bx-meta .bp-pill { margin: 0; }
+.bx-action { font-size: var(--fs-base); color: var(--text-muted); margin-top: var(--sp-4); line-height: 1.5; }
+.bx-pages { display: flex; align-items: center; justify-content: center; gap: var(--sp-16); padding: var(--sp-20) 0 0; }
+.bx-page { text-decoration: none; padding: 4px 14px; }
+.bx-page:hover { background: rgba(255, 255, 255, 0.12); color: var(--text-primary); }
+@media (prefers-reduced-motion: reduce) { .bx-results, .bx-item { animation: none; transition: none; } }
