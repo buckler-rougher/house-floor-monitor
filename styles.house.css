@@ -13813,8 +13813,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @media (max-width: 560px) { .bp-sections.bp-card { padding: 0 var(--sp-16); } }
 .bp-overview .bill-modal-summary-scroll { max-height: 26rem; }
 
-.bp-source a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.bp-source a:hover { color: var(--text-primary); }
 .bp-section > summary::before { transform: translateY(0) rotate(-45deg); }
 .bp-section[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
 .bp-committees { display: flex; flex-direction: column; gap: var(--sp-8); }
@@ -13858,3 +13856,5 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 @media (max-width: 640px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 7rem; } .bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { grid-column: 2 / -1; justify-self: start; text-align: left; } .bp-cos-head .bp-cos-date { display: none; } }
 .bp-cos-head, .bp-cos { grid-template-columns: 28px 11rem 7rem minmax(0, 1fr); }
 .bp-cos-id .absentee-state { line-height: 1; }
+
+.bp-source a, .bp-authority-src a, .bp-foot a { color: var(--accent-blue); }
