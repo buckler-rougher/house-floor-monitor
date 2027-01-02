@@ -421,7 +421,7 @@ async function readBulkBasics(billId) {
   let held = _mGet(key);
   if (!held) {
     try {
-      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtl: 900 } });   // kept at Cloudflare's edge, so a cold isolate does not wait on GitHub return r.ok ? await r.text() : 'none'; });
+      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtl: 900 } }); return r.ok ? await r.text() : 'none'; });   // kept at Cloudflare's edge, so a cold isolate does not wait on GitHub
     } catch { held = 'none'; }
     _mSet(key, held, held === 'none' ? 5 * 60_000 : 2 * 3600_000);
   }
