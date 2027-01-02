@@ -83,6 +83,18 @@ await ok('the page carries every section, in the site\'s style of writing, and n
   assert.ok(h.indexOf('Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205 (Roll') < h.indexOf('Referred to the House Committee'));
 });
 
+await ok('a live bill: the bill window\'s Congress.gov answer is laid over the bulk record (and changes nothing when there is none)', () => {
+  const rec = parseFull(xml);
+  assert.strictEqual(BP.applyLive(rec, null).used, false);
+  assert.strictEqual(BP.applyLive(rec, { source: 'bulk', latestAction: 'x', latestActionDate: '2030-01-01' }).used, false, 'a bulk-only answer is the same data');
+  assert.strictEqual(BP.applyLive(rec, { source: 'bulk+congress.gov', partial: true, latestAction: 'x', latestActionDate: '2030-01-01' }).used, false, 'a partial answer is not laid over');
+  const o = BP.applyLive(rec, { source: 'bulk+congress.gov', latestAction: 'Became Public Law No: 1.', latestActionDate: '2030-01-01', summary: 'A wholly new summary of the bill text.', builtAt: Date.parse('2030-01-02') });
+  assert.ok(o.used && o.rec.latestAction.text === 'Became Public Law No: 1.' && o.rec.summaries.length === rec.summaries.length + 1);
+  const h = BP.render(o.rec, { congress: 119, type: 'hr', number: 500 }, { live: true }).html;
+  assert.ok(h.includes('Became Public Law No: 1.') && h.includes('>Congress.gov</a>'), 'the page says so');
+  assert.ok(rec.latestAction.text !== 'Became Public Law No: 1.', 'the record itself is not changed');
+});
+
 await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
   const r = BP.render({ type: 'S', number: '9', congress: '119', title: 'Tiny Act' }, { congress: 119, type: 's', number: 9 });
   assert.ok(r.html.includes('>S 9</span>') && r.html.includes('bill-modal-title">Tiny Act') && r.html.includes('not written a summary'));
