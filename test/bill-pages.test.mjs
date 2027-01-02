@@ -80,7 +80,8 @@ await ok('a bill with almost nothing in it still draws, and an unknown bill gets
 
 await ok('the bill text is drawn from GovInfo\'s XML: enum and header lead the first words, nesting kept, quoted amendments as quotes, cross-references as words, escaped', () => {
   const t = BT.render(fs.readFileSync(new URL('./bill-pages/BILLS-119hr500ih.xml', import.meta.url), 'utf8'));
-  assert.strictEqual(t.head.legisNum, 'H. R. 500'); assert.strictEqual(t.head.officialTitle, 'To do a thing for many people.'); assert.strictEqual(t.sections, 3);
+  assert.strictEqual(t.head.legisNum, 'H. R. 500'); assert.strictEqual(t.head.officialTitle, 'To do a thing for many people.'); assert.strictEqual(t.sections, 2, 'a section inside a quoted amendment is not this bill\'s');
+  assert.deepStrictEqual(t.toc.map((x) => x.label), ['Sec. 1. Short title', 'Sec. 2. Thing'], 'the contents list the bill\'s own sections, not the quoted ones');
   assert.ok(t.html.includes('<p class="bt-p bt-heading"><span class="bt-enum">1.</span> <span class="bt-header">Short title</span></p><p class="bt-p">This Act may be cited as the'));
   assert.ok(t.html.includes('<span class="bt-short">Big Act</span>'));
   assert.ok(/<div class="bt-subsection"[^>]*><p class="bt-p"><span class="bt-enum">\(a\)<\/span> <span class="bt-header">In general<\/span> The Secretary/.test(t.html));

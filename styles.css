@@ -14972,3 +14972,13 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bt .bt-heading .bt-header::after { content: "."; }
 .bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
 .bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
+.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.bt-toc li { font-size: var(--fs-lg); line-height: 1.5; padding: 2px 0; }
+.bt-toc a { color: var(--text-secondary); text-decoration: none; transition: color var(--dur-150) ease; }
+.bt-toc a:hover { color: var(--accent-green); }
+.bt-toc .bt-toc-d0 { font-weight: 600; margin-top: var(--sp-8); } .bt-toc .bt-toc-d0 a { color: var(--text-primary); }
+.bt-toc .bt-toc-d1 { padding-left: var(--sp-12); font-weight: 600; } .bt-toc .bt-toc-d2 { padding-left: var(--sp-24); }
+.bt-toc .bt-toc-d3 { padding-left: var(--sp-32); } .bt-toc .bt-toc-d4 { padding-left: var(--sp-40); font-size: var(--fs-base); }
+.bt-page .bp-section { margin-bottom: var(--sp-16); }
+.bt [id^="bt-"] { scroll-margin-top: calc(var(--rules-bar-h, 50px) + var(--sp-16)); }
+.bp-section + .bt { border-top: 0; padding-top: var(--sp-8); }
