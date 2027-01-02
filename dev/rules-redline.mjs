@@ -14,7 +14,7 @@ import { createRequire } from 'node:module';
 import { CHANGES, SOURCE } from './rules-redline-changes.mjs';
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
-require(path.join(root, 'lib/house-rule-clauses.js'));
+require(path.join(root, 'dev/hres5/house-rule-clauses-119.js'));
 const DOC = globalThis.HouseRuleClauses;
 const fail = (m) => { console.error('redline: ' + m); process.exit(1); };
 

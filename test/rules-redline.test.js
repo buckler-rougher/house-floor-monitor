@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
-require(path.join(root, 'lib/house-rule-clauses.js'));
+require(path.join(root, 'dev/hres5/house-rule-clauses-119.js'));
 require(path.join(root, 'lib/house-rules-redline.js'));
 const DOC = globalThis.HouseRuleClauses; const RL = globalThis.HouseRulesRedline;
 
