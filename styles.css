@@ -15149,3 +15149,4 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 /* page: the latest action wraps instead of forcing the card wider than a narrow window */
 .bp-overview .bill-modal-action-text { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .bp-overview .bill-modal-foot, .bp-overview .bill-modal-section { min-width: 0; max-width: 100%; }
+.mem-former-tag { display: inline-block; padding: 0 var(--sp-6); border-radius: var(--radius-sm, 4px); background: var(--bg-elevated); color: var(--text-muted); font-size: var(--fs-xs, 0.7rem); letter-spacing: 0.06em; text-transform: uppercase; }

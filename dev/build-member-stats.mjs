@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Member vote statistics for the current Congress, from the Clerk's roll call files (evs/<year>/rollNNN.xml).
 //
-//   node dev/build-member-stats.mjs [--cache DIR] [--out FILE] [--years 2025,2026]
+//   node dev/build-member-stats.mjs [--congress 119] [--cache DIR] [--out FILE] [--years 2025,2026]   (an earlier Congress is built once and never changes)
 //
 // Each roll call lists every sitting member (bioguide id, party, state) with Yea, Nay, Present, Not Voting (or a name, for a Speaker election).
 // "Missed" is Not Voting. The Clerk lists the Speaker only on votes he casts, so the roll calls inside his stretch that do not list him count as Not Voting too (member-stats-core foldUnlisted). A member's rolls are the ones they appear in, so a member who joined late, or left, is only counted for the votes held while they served.
@@ -28,9 +28,9 @@ const CACHE = arg('cache', '.member-stats-cache');
 const OUT = arg('out', 'member-stats.json');
 const VOTES_OUT = arg('votes-out', '');   // also write each Member's Yea / Nay on every roll call (member-votes-<congress>.json), which the nightly refresh needs to recompute "votes like theirs"
 const THROUGH = arg('through', '');   // y:n, stop after that roll (a snapshot to check the live additions against)
-const YEARS = arg('years', '2025,2026').split(',').map(Number);
+const CONGRESS = Number(arg('congress', '119'));   // a Congress runs two calendar years: the 119th is 2025 and 2026, the 118th 2023 and 2024
+const YEARS = arg('years', `${2 * CONGRESS + 1787},${2 * CONGRESS + 1788}`).split(',').map(Number);
 const DELAY = Number(arg('delay', '0'));   // ms between downloads (cached rolls cost nothing); a slow, steady pace is kind to the Clerk's site
-const CONGRESS = 119;
 fs.mkdirSync(CACHE, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
