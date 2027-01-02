@@ -15032,3 +15032,31 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bp-foot { text-align: left; }
 @media (max-width: 560px) { .bp-sections.bp-card { padding: 0 var(--sp-16); } }
 .bp-overview .bill-modal-summary-scroll { max-height: 26rem; }
+
+/* second pass on the bill page */
+.bp-source a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.bp-source a:hover { color: var(--text-primary); }
+.bp-section > summary::before { transform: translateY(0) rotate(-45deg); }
+.bp-section[open] > summary::before { transform: translateY(-2px) rotate(45deg); }
+.bp-committees { display: flex; flex-direction: column; gap: var(--sp-8); }
+.bp-committee { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.bp-committee-note { font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.4; }
+.bp-cos-head, .bp-cos { display: grid; grid-template-columns: 28px minmax(0, 1fr) 2.6em 4.2em 15em; align-items: center; column-gap: var(--sp-12); text-align: left; }
+.bp-cos-head { padding: 0 0 var(--sp-6); font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700; letter-spacing: var(--track-wider); text-transform: uppercase; color: var(--text-muted); }
+.bp-cos-list .bp-cos { padding: var(--sp-6) 0; border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent); font-size: var(--fs-base); }
+.bp-cos-photo { width: 28px; height: 28px; border-radius: 6px; flex: none; }
+.bp-cos-name .absentee-name { color: var(--text-primary); text-decoration: none; }
+.bp-cos-name a.absentee-name:hover { color: var(--accent-green); }
+.bp-cos .bp-cos-date, .bp-cos-head .bp-cos-date { text-align: right; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text-muted); }
+.bp-cos.is-withdrawn .bp-cos-name { text-decoration: line-through; opacity: 0.6; }
+.bp-cos-state { font-size: var(--fs-sm); }
+.bp-rel-id { display: flex; flex-direction: column; gap: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-md); font-weight: 600; }
+.bp-rel-id a { color: var(--accent-blue); text-decoration: none; }
+.bp-rel-id a:hover { text-decoration: underline; }
+.bp-text-links { margin-top: var(--sp-6); }
+.bp-text-links .bill-modal-link { margin-top: 0; }
+.bp-authority p { margin: 0 0 var(--sp-8); font-size: var(--fs-base); line-height: 1.6; color: var(--text-secondary); }
+.bp-authority-by { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); margin: 0 0 var(--sp-6); }
+.bp-authority-src { font-size: var(--fs-sm); color: var(--text-muted); }
+.bp-authority-src a { color: inherit; }
+@media (max-width: 560px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 2.2em 3.6em; } .bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { grid-column: 2 / -1; text-align: left; } .bp-cos-head .bp-cos-date { display: none; } }
