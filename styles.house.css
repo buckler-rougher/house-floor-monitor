@@ -13848,3 +13848,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 
 .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 3.5rem 4.5rem 13rem; }
 @media (max-width: 560px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 3rem 4rem; } }
+
+.bp-committees { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-8) var(--sp-6); }
+.bp-committee { max-width: 100%; }
+.bp-committee-note { max-width: 24rem; }
