@@ -129,27 +129,28 @@ const html = `<!DOCTYPE html>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="lib/api-base.js?v=90709dd754"></script>
 </head>
 <body>
 ${SITE_HEADER}
 
-    <main class="rules-page rl-page" data-view="redline" data-scope="all">
+    <main class="rules-page rl-page" data-view="redline" data-scope="all" data-draft-date="${esc(RL.source.date)}">
         <div class="rules-page-intro">
             <div class="rules-page-top">
-                <div class="rules-page-eyebrow">119th Congress to 120th Congress draft</div>
-                <span class="panel-source">Source: <a href="${esc(RL.source.url)}" target="_blank" rel="noopener">Draft resolution (House Democrats)</a></span>
+                <div class="rules-page-eyebrow" data-rl="eyebrow">119th Congress to 120th Congress draft</div>
+                <span class="panel-source">Source: <a href="${esc(RL.source.url)}" target="_blank" rel="noopener" data-rl="source">Draft resolution (House Democrats)</a></span>
             </div>
             <h1>Rules of the House: redline</h1>
             <div class="rules-page-meta">
                 <span><b>${RL.changes.length}</b> changes</span>
                 <span><b>${touched}</b> of <b>${clauseTotal}</b> clauses changed</span>
-                <span class="rules-page-date">Draft dated <b>${esc(dateText(RL.source.date))}</b></span>
+                <span class="rules-page-date" data-rl="meta">Draft dated <b>${esc(dateText(RL.source.date))}</b></span>
             </div>
             <div class="rl-switch-row">
                 <div class="bills-sort-switcher rl-switch" role="group" aria-label="Which version of the rules to show">
                     <button type="button" class="bills-sort-btn" data-view="old" aria-pressed="false">119th rules</button>
                     <button type="button" class="bills-sort-btn active" data-view="redline" aria-pressed="true">Redline</button>
-                    <button type="button" class="bills-sort-btn" data-view="new" aria-pressed="false">120th draft</button>
+                    <button type="button" class="bills-sort-btn" data-view="new" aria-pressed="false" data-rl="pill">120th draft</button>
                 </div>
                 <div class="bills-sort-switcher rl-switch rl-scope" role="group" aria-label="Which clauses to show">
                     <button type="button" class="bills-sort-btn active" data-scope="all" aria-pressed="true">All clauses</button>
@@ -159,7 +160,7 @@ ${SITE_HEADER}
         </div>
 
         <div class="rl-lede">
-            <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p>
+            <div class="rl-status-lede" data-rl="lede"><p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p></div>
             <aside class="rl-disclosure" aria-label="How this redline was made">
                 <h2>Made with AI</h2>
                 <p>The redline and the 120th draft version of the rules on this page were created with artificial intelligence (AI) from the original draft from the Rules Committee. The 119th rules are the House's own text, unchanged.</p>
@@ -189,6 +190,7 @@ ${SITE_FOOTER}
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
     <script defer src="lib/rules-redline.js?v=052a82284d"></script>
+    <script defer src="lib/rules-redline-status.js?v=3a20ba3eab"></script>
     <script defer src="lib/page-search.js?v=91aa893dd6"></script>
 </body>
 </html>
