@@ -13304,6 +13304,9 @@ html.tm-dragging, html.tm-dragging * { -webkit-user-select: none !important; use
 .rl-changes ol { list-style: none; margin: var(--sp-8) 0 0; padding: 0; font-size: var(--fs-sm); }
 .rl-changes li { padding: 2px 0; }
 .rl-cite { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-muted); margin-right: var(--sp-6); }
+a.rl-cite { color: var(--accent-blue); text-decoration: none; transition: color var(--dur-150); }
+a.rl-cite::after { content: "\2197"; margin-left: 0.25em; font-size: 0.85em; }
+a.rl-cite:hover { text-decoration: underline; }
 .rl-at { margin-left: var(--sp-6); font-family: var(--font-mono); font-size: var(--fs-xs); }
 .rl-note { font-size: var(--fs-sm); color: var(--text-muted); margin: 0 0 var(--sp-8); transition: opacity 0.14s ease; }
 .rl-status { display: inline-block; margin-left: var(--sp-8); padding: 1px var(--sp-8); border-radius: 999px; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; border: 1px solid var(--border-color); color: var(--text-muted); }
