@@ -13910,3 +13910,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .has-members .bp-cos[data-open-member]:hover .absentee-name { color: var(--text-primary); }
 .has-members .bp-cos[data-open-member]:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { .has-members .bp-overview .absentee-member[data-open-member], .has-members .bp-cos[data-open-member]::before { transition: none; } }
+
+.bp-cos-head, .bp-cos-list { padding-inline: var(--sp-8); }
+.bp-cos-list { margin: 0; }
+.bp-cos-head, .bp-cos-list { padding-inline: var(--sp-10); }
