@@ -17,6 +17,7 @@ const make = new Function('BillId', `
   ${extractConst('PROCEDURAL_TL_ACTIONS')}
   ${extractFunction('isFloorVoteInProgress')}
   ${extractFunction('getActiveRollNumber')}
+  ${extractFunction('rollPassed')}
   ${extractConst('isProvisionalRoll')}
   ${extractFunction('getVoteTlStatusDetail')}
   ${extractFunction('provisionalRollFor')}
@@ -99,7 +100,7 @@ ok('an entry with no provisional flag (a roll saved before this change) is final
 
 ok('a just-closed vote shows its last tally at once, marked CONFIRMING, never PASSED or FAILED, until the Clerk\'s roll replaces it', () => {
   make.set({ rollLog: [entry('500', PQ, null, 211, 211, { provisional: true })] });
-  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211–211 · CONFIRMING');
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211‒211 · CONFIRMING');
   assert.strictEqual(make.resultText('H.Res. 1693', 'pending', 'previous question'), '', 'another rule\'s row shows nothing');
   make.set({ rollLog: [entry('500', PQ, null, 212, 211, { provisional: false })] });
   assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '');
@@ -107,11 +108,11 @@ ok('a just-closed vote shows its last tally at once, marked CONFIRMING, never PA
 
 ok('the gap after the vote closes: the last live tally stays on the row, CONFIRMING, until the roll is saved, and is never PASSED or FAILED', () => {
   make.set({ floorData: { ...live('On Ordering the Previous Question', 'H RES 1692'), voteCounts: { totals: { yeas: 211, nays: 211 } } } });
-  assert.strictEqual(make.resultText('H.Res. 1692', make.status('H.Res. 1692', 'previous question') && 'active', 'previous question'), 'VOTING 211–211');
+  assert.strictEqual(make.resultText('H.Res. 1692', make.status('H.Res. 1692', 'previous question') && 'active', 'previous question'), 'VOTING 211‒211');
   // the vote closes: the floor no longer says "vote", the roll is not saved yet
   make.set({ floorData: {}, rollLog: [] });
   assert.strictEqual(st('H.Res. 1692', 'previous question'), 'pending');
-  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211–211 · CONFIRMING');
+  assert.strictEqual(make.resultText('H.Res. 1692', 'pending', 'previous question'), '211‒211 · CONFIRMING');
   assert.strictEqual(make.resultText('H.Res. 1693', 'pending', 'previous question'), '', 'another row has none');
   // the Worker saves it with its settled tally: the row is decided from that
   make.set({ rollLog: [{ ...entry('501', PQ, null, 212, 211, { provisional: false }) }] });
