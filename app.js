@@ -25,14 +25,7 @@ const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="
 
 // Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
-const CURRENT_CONGRESS = (function() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const isAfterJan3 = now.getMonth() > 0 || now.getDate() >= 3;
-    const effectiveYear = isAfterJan3 ? year : year - 1;
-    const startYear = effectiveYear % 2 === 0 ? effectiveYear - 1 : effectiveYear;
-    return 118 + (startYear - 2023) / 2;
-}());
+const CURRENT_CONGRESS = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January of each odd year: lib/congress-clock.js, loaded before this file
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
     const s = n % 100;
@@ -5667,7 +5660,7 @@ function openBillModal(billId, opts = {}) {
             </div>
             <div class="bill-modal-foot">
                 <div class="bill-doc-links">
-                    <a href="https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
+                    <a href="https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}" class="bill-modal-link rule ext" target="_blank" rel="noopener">View on rules.house.gov</a>
                 </div>
             </div>
         </div>` : ''}
@@ -5888,7 +5881,7 @@ async function loadAmendments(slug, bodyId = 'amendments-body', countId = 'amend
     try {
         let cached = _amendmentsDataCache.get(slug);
         if (!cached) {
-            const congress = currentCongress || 119;
+            const congress = CURRENT_CONGRESS;
             const [resp, xmlText] = await Promise.all([
                 fetch(`https://api.evanhollander.org/house-floor/api/amendments?bill=${encodeURIComponent(slug)}&congress=${congress}`),
                 getMemberDataXml().catch(() => null)
@@ -5958,13 +5951,13 @@ async function openRemoteBillModal(billId, trigger) {
         if (overlay.querySelector('.bill-modal')) { _billModalTrapCleanup = trapFocus(overlay); overlay.querySelector('#bill-modal-close')?.focus(); }
     };
     const hit = RemoteBill.cached(billId);
-    overlay.innerHTML = hit ? (hit.error ? RemoteBill.skeleton(billId, SourceError.text('details', 'congress')) : RemoteBill.content(hit.bill, opts)) : RemoteBill.skeleton(billId, undefined, MEMBER_PHOTO_PLACEHOLDER);
+    overlay.innerHTML = hit ? (hit.error ? RemoteBill.skeleton(billId, hit.error === 'not-found' ? `${billId} is not on Congress.gov for the ${CURRENT_CONGRESS}th Congress yet.` : SourceError.text('details', 'congress')) : RemoteBill.content(hit.bill, opts)) : RemoteBill.skeleton(billId, undefined, MEMBER_PHOTO_PLACEHOLDER);
     wire();
     document.addEventListener('keydown', onBillModalKey);
     if (hit) { if (!hit.error) { BillSections.wireCopyLink(overlay); BillSections.wireSource(overlay, hit.bill.id || billId, API); } return; }
     const entry = await RemoteBill.fetch(billId, API);
     if (overlay.hidden || overlay.dataset.closing) return;
-    overlay.innerHTML = entry.error ? RemoteBill.skeleton(billId, SourceError.text('details', 'congress')) : RemoteBill.content(entry.bill, opts);
+    overlay.innerHTML = entry.error ? RemoteBill.skeleton(billId, entry.error === 'not-found' ? `${billId} is not on Congress.gov for the ${CURRENT_CONGRESS}th Congress yet.` : SourceError.text('details', 'congress')) : RemoteBill.content(entry.bill, opts);
     overlay.querySelector('.bill-modal-scroll')?.classList.add('is-filled');   // the content fades in over the dots
     wire();
     if (!entry.error) { BillSections.wireCopyLink(overlay); BillSections.wireSource(overlay, entry.bill.id || billId, API); }
@@ -8024,7 +8017,7 @@ function updateDebateSection(items) {
         const a = elements.debateSourceLink;
         if (!a) return;
         if (panel === 'amendments' && rulesSlug) {
-            a.href = `https://rules.house.gov/bill/${currentCongress || 119}/${rulesSlug}`;
+            a.href = `https://rules.house.gov/bill/${CURRENT_CONGRESS}/${rulesSlug}`;
             SourcePop.retext(a, 'House Rules Committee');
         } else {
             a.href = 'https://clerk.house.gov/FloorSummary';
@@ -9614,7 +9607,9 @@ function applyCongressBanner() {
     if (!el) return;
     const day = window.__replay && window.__replay.day;
     if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
-    if (bannerFromMemberFile) el.textContent = `${bannerFromMemberFile.text} • Session ${bannerFromMemberFile.session}`;
+    // By the clock, not the Clerk's member file: that file changes when the Clerk publishes it, which is not necessarily at noon on 3 January.
+    const now = CongressClock.now();
+    el.textContent = `${BoardUtil.congressName(now.congress)} • Session ${now.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
@@ -9883,7 +9878,6 @@ async function fetchHouseMakeup(preData = null) {
             controllingParty = titleInfo.querySelector('majority')?.textContent || controllingParty;
             
             // Update Congress info display
-            bannerFromMemberFile = { text: titleInfo.querySelector('congress-text')?.textContent || `${currentCongress}th Congress`, session: currentSession };
             applyCongressBanner();
         }
 

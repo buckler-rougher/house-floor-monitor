@@ -3,7 +3,7 @@
 //
 //   node dev/house-rules-redline-page.mjs
 //
-// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in dev/hres5/base-119.json with the operations in dev/rules-redline-changes.mjs applied, and checked against the
+// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in dev/hres5/house-rule-clauses-119.js with the operations in dev/rules-redline-changes.mjs applied, and checked against the
 // resolution's own quoted text). Nothing here is written by hand or by a model. Every rule and clause is on the page; the ones the resolution touches carry the redline.
 import fs from 'node:fs';
 import { SITE_FOOTER } from './site-footer.mjs';
@@ -12,9 +12,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+require(path.join(root, 'dev/hres5/house-rule-clauses-119.js'));
 require(path.join(root, 'lib/house-rules-redline.js'));
 const RM = require(path.join(root, 'lib/rule-modal.js'));
-const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/hres5/base-119.json'), 'utf8'));   // the 119th rules, frozen: the daily rebuild (dev/house-rules-refresh.mjs) replaces lib/house-rule-clauses.js with the 120th's the day that pamphlet appears, and the redline is against the 119th either way
+const DOC = globalThis.HouseRuleClauses;
 const RL = globalThis.HouseRulesRedline;
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
