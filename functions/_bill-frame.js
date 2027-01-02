@@ -17,5 +17,5 @@ export async function frame({ request, next }, page, status, cache, noindex) {
 
 // The key a finished page is kept under at the edge. RENDER bumps whenever the drawing of a page changes (a new section, a fixed bug), so pages drawn the old way are not served for the day they were kept.
 // (5: the side contents list on every text, and the popular title.)
-const RENDER = 7;
+const RENDER = 8;
 export const edgeKey = (request) => { const u = new URL(request.url); u.searchParams.set('_r', String(RENDER)); return new Request(u.toString(), { method: 'GET' }); };
