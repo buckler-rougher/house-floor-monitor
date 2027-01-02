@@ -457,6 +457,8 @@
     if (j.staging) parts.push('This is the staging Worker.');
     if (j.build) parts.push('Worker build: ' + j.build + '.');
     $('cq-more').textContent = parts.join(' ');
+    const rows = (list) => (list || []).map((t) => String(t.name).padEnd(34) + String(t.n).padStart(6) + String(t.avg).padStart(8) + String(t.max).padStart(8) + String(t.last).padStart(8)).join('\n') || '(nothing yet)';
+    $('cq-t').textContent = 'Background (Durable Object)\n' + rows(j.timings) + '\n\nThis instance (page requests)\n' + rows(j.timingsHere);
   };
   const cqLoad = async () => {
     cqSay('');

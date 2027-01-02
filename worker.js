@@ -306,7 +306,19 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-2';
+const WORKER_BUILD = 'bulk-details-3';
+// Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
+// them with the quota reading, so the page sees its steps and not only its own.
+const _tim = new Map();
+function timeNote(name, ms) {
+  const t = _tim.get(name) || { n: 0, total: 0, max: 0, last: 0, at: 0 };
+  t.n++; t.total += ms; t.last = ms; t.at = Date.now(); if (ms > t.max) t.max = ms;
+  _tim.set(name, t);
+}
+async function timed(name, fn) { const t0 = performance.now(); try { return await fn(); } finally { timeNote(name, performance.now() - t0); } }
+const timingRows = () => [..._tim].map(([name, t]) => ({ name, n: t.n, avg: Math.round(t.total / t.n), max: Math.round(t.max), last: Math.round(t.last), at: t.at })).sort((a, b) => b.avg * b.n - a.avg * a.n).slice(0, 14);
+// the kind of Congress.gov call, for the timings: a list, a bill's record, or one part of it
+const cgKind = (u) => { const p = String(u).replace(/^https:\/\/api\.congress\.gov\/v3\//, '').split('?')[0].split('/'); return 'congress.gov ' + (p[0] === 'bill' && p.length >= 4 ? 'bill' + (p[4] ? ' ' + p[4] : '') : p[0] + (p.length <= 3 ? ' list' : '')); };
 const CG_RESERVE = 250;
 const CG_QUOTA_KEY = 'congress-quota-v1';
 const CG_SAVE_EVERY_MS = 10 * 60_000;
@@ -319,7 +331,7 @@ function cgSnapshot(now = Date.now()) {
   return {
     limit: _cgq.limit, remaining: _cgq.remaining, at: _cgq.at || null,
     sentLastHour: _cgq.sent.length, skippedPaused: _cgq.skipped, last429: _cgq.last429 || null,
-    pausedUntil: _cgq.pausedUntil > now ? _cgq.pausedUntil : null, reserve: CG_RESERVE, savedAt: now,
+    pausedUntil: _cgq.pausedUntil > now ? _cgq.pausedUntil : null, reserve: CG_RESERVE, savedAt: now, timings: timingRows(),
   };
 }
 async function cgPersist(force) {
@@ -338,7 +350,9 @@ async function cgFetch(url, init) {
     return new Response(JSON.stringify({ error: 'Congress.gov calls are paused to protect the hourly quota.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'x-cg-paused': '1' } });
   }
   _cgq.sent.push(now);
+  const t0 = performance.now();
   const r = await fetch(url, init);
+  timeNote(cgKind(u), performance.now() - t0);
   const h = r && r.headers && typeof r.headers.get === 'function' ? r.headers : null;
   const rem = h ? parseInt(h.get('x-ratelimit-remaining'), 10) : NaN, lim = h ? parseInt(h.get('x-ratelimit-limit'), 10) : NaN;
   if (Number.isFinite(rem)) { _cgq.remaining = rem; _cgq.at = Date.now(); }
@@ -373,8 +387,7 @@ async function readBulkBasics(billId) {
   let held = _mGet(key);
   if (!held) {
     try {
-      const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
-      held = r.ok ? await r.text() : 'none';
+      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : 'none'; });
     } catch { held = 'none'; }
     _mSet(key, held, held === 'none' ? 5 * 60_000 : 2 * 3600_000);
   }
@@ -407,7 +420,8 @@ async function handleAdminCongressQuota(request, env) {
   const here = cgSnapshot();
   // the newer reading wins: the one this isolate took, or the one the Durable Object saved
   const best = here.at && (!kept || !kept.at || here.at >= kept.at) ? here : (kept || here);
-  return new Response(JSON.stringify({ build: WORKER_BUILD, keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, now: Date.now() }), { status: 200, headers });
+  // `timings` are the Durable Object's (saved with the quota reading: it does the bills rebuild), `timingsHere` this instance's own, which are the routes a page asked for
+  return new Response(JSON.stringify({ build: WORKER_BUILD, keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, timings: (kept && kept.timings) || [], timingsHere: here.timings, now: Date.now() }), { status: 200, headers });
 }
 
 // The one stream object everyone connects to. It is long-lived and keeps the code it STARTED with while it has connections, so a deploy that changes what it builds (the bills payload) can leave it
@@ -2626,7 +2640,7 @@ async function _fetchBills(request, env) {
     // A week that belongs to a LATER Congress than the one Congress.gov is being read for (the 120th's first week, listed before noon on 03 January 2027) is not enriched: "H.R. 1" would
     // otherwise resolve to the 119th's bill of that number (the One Big Beautiful Bill Act). Those bills show the schedule's own title until the new Congress begins.
     const weekCongress = congressAt(Date.parse(`${statusFloorISO}T12:00:00-05:00`));
-    if (!quick && weekCongress === CURRENT_CONGRESS) await Promise.all(allBills.map(async (bill) => {
+    if (!quick && weekCongress === CURRENT_CONGRESS) await timed('bills enrichment (all cards)', () => Promise.all(allBills.map(async (bill) => {
       // Check KV cache first; avoids hitting Congress.gov on warm loads
       const enrichCached = await getCachedBillEnrichment(env, bill.id);
       let congressStatus, summary, meta;
@@ -2756,7 +2770,7 @@ async function _fetchBills(request, env) {
         if (meta.textVersionUrl) { bill.textVersionUrl = meta.textVersionUrl; bill.textVersionType = meta.textVersionType; bill.textVersionDate = meta.textVersionDate; }
         if (meta.cboCostEstimateUrl) { bill.cboCostEstimateUrl = meta.cboCostEstimateUrl; bill.cboCostEstimateTitle = meta.cboCostEstimateTitle; }
       }
-    }));
+    })));
 
     // Apply the KV ratchet: restore any terminal statuses (passed/failed) from cache
     // that the live fetch missed (e.g. yesterday's voice votes, Congress.gov lag).
@@ -5134,7 +5148,7 @@ async function readPipelineBulk(env) {
   if (held) return held === 'none' ? null : JSON.parse(held);
   let out = null;
   try {
-    const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    const r = await timed('bulk snapshot read', () => fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }));
     if (r.ok) { const j = await r.json(); if (j && j.congress === CURRENT_CONGRESS && j.bills && typeof j.bills === 'object' && j.at) out = j; }
   } catch { out = null; }
   _mSet(key, out ? JSON.stringify(out) : 'none', out ? 30 * 60_000 : 2 * 60_000);
@@ -9103,7 +9117,7 @@ export default {
     // ordinary JSON 500, which the code below labels with the caller's origin like any other response.
     let res;
     try {
-      res = await handleRequest(request, env);
+      res = await timed('route ' + new URL(request.url).pathname.replace(/\d+/g, '#').slice(0, 50), () => handleRequest(request, env));
     } catch (e) {
       console.error('[worker] unhandled', request.method, new URL(request.url).pathname, e && e.message);
       // The reason is the handler's own ("house calendar: HTTP 503") and the board shows it, so it stays; the Congress.gov key, which rides in request
@@ -9384,8 +9398,8 @@ export class DomeWatchStreamCoordinator {
         try {
           // Direct in-process handler calls, no self-fetch.
           const [billsResp, rulesResp, whipResp] = await Promise.all([
-            _fetchBills(new Request('https://internal/api/bills'), this.env),
-            handleRules(new Request('https://internal/api/rules'), this.env),
+            timed('bills rebuild', () => _fetchBills(new Request('https://internal/api/bills'), this.env)),
+            timed('rules (cache or read)', () => handleRules(new Request('https://internal/api/rules'), this.env)),
             handleWhipNotices(this.env),
           ]);
           if (!billsResp.ok) return; // bills are essential; skip if unavailable
