@@ -11,8 +11,11 @@ const RELEASE = 'https://github.com/buckler-rougher/house-floor-monitor/releases
 export async function onRequest({ request, next }) {
   const url = new URL(request.url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-  const congress = Number(url.searchParams.get('c')) || globalThis.CongressClock.congressAt(Date.now());
+  const now = globalThis.CongressClock.congressAt(Date.now());
   const params = BI.paramsOf(url.searchParams);
+  // the address can name a Congress (c=118), and so can the words ("bills from 118 about veterans")
+  const asked = Number(url.searchParams.get('c')) || BI.parseQuery(params.q, now).congress || 0;
+  const congress = asked || now;
   const exact = BI.exactBill(params.q);
   if (exact && !params.type && !params.status && !params.policy) return Response.redirect(`${url.origin}/bill/${congress}/${exact.type}/${exact.number}`, 302);
 
@@ -24,9 +27,10 @@ export async function onRequest({ request, next }) {
     if (r.status === 404) throw Object.assign(new Error('no index'), { missing: true });
     if (!r.ok) throw new Error(`release answered ${r.status}`);
     const rows = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
-    page = BI.render(BI.run(rows, params), params, { congress });
+    page = BI.render(BI.run(rows, params, now), params, { congress, asked: !!asked });
   } catch (e) {
-    page = { title: 'Bills', description: 'Every bill and resolution of the Congress.', html: '<article class="bp"><h1 class="bp-title">Bills</h1><p class="bp-note">The bill index could not be loaded just now. Try again in a minute.</p></article>' };
+    const gone = e && e.missing;
+    page = { title: 'Bills', description: 'Every bill and resolution of the Congress.', html: `<article class="bp"><h1 class="bp-title">Bills</h1><p class="bp-note">${gone ? `Congress ${congress} is not on this site yet: the bill pages start with Congress ${now}. <a href="/bills">See Congress ${now}</a>.` : 'The bill index could not be loaded just now. Try again in a minute.'}</p></article>` };
     status = e && e.missing ? 404 : 503; cache = 'no-store';
   }
   // a results page with a query or a filter is not worth indexing (the bills themselves are)

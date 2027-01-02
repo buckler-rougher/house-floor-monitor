@@ -170,8 +170,26 @@ await ok('the index: one row per bill, found by number, words, sponsor and subje
   assert.strictEqual(r2.pages, 3); assert.strictEqual(r2.items.length, 15); assert.strictEqual(r2.items[0][1], 81);
   const h = BI.render(r2, P({ sort: 'number', page: '3' }), { congress: 119 }).html;
   assert.ok(h.includes('href="/bill/119/hr/81"') && h.includes('Page 3 of 3') && h.includes('rel="prev"') && !h.includes('rel="next"'));
-  assert.ok(h.includes('HR 81</span>—Act 81') && h.includes('95 bills'));
+  assert.ok(h.includes('HR 81</span>—Act 81') && h.includes('95 measures'));
   assert.ok(BI.render(BI.run(rows, P({ q: '<script>' })), P({ q: '<script>' }), { congress: 119 }).html.includes('No bill matches') && !BI.render(BI.run(rows, P({ q: '<script>' })), P({ q: '<script>' }), { congress: 119 }).html.includes('<script>'));
+});
+
+await ok('the search reads plain English: Congress, kind, status, sponsor, party, and subject', () => {
+  const Q = (q) => BI.parseQuery(q, 120);
+  assert.deepStrictEqual([Q('bills from 119 about health').congress, Q('bills from 119 about health').types, Q('bills from 119 about health').topic], [119, ['hr', 's'], 'health']);
+  assert.deepStrictEqual([Q('resolutions from john smith').sponsor, Q('resolutions from john smith').types.length], ['john smith', 4]);
+  assert.strictEqual(Q('laws about taxes').status, 'law');
+  assert.deepStrictEqual([Q('Senate bills by Republicans').types, Q('Senate bills by Republicans').party], [['s'], 'R']);
+  assert.strictEqual(Q('House resolutions sponsored by Rep. Pingree').sponsor, 'pingree');
+  assert.strictEqual(Q('veterans').free, 'veterans');
+  assert.strictEqual(Q('hr 5 from 15').congress, 0, 'a number that is not a Congress is left alone');
+  const rows = [['hr', 1, 'Health Act', 'John Smith', 'D', 'NY', 'Health', '2025-01-01', '2025-02-01', 'x', 'active'], ['hres', 2, 'Honoring veterans', 'John Smith', 'D', 'NY', 'Armed Forces', '2025-01-01', '2025-02-02', 'x', 'passed'], ['s', 3, 'Health care costs', 'Jane Doe', 'R', 'TX', 'Health', '2025-01-01', '2025-02-03', 'x', 'law']];
+  const R = (q) => BI.run(rows, BI.paramsOf(new URLSearchParams({ q })), 120).items.map((r) => r[1]).sort();
+  assert.deepStrictEqual(R('resolutions from john smith'), [2]);
+  assert.deepStrictEqual(R('bills about health'), [1, 3]);
+  assert.deepStrictEqual(R('laws about health'), [3]);
+  assert.deepStrictEqual(R('bills from republicans'), [3]);
+  assert.deepStrictEqual(R('from Smith'), [1, 2]);
 });
 
 await ok('the build writes the index beside the chunks, in number order', () => {
