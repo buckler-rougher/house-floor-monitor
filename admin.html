@@ -188,6 +188,19 @@
         </div>
     </section>
 
+    <section class="adm-panel" aria-labelledby="h-cq">
+        <div class="panel-header">
+            <span class="panel-label" data-icon="doc" id="h-cq">Congress.gov quota</span>
+        </div>
+        <div class="adm-body">
+            <p class="adm-lead">How many Congress.gov requests the key has left this hour (5,000 is the limit). The board reads this from the answers the API sends, so it updates about every ten minutes, and at once when the API refuses a request. Below 250 left, or after a refusal, the board pauses the background reads (lists, laws, treaties, committees) and keeps the rest.</p>
+            <p class="adm-say" id="cq-now" role="status">Reading…</p>
+            <p class="adm-say" id="cq-more" role="status"></p>
+            <p class="adm-say" id="cq-say" role="status"></p>
+            <button type="button" class="adm-add" id="cq-refresh">Refresh</button>
+        </div>
+    </section>
+
     <section class="adm-panel" aria-labelledby="h-wl">
         <div class="panel-header">
             <span class="panel-label" data-icon="doc" id="h-wl">Whip label</span>

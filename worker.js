@@ -288,12 +288,81 @@ let _domewatchApiKey = '';
 // before touching Congress.gov or DomeWatch, or it runs with an empty API key and
 // the epoch-clock Congress number (91), and every upstream call 403s/404s.
 function initRuntimeGlobals(env) {
+  _cgEnv = env || null;
   _congressApiKey  = env?.CONGRESS_API_KEY  || '';
   _domewatchApiKey = env?.DOMEWATCH_API_KEY || '';
   // Recompute with the live clock; the module-load value is wrong on Workers
   // (frozen epoch clock during global init) and a DO isolate can outlive a Jan 3 rollover.
   CURRENT_CONGRESS = computeCurrentCongress();
   void refreshConvening(env);   // a Durable Object isolate never goes through handleRequest: it learns of a moved convening day here (the next call uses it)
+}
+
+// ── Congress.gov quota ──────────────────────────────────────────────────────────────────────────────────────────
+// Every Congress.gov request goes through cgFetch. It does three things:
+//   1. reads the quota headers the API sends (x-ratelimit-limit, x-ratelimit-remaining: 5,000 an hour per key) and keeps the latest, with a count of what this isolate sent in the last hour;
+//   2. stops sending when the API says 429: the pause doubles from two minutes up to ten on each further 429, and a success resets it. A paused call answers a 429 of its own (header x-cg-paused), which
+//      every caller already treats as "try again later" and does not cache;
+//   3. below CG_RESERVE requests left, stops the BACKGROUND calls (bill lists, laws, treaties, committees: nothing a reader is waiting on) and keeps the rest, so an opened bill still loads.
+// What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
+// Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
+const CG_RESERVE = 250;
+const CG_QUOTA_KEY = 'congress-quota-v1';
+const CG_SAVE_EVERY_MS = 10 * 60_000;
+let _cgEnv = null;
+const _cgq = { limit: null, remaining: null, at: 0, sent: [], limited: 0, last429: 0, pausedUntil: 0, strikes: 0, skipped: 0, saved: 0, savedPause: false };
+// a call that lists or sweeps (no one is waiting on it); a single bill, its parts, a member or an amendment is not
+const cgIsBackground = (u) => /^(bill\/\d+(\/[a-z]+)?$|law\/|treaty\/|committee\/|committee-meeting\/)/.test(String(u).replace(/^https:\/\/api\.congress\.gov\/v3\//, '').split('?')[0]);
+function cgSnapshot(now = Date.now()) {
+  _cgq.sent = _cgq.sent.filter((t) => now - t < 3600e3);
+  return {
+    limit: _cgq.limit, remaining: _cgq.remaining, at: _cgq.at || null,
+    sentLastHour: _cgq.sent.length, skippedPaused: _cgq.skipped, last429: _cgq.last429 || null,
+    pausedUntil: _cgq.pausedUntil > now ? _cgq.pausedUntil : null, reserve: CG_RESERVE, savedAt: now,
+  };
+}
+async function cgPersist(force) {
+  const now = Date.now();
+  const paused = _cgq.pausedUntil > now;
+  if (!_cgEnv?.HLS_CACHE || (!force && paused === _cgq.savedPause && now - _cgq.saved < CG_SAVE_EVERY_MS)) return;
+  _cgq.saved = now; _cgq.savedPause = paused;
+  try { await _cgEnv.HLS_CACHE.put(CG_QUOTA_KEY, JSON.stringify(cgSnapshot(now)), { expirationTtl: 24 * 3600 }); } catch { /* the next call tries again */ }
+}
+async function cgFetch(url, init) {
+  const now = Date.now();
+  const u = String(url);
+  const lowQuota = _cgq.remaining !== null && _cgq.remaining < CG_RESERVE && now - _cgq.at < 10 * 60_000;
+  if (_cgq.pausedUntil > now || (lowQuota && cgIsBackground(u))) {
+    _cgq.skipped++;
+    return new Response(JSON.stringify({ error: 'Congress.gov calls are paused to protect the hourly quota.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'x-cg-paused': '1' } });
+  }
+  _cgq.sent.push(now);
+  const r = await fetch(url, init);
+  const h = r && r.headers && typeof r.headers.get === 'function' ? r.headers : null;
+  const rem = h ? parseInt(h.get('x-ratelimit-remaining'), 10) : NaN, lim = h ? parseInt(h.get('x-ratelimit-limit'), 10) : NaN;
+  if (Number.isFinite(rem)) { _cgq.remaining = rem; _cgq.at = Date.now(); }
+  if (Number.isFinite(lim)) _cgq.limit = lim;
+  if (r && r.status === 429) {
+    _cgq.limited++; _cgq.last429 = Date.now();
+    // the 429s of calls that were already in the air when the first came back do not lengthen the pause: only one that arrives after the pause has ended does
+    if (_cgq.pausedUntil <= Date.now()) {
+      _cgq.strikes = Math.min(_cgq.strikes + 1, 5);
+      _cgq.pausedUntil = Date.now() + Math.min(10, 2 ** _cgq.strikes) * 60_000;
+      console.warn(`[congress] 429: calls paused until ${new Date(_cgq.pausedUntil).toISOString()} (remaining ${_cgq.remaining})`);
+      cgPersist(true);
+    }
+  } else if (r && r.ok) _cgq.strikes = 0;
+  cgPersist(false);
+  return r;
+}
+async function handleAdminCongressQuota(request, env) {
+  if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
+  const headers = { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  let kept = null;
+  try { kept = JSON.parse((env?.HLS_CACHE && await env.HLS_CACHE.get(CG_QUOTA_KEY)) || 'null'); } catch { kept = null; }
+  const here = cgSnapshot();
+  // the newer reading wins: the one this isolate took, or the one the Durable Object saved
+  const best = here.at && (!kept || !kept.at || here.at >= kept.at) ? here : (kept || here);
+  return new Response(JSON.stringify({ keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, now: Date.now() }), { status: 200, headers });
 }
 
 // The one stream object everyone connects to. It is long-lived and keeps the code it STARTED with while it has connections, so a deploy that changes what it builds (the bills payload) can leave it
@@ -1262,7 +1331,7 @@ async function fetchCongressBillSummary(billId, env) {
     // format=json is explicit; without it the API may return XML causing resp.json() to throw.
     // limit=5 so we can try all available summaries if the first has empty text.
     const shown = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}/summaries?format=json&limit=5&sort=updateDate+desc`;
-    const resp = await fetch(`${shown}&api_key=${_congressApiKey}`, {
+    const resp = await cgFetch(`${shown}&api_key=${_congressApiKey}`, {
       headers: { 'Accept': 'application/json' },
       signal: AbortSignal.timeout(8000),
     });
@@ -1343,10 +1412,10 @@ async function fetchBillMeta(billId, env) {
   const apiKey = `?api_key=${_congressApiKey}`;
   // Network errors propagate as thrown exceptions; callers use safeFetchMeta to avoid caching null for transient failures
   const [billResp, cosponsorsResp, committeesResp, textResp] = await Promise.all([
-    fetch(`${base}${apiKey}`, { headers: { 'Accept': 'application/json' } }),
-    fetch(`${base}/cosponsors${apiKey}&limit=250`, { headers: { 'Accept': 'application/json' } }),
-    fetch(`${base}/committees${apiKey}&limit=5`, { headers: { 'Accept': 'application/json' } }),
-    fetch(`${base}/text${apiKey}&limit=20`, { headers: { 'Accept': 'application/json' } }),
+    cgFetch(`${base}${apiKey}`, { headers: { 'Accept': 'application/json' } }),
+    cgFetch(`${base}/cosponsors${apiKey}&limit=250`, { headers: { 'Accept': 'application/json' } }),
+    cgFetch(`${base}/committees${apiKey}&limit=5`, { headers: { 'Accept': 'application/json' } }),
+    cgFetch(`${base}/text${apiKey}&limit=20`, { headers: { 'Accept': 'application/json' } }),
   ]);
   if ([billResp, cosponsorsResp, committeesResp, textResp].some(r => r.status === 429 || r.status >= 500)) {
     throw new Error(`Congress.gov fetchBillMeta transient error: ${billResp.status}`);
@@ -1383,7 +1452,7 @@ async function fetchBillMeta(billId, env) {
       const data = await cosponsorsResp.json();
       raw.push({ request: `GET ${base}/cosponsors?limit=250`, json: data });
       const more = await moreCosponsorPages(base, data, async (path) => {
-        const r = await fetch(`${base}${path}&api_key=${_congressApiKey}`, { headers: { 'Accept': 'application/json' } });
+        const r = await cgFetch(`${base}${path}&api_key=${_congressApiKey}`, { headers: { 'Accept': 'application/json' } });
         if (r.status === 429 || r.status >= 500) throw new Error(`Congress.gov fetchBillMeta transient error: ${r.status}`);
         return r.ok ? r.json() : null;
       });
@@ -1493,7 +1562,7 @@ async function fetchCongressBillStatus(billId) {
     // floor days -- there the committee action falls off the end, and the bill silently shows no
     // committee vote and no Rice index despite having been reported.
     const url = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}/actions?api_key=${_congressApiKey}&limit=250&sort=updateDate+desc`;
-    const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const resp = await cgFetch(url, { headers: { 'Accept': 'application/json' } });
     if (!resp.ok) return null;
     const data = await resp.json();
 
@@ -1709,6 +1778,11 @@ async function kvCache(env, key, ttlSeconds, fn, kvFreshTtl = ttlSeconds, opts =
 // Physical KV TTL = KV_STORAGE_TTL (30 days). Write-on-change: only writes when enrichment data
 // actually differs from what is already in KV (e.g. newly published CRS summary, updated status).
 const BILL_ENRICH_TTL = 6 * 60 * 60; // in-memory freshness window (6 hours)
+// How long before a part of a bill's enrichment is asked of Congress.gov AGAIN when the answer held cannot be expected to change within a rebuild: a CRS summary that is not written yet (it takes weeks), sponsor and
+// committee data that came back empty, a passed or failed status (checked again only in case the first reading was wrong). Without this every rebuild (every ten minutes, and on every change in the Clerk's floor
+// log) asked for all of them again, about one call per such bill, and dozens of rebuilds an hour made most of the key's 5,000. A failed ask is tried again in ENRICH_RETRY_MS, not at the next rebuild.
+const ENRICH_RECHECK_MS = { summary: 6 * 3600e3, meta: 6 * 3600e3, status: 6 * 3600e3 };
+const ENRICH_RETRY_MS = 10 * 60e3;
 
 async function getCachedBillEnrichment(env, billId) {
   const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
@@ -1724,8 +1798,10 @@ async function getCachedBillEnrichment(env, billId) {
 
 async function setCachedBillEnrichment(env, billId, data) {
   const key = `bill-enrich-v4:${CURRENT_CONGRESS}:${billId}`;
-  const body = JSON.stringify(data);
-  _mSet(key, body, BILL_ENRICH_TTL * 1000);
+  // `checked` (when each part was last asked of Congress.gov, see ENRICH_RECHECK_MS) lives in memory only: KV would be written on every recheck for nothing a restart cannot rebuild
+  const { checked, ...kept } = data;
+  const body = JSON.stringify(kept);
+  _mSet(key, JSON.stringify(data), BILL_ENRICH_TTL * 1000);
   if (!env?.HLS_CACHE) return;
   try {
     // Read before write; skip the KV write if data hasn't changed
@@ -2519,16 +2595,19 @@ async function _fetchBills(request, env) {
         // Always re-verify a cached terminal status (passed/failed) from Congress.gov; the
         // original detection may have been a false positive (e.g. motion text misread as passage).
         // Also retry when the cached entry predates committeeReport support.
-        const needsSummary            = !enrichCached.summary;
+        const chk = { ...(enrichCached.checked || {}) };
+        const nowMs = Date.now();
+        const due = (part) => !chk[part] || nowMs - chk[part] >= ENRICH_RECHECK_MS[part];
+        const needsSummary            = !enrichCached.summary && due('summary');
         // Re-fetch meta when missing, or when the cached entry predates committeeReportUrl
         // support (key absent entirely; null means "checked, no report").
         // Also when the cosponsors list may have been cut at the old limit of 100 (exactly 100 and not marked complete): only
         // the few bills that large are read again, not every cached bill.
-        const needsMeta               = !enrichCached.meta || !('committeeReportUrl' in enrichCached.meta) || !('cboCostEstimateUrl' in enrichCached.meta) || !('textVersionUrl' in enrichCached.meta) || !('ruleUrl' in enrichCached.meta) || !('policyArea' in enrichCached.meta)
-                                        || (enrichCached.meta.cosponsors?.length >= 100 && !enrichCached.meta.cosponsorsComplete);
+        const needsMeta               = (!enrichCached.meta || !('committeeReportUrl' in enrichCached.meta) || !('cboCostEstimateUrl' in enrichCached.meta) || !('textVersionUrl' in enrichCached.meta) || !('ruleUrl' in enrichCached.meta) || !('policyArea' in enrichCached.meta)
+                                        || (enrichCached.meta.cosponsors?.length >= 100 && !enrichCached.meta.cosponsorsComplete)) && due('meta');
         const needsCommitteeReport    = !('committeeReport' in (enrichCached.congressStatus || {}));
         const needsStatusVerify       = TERMINAL_STATUSES.has(enrichCached.congressStatus?.status);
-        const needsStatusRefresh      = needsCommitteeReport || needsStatusVerify;
+        const needsStatusRefresh      = (needsCommitteeReport || needsStatusVerify) && due('status');
         if (needsSummary || needsMeta || needsStatusRefresh) {
           const [summaryResult, newMeta, freshStatus] = await Promise.all([
             needsSummary       ? safeFetchSummary(bill.id)        : Promise.resolve(enrichCached.summary),
@@ -2545,8 +2624,11 @@ async function _fetchBills(request, env) {
           if (freshStatus != null) {
             congressStatus = freshStatus;
           }
-          if (summaryToCache || metaToCache || freshStatus != null) {
-            await setCachedBillEnrichment(env, bill.id, { congressStatus, summary: summaryToCache, meta: metaToCache });
+          // what was asked is marked as asked now; an ask that failed (undefined, or a status of null) is tried again in ten minutes
+          const mark = (asked, ok, part) => { if (asked) chk[part] = ok ? nowMs : nowMs - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS; };
+          mark(needsSummary, summaryResult !== undefined, 'summary'); mark(needsMeta, newMeta !== undefined, 'meta'); mark(needsStatusRefresh, freshStatus != null, 'status');
+          if (summaryToCache || metaToCache || freshStatus != null || needsSummary || needsMeta || needsStatusRefresh) {
+            await setCachedBillEnrichment(env, bill.id, { congressStatus, summary: summaryToCache, meta: metaToCache, checked: chk });
           }
         } else {
           summary = enrichCached.summary;
@@ -2570,10 +2652,12 @@ async function _fetchBills(request, env) {
         // shape of outage the bills cache key was bumped to clear. Skip the
         // write entirely and let the next request retry all three.
         if (congressStatus !== null) {
+          const t0 = Date.now(), retry = (ok, part) => ok ? t0 : t0 - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS;
           await setCachedBillEnrichment(env, bill.id, {
             congressStatus,
             summary: summaryResult !== undefined ? summaryResult : null,
             meta:    metaResult    !== undefined ? metaResult    : null,
+            checked: { summary: retry(summaryResult !== undefined, 'summary'), meta: retry(metaResult !== undefined, 'meta'), status: t0 },
           });
         }
       }
@@ -3559,7 +3643,7 @@ async function syncBillChanges(env) {
     for (const type of [...new Set(kept.map((k) => k.type))].filter((t) => BILL_SYNC_TYPES.includes(t))) {
       let next = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}?limit=250&sort=updateDate+asc&fromDateTime=${since}`;
       for (let page = 0; next && page < 3; page++) {
-        const r = await fetch(`${next.replace(/[?&](format|api_key)=[^&]*/g, '')}&format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+        const r = await cgFetch(`${next.replace(/[?&](format|api_key)=[^&]*/g, '')}&format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
         if (!r.ok) throw new Error(`bill changes: ${type} HTTP ${r.status}`);
         const json = await r.json();
         for (const b of json.bills || []) changed.add(`${String(b.type).toLowerCase()}-${b.number}`);
@@ -3610,7 +3694,7 @@ async function handleSenateBill(env, billId) {
     // One retry: Congress.gov is sometimes slow from the edge (a request that timed out at nine seconds took one to two the next time).
     let recordMissing = false;   // Congress.gov says this measure does not exist in this Congress
     const callOnce = async (path, ms) => {
-      const r = await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`,
+      const r = await cgFetch(`${base}${path}${path.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`,
         { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(ms) });
       // 429 and 5xx are transient; throwing keeps kvCache from storing a hole.
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
@@ -4030,7 +4114,7 @@ async function enrichSenateOrders(orders, limit = 24) {
     if (!parsed) return o;
     try {
       const url = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}?format=json&api_key=${_congressApiKey}`;
-      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+      const r = await cgFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return o;
       const bill = (await r.json())?.bill;
       if (!bill) return o;
@@ -4768,7 +4852,7 @@ async function handleMemberProfile(env, id) {
   return kvCache(edgeEnv(env), `member-profile-v1-${id}`, 7 * 86400, async () => {
     try {
       const url = `https://api.congress.gov/v3/member/${id}`;
-      const r = await fetch(`${url}?api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' } });
+      const r = await cgFetch(`${url}?api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error(`Congress.gov answered ${r.status}`);
       const m = (await r.json()).member || {};
       const terms = Array.isArray(m.terms) ? m.terms : (m.terms && m.terms.item) || [];
@@ -4842,7 +4926,7 @@ async function readSenateMeetings(env, call, { days, key }) {
 }
 
 const congressCall = async (url) => {
-  const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+  const r = await cgFetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
   if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
   return r.ok ? r.json() : null;
 };
@@ -4963,6 +5047,23 @@ async function handleSenateAmendments(env, billId) {
   }, 120, { browserSeconds: 20, ttlOf: (b) => { try { return JSON.parse(b).pending ? 15 : 0; } catch { return 0; } } });
 }
 
+// THE BULK SNAPSHOT of those bills: .github/workflows/pipeline-data.yml reads GovInfo's BILLSTATUS bulk data (dev/build-pipeline-data.mjs) and publishes the bills whose latest action puts them on a
+// board (pipeline-<congress>.json, an asset of the `pipeline-data` release; the repository is public). These lists are not live (a bill waits on a calendar, or in the other chamber, for days), so they
+// do not need Congress.gov at all: the Worker reads the snapshot, and asks Congress.gov only for what changed in the House's own two bill types since the snapshot. The snapshot is kept in memory for half
+// an hour. Null when there is none (no release yet, or the fetch failed): the Worker then reads everything from Congress.gov as it did before.
+async function readPipelineBulk(env) {
+  const key = `pipeline-bulk-${CURRENT_CONGRESS}`;
+  const held = _mGet(key);
+  if (held) return held === 'none' ? null : JSON.parse(held);
+  let out = null;
+  try {
+    const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const j = await r.json(); if (j && j.congress === CURRENT_CONGRESS && j.bills && typeof j.bills === 'object' && j.at) out = j; }
+  } catch { out = null; }
+  _mSet(key, out ? JSON.stringify(out) : 'none', out ? 30 * 60_000 : 2 * 60_000);
+  return out;
+}
+
 // WAITING FOR THE FLOOR (lib/pipeline.js): every bill of the Congress sorted by its latest action into the boards' two columns each. Nothing lists these, so the Worker keeps
 // the ones that match in KV and updates them from Congress.gov's bill lists, oldest update first from a cursor per bill type (hr, s, hjres, sjres: about 17,000 bills, 250 a
 // page), 36 pages a run: the first fills over a few runs (`complete` says when it has caught up) and after that a run is a page or two. A bill that stops matching is dropped the
@@ -4971,13 +5072,16 @@ async function handleChamberPipeline(env, board) {
   const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (board !== 'house' && board !== 'senate') return fail(400, 'board must be house or senate');
   if (!_congressApiKey) return fail(503, 'pipeline: no Congress.gov key configured');
-  return kvCache(env, `pipeline-v1-${CURRENT_CONGRESS}-${board}`, 120, async () => {
+  // Five minutes once caught up (it was two: four list calls per board per run, 240 an hour for a column that moves a few times a day); a run still catching up comes back in 15 seconds as before.
+  return kvCache(env, `pipeline-v1-${CURRENT_CONGRESS}-${board}`, 300, async () => {
     const PL = globalThis.Pipeline;
     try {
       const key = `pipeline-state-v1-${CURRENT_CONGRESS}`;
       let st = null;
       let raw0 = ''; try { raw0 = (env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || ''; st = JSON.parse(raw0 || 'null'); } catch { st = null; }
       if (!st || !st.bills) st = { cursors: {}, bills: {} };
+      if (!st.gone) st.gone = {};
+      const bulk = await readPipelineBulk(env);   // null: no snapshot, so all four types are read from Congress.gov as before
       const start = `${globalThis.CongressClock.startIso(CURRENT_CONGRESS)}T00:00:00Z`;   // this Congress's first day, not the 119th's
       const budget = Number(env?.PIPELINE_PAGES) || 36;   // pages a run may ask for (the subrequest limit is 50; a test lowers it)
       let pages = 0;
@@ -4986,13 +5090,16 @@ async function handleChamberPipeline(env, board) {
         for (const b of json.bills || []) {
           const rec = { t: b.type, n: b.number, ti: b.title, d: b.latestAction?.actionDate || null, a: b.latestAction?.text || '', u: b.updateDate };
           const k = `${b.type}:${b.number}`;
-          if (PL.classify({ type: rec.t, a: rec.a })) st.bills[k] = rec; else delete st.bills[k];
+          if (PL.classify({ type: rec.t, a: rec.a })) { st.bills[k] = rec; delete st.gone[k]; }
+          else { delete st.bills[k]; if (bulk && bulk.bills[k] && String(b.updateDate || '') > String(bulk.bills[k].u || '')) st.gone[k] = b.updateDate; }   // moved on since the snapshot: the snapshot's copy must not bring it back
           if (b.updateDate && b.updateDate > (st.cursors[type] || '')) st.cursors[type] = b.updateDate;
         }
       };
-      for (const type of ['hjres', 'sjres', 's', 'hr']) {
+      // with a snapshot only the House's own bills are asked for (a House bill's calendar and its trip to the Senate can happen between snapshots), and only from the snapshot on
+      const types = bulk ? ['hjres', 'hr'] : ['hjres', 'sjres', 's', 'hr'];
+      for (const type of types) {
         // the lists give updateDate as a bare day ("2026-02-04") for a bill, a full stamp for others: either goes back as a stamp (a bare day with a Z on it is not a date the API reads)
-        const cur = st.cursors[type] || start;
+        const cur = st.cursors[type] || (bulk ? new Date(Date.parse(bulk.at) - 2 * 86400000).toISOString() : start);
         const from = /^\d{4}-\d\d-\d\d$/.test(cur) ? cur + 'T00:00:00Z' : cur.slice(0, 19) + 'Z';
         const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}?limit=250&sort=updateDate+asc&fromDateTime=${from}`;
         // the first page says how many there are; the rest are asked for six at a time (one after another took two minutes for the House's 11,000 bills). A page that fails ends this
@@ -5016,7 +5123,11 @@ async function handleChamberPipeline(env, board) {
       { const out = JSON.stringify(st); if (env?.HLS_CACHE && out !== raw0) { try { await env.HLS_CACHE.put(key, out, { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } } }   // unchanged state is not written back: a poll that learned nothing costs no KV write
       const names = { HR: 'H.R.', S: 'S.', HJRES: 'H.J.Res.', SJRES: 'S.J.Res.' };
       const cols = { calendar: [], from: [] };
-      for (const rec of Object.values(st.bills)) {
+      // the snapshot's bills and the ones read since, the newer record of each
+      const merged = {};
+      if (bulk) for (const [k, rec] of Object.entries(bulk.bills)) if (!(st.gone[k] && String(st.gone[k]) >= String(rec.u || ''))) merged[k] = rec;
+      for (const [k, rec] of Object.entries(st.bills)) if (!merged[k] || String(rec.u || '') >= String(merged[k].u || '')) merged[k] = rec;
+      for (const rec of Object.values(merged)) {
         const c = PL.classify({ type: rec.t, a: rec.a });
         if (!c || c.board !== board) continue;
         cols[c.col].push({ id: `${names[rec.t] || rec.t} ${rec.n}`, ti: String(rec.ti || '').slice(0, 160), d: rec.d, a: rec.a.slice(0, 120), cal: c.cal, tag: c.tag });
@@ -5025,11 +5136,11 @@ async function handleChamberPipeline(env, board) {
       const lead = (b) => (b.tag === 'amended' ? 0 : 1);
       for (const k of Object.keys(cols)) cols[k].sort((x, y) => lead(x) - lead(y) || String(y.d || '').localeCompare(String(x.d || '')) || String(x.id).localeCompare(String(y.id)));
       const complete = Object.values(done).every(Boolean);
-      return new Response(JSON.stringify({ at: Date.now(), board, complete, calendar: cols.calendar, from: cols.from }), {
+      return new Response(JSON.stringify({ at: Date.now(), board, complete, bulkAt: bulk ? bulk.at : null, calendar: cols.calendar, from: cols.from }), {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${complete ? 120 : 10}` },
       });
     } catch (e) { return fail(502, e.message); }
-  }, 120, { browserSeconds: 20, ttlOf: (b) => { try { return JSON.parse(b).complete ? 0 : 15; } catch { return 0; } } });
+  }, 300, { browserSeconds: 20, ttlOf: (b) => { try { return JSON.parse(b).complete ? 0 : 15; } catch { return 0; } } });
 }
 
 // The treaties before the Senate (lib/senate-treaties.js): those received in this Congress and the last, each with its actions, from Congress.gov's treaty API.
@@ -5038,7 +5149,7 @@ async function handleSenateTreaties(env) {
   if (!_congressApiKey) return fail(503, 'treaties: no Congress.gov key configured');
   return kvCache(env, `senate-treaties-v1-${CURRENT_CONGRESS}`, 3600, async () => {
     const call = async (url) => {
-      const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+      const r = await cgFetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
       return r.ok ? r.json() : null;
     };
@@ -5096,7 +5207,7 @@ async function handleDischargePetitions(env) {
           const parsed = p.billNumber && billIdToCongressType(p.billNumber);
           if (!parsed) return;
           try {
-            const r = await fetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}?format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+            const r = await cgFetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}?format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
             if (!r.ok) return;
             const la = (await r.json())?.bill?.latestAction;
             if (la?.text) { counts[p.id].action = { text: la.text, date: la.actionDate || null, at: Date.now() }; changed = true; }
@@ -5222,7 +5333,7 @@ async function handleAppropriationsBase(env) {
     if (!_congressApiKey) throw new Error('appropriations: no Congress.gov key configured');
     const AP = globalThis.Appropriations;
     const call = async (url) => {
-      const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+      const r = await cgFetch(`${url}${url.includes('?') ? '&' : '?'}format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
       if (r.status === 429 || r.status >= 500) throw new Error(`HTTP ${r.status}`);
       return r.ok ? r.json() : null;
     };
@@ -5855,7 +5966,7 @@ async function fetchSpecialRuleText(n) {
 // what became of a resolution: { state: 'agreed', date } | 'failed' | 'tabled' | 'pending'. null when Congress.gov cannot be read (nothing is concluded from a failed call).
 async function fetchSpecialRuleOutcome(n) {
   if (!_congressApiKey) return null;
-  const r = await fetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres/${n}/actions?api_key=${_congressApiKey}&limit=250&format=json`, { headers: BOT_HEADERS, signal: AbortSignal.timeout(10_000) });
+  const r = await cgFetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres/${n}/actions?api_key=${_congressApiKey}&limit=250&format=json`, { headers: BOT_HEADERS, signal: AbortSignal.timeout(10_000) });
   if (!r.ok) return null;
   return globalThis.SpecialRule.outcome((await r.json()).actions || []);
 }
@@ -5879,7 +5990,7 @@ async function discoverSpecialRules(state) {
   for (let i = 0; i < SPECIAL_RULE_PAGES; i++) {
     const off = incremental ? sc.inc : Math.max(0, sc.offset - 5);   // the first pass sorts oldest-update first and overlaps a little: a bill updated mid-pass moves
     const q = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres?api_key=${_congressApiKey}&limit=250&offset=${off}&sort=updateDate+asc&format=json` + (incremental ? `&fromDateTime=${congressStamp(sc.at)}` : '');
-    const r = await fetch(q, { headers: BOT_HEADERS, signal: AbortSignal.timeout(12_000) });
+    const r = await cgFetch(q, { headers: BOT_HEADERS, signal: AbortSignal.timeout(12_000) });
     if (!r.ok) { ok = false; break; }
     const j = await r.json();
     const bills = j.bills || [];
@@ -7541,7 +7652,7 @@ async function handleRules(request, env) {
       // H.Res. resolutions get updated daily and were pushing the current week's
       // rule out of a smaller top-N window by updateDate.
       const url = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres?api_key=${_congressApiKey}&sort=updateDate+desc&limit=250&format=json`;
-      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const resp = await cgFetch(url, { headers: { 'Accept': 'application/json' } });
       if (!resp.ok) throw new Error(`Congress.gov /hres returned ${resp.status}`);
       const data = await resp.json();
 
@@ -7554,11 +7665,18 @@ async function handleRules(request, env) {
       const details = await Promise.all(
         candidates.map(async bill => {
           try {
+            // A rule that has been voted on does not change its sponsor or its passage vote: read once, kept (KV, and memory while this isolate lives). Before, every rule in the newest 250 resolutions cost two
+            // Congress.gov calls every 30 minutes, about 100 to 200 an hour for nothing after the first day.
+            const doneKey = `rule-detail-v1:${CURRENT_CONGRESS}:${bill.number}`;
+            try {
+              const held = _mGet(doneKey) || (env?.HLS_CACHE && await env.HLS_CACHE.get(doneKey));
+              if (held) { _mSet(doneKey, held, 6 * 3600e3); return JSON.parse(held); }
+            } catch { /* read it again */ }
             const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/hres/${bill.number}`;
             const key = `?api_key=${_congressApiKey}&format=json`;
             const [detailResp, actionsResp] = await Promise.all([
-              fetch(`${base}${key}`, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(5000) }),
-              fetch(`${base}/actions${key}&limit=15&sort=updateDate+desc`, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(5000) }),
+              cgFetch(`${base}${key}`, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(5000) }),
+              cgFetch(`${base}/actions${key}&limit=15&sort=updateDate+desc`, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(5000) }),
             ]);
             const billDetail = detailResp.ok ? (await detailResp.json()).bill || null : null;
             // Find the House passage action that contains a vote count (e.g. "208 - 207")
@@ -7583,7 +7701,14 @@ async function handleRules(request, env) {
                 passageFailed = /\b(failed|not agreed to|rejected)\b/i.test(passageAction.text) || (ys < ns);
               }
             }
-            return { billDetail, passageVote, passageRoll, passageFailed };
+            const out = { billDetail, passageVote, passageRoll, passageFailed };
+            // final once the vote is in the actions (a vote count found) and the record was read: only the sponsors are used from the record
+            if (billDetail && passageVote) {
+              const keep = JSON.stringify({ ...out, billDetail: { sponsors: billDetail.sponsors || [] } });
+              _mSet(doneKey, keep, 6 * 3600e3);
+              try { if (env?.HLS_CACHE) await env.HLS_CACHE.put(doneKey, keep, { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ }
+            }
+            return out;
           } catch { return { billDetail: null, passageVote: null, passageRoll: null, passageFailed: false }; }
         })
       );
@@ -7989,7 +8114,7 @@ async function lookUpBillTitle(env, id) {
   const p = billIdToCongressType(id);
   if (!p || !env?.CONGRESS_API_KEY) return { error: 'No title was given, and none could be looked up here.' };
   try {
-    const r = await fetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${p.type}/${p.number}?format=json&api_key=${env.CONGRESS_API_KEY}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    const r = await cgFetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${p.type}/${p.number}?format=json&api_key=${env.CONGRESS_API_KEY}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
     if (r.status === 404) return { error: `Congress.gov has no ${id} in the ${CURRENT_CONGRESS}th Congress. Check the number, or type a title.` };
     if (!r.ok) return { error: 'Congress.gov did not answer just now. Try again, or type a title.' };
     const title = String(((await r.json()).bill || {}).title || '').replace(/\s+/g, ' ').trim();
@@ -8395,7 +8520,7 @@ async function probeCongressApi() {
     return { keyPresent: false, ok: false, status: null, currentCongress, note: 'CONGRESS_API_KEY secret is not set on this worker; bill enrichment disabled' };
   }
   try {
-    const resp = await fetch(`https://api.congress.gov/v3/bill/${currentCongress}/hr/1?api_key=${_congressApiKey}&format=json`, {
+    const resp = await cgFetch(`https://api.congress.gov/v3/bill/${currentCongress}/hr/1?api_key=${_congressApiKey}&format=json`, {
       headers: { 'Accept': 'application/json' },
       signal: AbortSignal.timeout(5000),
     });
@@ -8530,6 +8655,8 @@ async function handleRequest(request, env) {
     return await handleAdminWhipLabel(request, env);
   } else if (path === '/api/congress-clock' && request.method === 'GET') {
     return await handleCongressClock(env);
+  } else if (path === '/api/admin/congress-quota' && request.method === 'GET') {
+    return await handleAdminCongressQuota(request, env);
   } else if (path === '/api/whip-label' && request.method === 'GET') {
     return await handleWhipLabel(request, env);
   } else if (path === '/api/panel-notices' && request.method === 'GET') {

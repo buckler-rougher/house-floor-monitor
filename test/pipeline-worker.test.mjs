@@ -43,7 +43,7 @@ const kv = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { stor
 const env = { CONGRESS_API_KEY: 'k', HLS_CACHE: kv };
 const ask = async (board, e = env) => { const r = await worker.fetch(new Request('https://api.evanhollander.org/house-floor/api/pipeline?board=' + board), e); return { status: r.status, body: await r.json() }; };
 const realNow = Date.now; let t = realNow(); Date.now = () => t;
-const later = () => { t += 3 * 60 * 1000; };
+const later = () => { t += 6 * 60 * 1000; };   // past the five-minute cache
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
