@@ -81,7 +81,7 @@ async function readZip(congress, type, into) {
 // the listing and one file per bill, only those modified since the last run
 async function readListing(congress, type, into, prevFiles, files) {
   const text = await get(`${BASE}/json/BILLSTATUS/${congress}/${type}`);
-  if (!text) throw new Error(`no zip and no listing for ${type}`);
+  if (!text) { console.warn(`no zip and no listing for ${type} (a new Congress has none until GovInfo makes the folder)`); return 0; }
   const list = (JSON.parse(text).files || []).filter((f) => /\.xml$/i.test(f.justFileName || f.link || ''));
   if (!list.length) throw new Error(`the listing for ${type} held no files (has its shape changed?)`);
   let read = 0, next = 0;
