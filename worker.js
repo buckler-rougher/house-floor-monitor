@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-12';
+const WORKER_BUILD = 'bulk-details-13';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -4252,13 +4252,29 @@ async function handleSenateFloorSchedule(env) {
   });
 }
 
-async function enrichSenateOrders(orders, limit = 24) {
-  if (!_congressApiKey) return orders;
+async function enrichSenateOrders(orders, limit = 24, bulkFirst = false) {
   const head = orders.slice(0, limit);
 
   const one = async (o) => {
     const parsed = billIdToCongressType(o.measure);
     if (!parsed) return o;
+    // The calendar's bills are not on the floor: their record comes from the GovInfo bulk data, and Congress.gov is asked only for one the bulk data does not have yet
+    if (bulkFirst) {
+      const fb = await readBulkBasics(o.measure).catch(() => null);
+      if (fb) {
+        const sp = fb.sp;
+        return {
+          ...o,
+          title: fb.ti || o.title,
+          postTitle: o.title || null,
+          author: sp ? `${/^h/.test(parsed.type) ? 'Rep.' : 'Sen.'} ${sp[2]}, ${sp[1]} [${sp[3]}-${sp[4]}]` : o.author,
+          latestAction: fb.la && fb.la.x ? fb.la.x : null,
+          latestActionDate: fb.la && fb.la.d ? fb.la.d : null,
+          congressUrl: `https://www.congress.gov/bill/${globalThis.CongressClock.ordinal(CURRENT_CONGRESS)}-congress/${parsed.type === 'hr' ? 'house-bill' : parsed.type === 's' ? 'senate-bill' : parsed.type}/${parsed.number}`,
+        };
+      }
+    }
+    if (!_congressApiKey) return o;
     try {
       const url = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}?format=json&api_key=${_congressApiKey}`;
       const r = await cgFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
@@ -4334,7 +4350,7 @@ async function handleSenateCalendar(env) {
     // Newest first: the calendar is ordered oldest-first and the tail is what
     // has just been placed.
     orders.sort((a, b) => b.order - a.order);
-    const enriched = await enrichSenateOrders(orders, 24);
+    const enriched = await enrichSenateOrders(orders, 24, true);
     return new Response(JSON.stringify({
       congress, issued, total: orders.length, orders: enriched.slice(0, 24),
     }), {
