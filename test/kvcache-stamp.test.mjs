@@ -12,7 +12,7 @@ const env = {
   CONGRESS_API_KEY: 'k',
   HLS_CACHE: {
     async get(k) { return store.has(k) ? store.get(k) : null; },
-    async put(k, v) { puts.push(k); store.set(k, v); },
+    async put(k, v) { if (k !== 'congress-quota-v1') puts.push(k); store.set(k, v); },   // the quota reading (a write every ten minutes at most) is not what this counts,
     async delete(k) { store.delete(k); },
     async list() { return { keys: [], list_complete: true }; },
   },

@@ -442,6 +442,36 @@
     } catch (err) { boSay(err.message, 'bad'); } finally { btn.disabled = false; }
   });
   (async () => { try { if (!STAGING) bo.map = await boCall('GET'); } catch (err) { boSay(err.message, 'bad'); } drawBo(); })();
+  // ── Congress.gov quota ──────────────────────────────────────────────────────
+  // Read only: the requests left this hour, as the API last reported them (the Worker keeps them; see cgFetch in worker.js).
+  const cqSay = (text, kind) => { const x = $('cq-say'); x.textContent = text || ''; x.className = 'adm-say' + (kind ? ' ' + kind : ''); };
+  const cqClock = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).replace(' ', '\u00a0') + ' ET';
+  const cqDraw = (j) => {
+    const n = (v) => (typeof v === 'number' ? v.toLocaleString('en-US') : 'unknown');
+    if (j.keyPresent === false) { $('cq-now').textContent = 'No Congress.gov key is set on this Worker.'; $('cq-more').textContent = ''; return; }
+    $('cq-now').textContent = typeof j.remaining === 'number' ? n(j.remaining) + ' of ' + n(j.limit || 5000) + ' requests left, as of ' + cqClock(j.at) + '.' : 'No reading yet: the Worker has not made a Congress.gov request since it started.';
+    const parts = ['Sent by the busiest instance in the last hour: ' + n(j.sentLastHour) + '.'];
+    if (j.pausedUntil && j.pausedUntil > Date.now()) parts.push('Background reads are paused until ' + cqClock(j.pausedUntil) + '.');
+    else if (typeof j.remaining === 'number' && j.remaining < j.reserve) parts.push('Background reads are paused while fewer than ' + n(j.reserve) + ' are left.');
+    if (j.last429) parts.push('The last refusal was at ' + cqClock(j.last429) + '.');
+    if (j.staging) parts.push('This is the staging Worker.');
+    if (j.build) parts.push('Worker build: ' + j.build + '.');
+    $('cq-more').textContent = parts.join(' ');
+    const rows = (list) => (list || []).map((t) => String(t.name).padEnd(34) + String(t.n).padStart(6) + String(t.avg).padStart(8) + String(t.max).padStart(8) + String(t.last).padStart(8)).join('\n') || '(nothing yet)';
+    $('cq-t').textContent = 'Background (Durable Object)\n' + rows(j.timings) + '\n\nThis instance (page requests)\n' + rows(j.timingsHere);
+  };
+  const cqLoad = async () => {
+    cqSay('');
+    try {
+      const r = await fetch('/admin/api/quota', { credentials: 'same-origin' });
+      if (r.status === 401) throw new Error('Your sign-in ended. Reload the page to sign in again.');
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ').');
+      cqDraw(j);
+    } catch (err) { $('cq-now').textContent = ''; cqSay(err.message, 'bad'); }
+  };
+  $('cq-refresh').addEventListener('click', cqLoad);
+  cqLoad();
   // ── Whip label ──────────────────────────────────────────────────────────────
   // Automatic, or forced to the old wording (the kill switch) or the new one; an optional switch time (typed in Eastern time) replaces 12 noon on 03 January 2027. The saved setting is read by every open page (lib/whip-label.js).
   const WL_SAVE = '/admin/api/whip-label';
