@@ -48,4 +48,15 @@ jobs:
             grep -qxF "$n $sum" remote.txt || echo "$f" >> upload.txt
           done
           echo "uploading $(wc -l < upload.txt) of $(ls out/*.json | wc -l) files"
-          if [ -s upload.txt ]; then xargs -n 40 gh release upload pipeline-data --clobber < upload.txt; fi
+          # GitHub answers an upload now and then with a 500: each batch is tried three times, and the run fails only if one never goes through (the next run finds what is missing by its checksum)
+          split -l 15 upload.txt batch_
+          failed=0
+          for b in batch_*; do
+            ok=0
+            for try in 1 2 3; do
+              if xargs gh release upload pipeline-data --clobber < "$b"; then ok=1; break; fi
+              sleep $((try * 10))
+            done
+            [ "$ok" = 1 ] || failed=1
+          done
+          exit $failed
