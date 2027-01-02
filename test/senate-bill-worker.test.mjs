@@ -126,7 +126,7 @@ await ok('a bill\'s answer is kept until the change feed says the bill moved, th
     recordTitle = 'First title';
     assert.strictEqual((await ask('H.R. 7011')).title, 'First title');
     await ask('H.R. 7010');                        // another kept bill, which will not move
-    assert.ok([...store.keys()].some((k) => k.endsWith('-hr-7011-v8')) && [...store.keys()].some((k) => k.endsWith('-hr-7010-v8')));
+    assert.ok([...store.keys()].some((k) => k.endsWith('-hr-7011-v9')) && [...store.keys()].some((k) => k.endsWith('-hr-7010-v9')));
     recordTitle = 'Second title';
     skew += 11 * 60_000;                           // a check is due, and nothing moved: still the kept answer
     changedFeed = {};
@@ -134,7 +134,7 @@ await ok('a bill\'s answer is kept until the change feed says the bill moved, th
     skew += 11 * 60_000;                           // the next check finds H.R. 7011 moved
     changedFeed = { hr: [7011, 9999] };
     assert.strictEqual((await ask('H.R. 7011')).title, 'Second title', 'read again once it moved');
-    assert.ok([...store.keys()].some((k) => k.endsWith('-hr-7010-v8')), 'the bill that did not move keeps its answer');
+    assert.ok([...store.keys()].some((k) => k.endsWith('-hr-7010-v9')), 'the bill that did not move keeps its answer');
     assert.ok(store.has('bill-changes-checkpoint-v1'), 'the time of the check is kept');
   } finally { Date.now = real; changedFeed = {}; recordTitle = null; }
 });
