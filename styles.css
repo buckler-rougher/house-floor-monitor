@@ -15157,3 +15157,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bx-link { display: block; padding-right: 11rem; }
 .bx-meta { display: block; margin-top: var(--sp-4); font-size: var(--fs-base); color: var(--text-muted); }
 @media (max-width: 640px) { .bx-link { padding-right: 0; } .bx-item .bp-badge { position: static; display: inline-block; margin-top: var(--sp-6); } }
+
+.bx-showing b { color: var(--text-primary); font-weight: 600; }
+.bx-strict { color: var(--accent-blue); }

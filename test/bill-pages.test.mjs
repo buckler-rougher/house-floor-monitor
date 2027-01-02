@@ -194,6 +194,9 @@ await ok('the search reads plain English: Congress, kind, status, sponsor, party
   assert.deepStrictEqual(R('from Smith'), [1, 2]);
   assert.deepStrictEqual(R('health zebra'), [1, 3], 'no measure has both words: the closest, not an empty page');
   assert.deepStrictEqual(R('laws about honoring veterans'), [2], 'no law fits, so the status is left out rather than an empty page');
+  const z = BI.run(rows, BI.paramsOf(new URLSearchParams({ q: 'health zebra' })), 120); assert.strictEqual(z.showing, 'health');
+  const zh = BI.render(z, BI.paramsOf(new URLSearchParams({ q: 'health zebra' })), { congress: 119 }).html; assert.ok(zh.includes('Showing results for “<b>health</b>”') && zh.includes('Search instead for “<a class="bx-strict" href="/bills?q=health%20zebra&amp;strict=1">health zebra</a>”'), zh.match(/bx-showing[^<]*<b>[^]*?<\/p>/));
+  assert.strictEqual(BI.run(rows, BI.paramsOf(new URLSearchParams({ q: 'health zebra', strict: '1' })), 120).total, 0, 'searching instead means exactly what was typed');
   assert.deepStrictEqual(R('zebra'), [], 'one word that matches nothing is still nothing');
 });
 
