@@ -301,7 +301,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-3';
+const WORKER_BUILD = 'bulk-details-4';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -370,6 +370,34 @@ const CG_BULK_BELOW = 1000;
 function cgConstrained() {
   const now = Date.now();
   return _cgq.pausedUntil > now || (_cgq.remaining !== null && _cgq.remaining < CG_BULK_BELOW && now - _cgq.at < 10 * 60_000);
+}
+// WHICH BILLS ARE LIVE. Only a bill on the floor right now (on the House schedule the Worker last built, or among the Senate's pending measures) is asked of Congress.gov: its status moves by the minute. Every
+// other bill is served entirely from the bulk records, with no Congress.gov request at all (the bill window, the cards). The two lists are kept in one small KV entry, written when a build or a Senate
+// schedule read learns a different list, read here (memory, a minute) by the bill window.
+const LIVE_KEY = 'live-bills-v1';
+const liveKey = (id) => { const p = billIdToCongressType(String(id || '')); return p ? `${p.type}-${Number(p.number)}` : null; };
+async function noteLiveBills(env, side, ids) {
+  try {
+    if (!env?.HLS_CACHE) return;
+    const keys = [...new Set((ids || []).map(liveKey).filter(Boolean))].sort();
+    let cur = {}; try { cur = JSON.parse((await env.HLS_CACHE.get(LIVE_KEY)) || '{}') || {}; } catch { cur = {}; }
+    if (JSON.stringify(cur[side] || []) === JSON.stringify(keys)) return;
+    cur[side] = keys; cur.at = Date.now();
+    _mSet(LIVE_KEY, JSON.stringify(cur), 60_000);
+    await env.HLS_CACHE.put(LIVE_KEY, JSON.stringify(cur), { expirationTtl: 14 * 24 * 3600 });
+  } catch { /* the bill window then treats every bill as live, as it always did */ }
+}
+// true when the bill is live, or when nothing is known (no list yet): never guess a bill is quiet
+async function isLiveBill(env, type, number) {
+  try {
+    let raw = _mGet(LIVE_KEY);
+    if (!raw && env?.HLS_CACHE) { raw = await env.HLS_CACHE.get(LIVE_KEY); if (raw) _mSet(LIVE_KEY, raw, 60_000); }
+    if (!raw) return true;
+    const cur = JSON.parse(raw);
+    if (!Array.isArray(cur.house) && !Array.isArray(cur.senate)) return true;
+    const k = `${type}-${Number(number)}`;
+    return (cur.house || []).includes(k) || (cur.senate || []).includes(k);
+  } catch { return true; }
 }
 // A bill's basics from GovInfo's BILLSTATUS (dev/build-pipeline-data.mjs writes basics-<congress>-<type>-<k>.json, fifty bill numbers a file, to the `pipeline-data` release): sponsor, cosponsors, committees, policy
 // area, text version, the newest CRS summary and the floor and committee actions the status is read from. Used when Congress.gov cannot be asked (cgConstrained) or did not answer, so a card is never left blank;
@@ -2215,6 +2243,7 @@ async function handleBills(request, env) {
 // The bills answer is cached under two keys by handleBills (full and quick). A build the stream object made from the source is written under the full key (and into this isolate's memory) so a
 // reader of the plain route gets it too instead of a copy up to an hour old. The quick key is left to expire: its readers refetch every 30 seconds in memory and fall back to the full one.
 async function storeBillsBuild(env, body) {
+  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string') ids.push(b.id); await noteLiveBills(env, 'house', ids); } catch { /* the list is only a hint */ }
   try {
     _mSet('bills-weekly-v14', body, 60_000);
     await kvPutIfChanged(env, 'bills-weekly-v14', body, () => env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL }),
@@ -3796,18 +3825,40 @@ async function handleSenateBill(env, billId) {
     // A section already being read for this bill (a client asks again every few seconds while one is missing) is NOT asked for again for a while, and does not wait: it answers
     // from what is kept, or marks the answer partial at once. Without that every poll started the same slow Congress.gov calls again and, as each finished, another KV write.
     const part = async (path) => {
+      if (bulkOnly) return null;
       const kept = bag[path];
       const tryKey = `${bagKey}|${path}`;
       const retryMs = env && env.PART_RETRY_MS !== undefined ? Number(env.PART_RETRY_MS) : PART_RETRY_MS;   // (a test turns the hold off)
       const background = (ms) => { _partTried.set(tryKey, Date.now()); pending.push(callOnce(path, ms).then((j) => { if (j) { bag[path] = { at: Date.now(), json: j }; bagChanged = true; } }).catch(() => {})); };
       if (kept && kept.json) { if (Date.now() - kept.at > 6 * 3600 * 1000 && !(Date.now() - (_partTried.get(tryKey) || 0) < retryMs)) background(25000); return kept.json; }
       if (Date.now() - (_partTried.get(tryKey) || 0) < retryMs) { degraded = true; return null; }
-      try { const j = await callOnce(path, 4500); if (j) { bag[path] = { at: Date.now(), json: j }; bagChanged = true; } return j; } catch { background(25000); degraded = true; return null; }
+      try { const j = await callOnce(path, fb ? 2500 : 4500); if (j) { bag[path] = { at: Date.now(), json: j }; bagChanged = true; } return j; } catch { background(25000); degraded = true; return null; }
     };
-    const [record, summaries, cosponsors, committees, actions, sapRaw, textVersions, titles] = await Promise.all([
+    // The bulk record of this bill (GovInfo, see readBulkBasics): what the window shows at once if Congress.gov is slow, paused, or has nothing yet. Only a section Congress.gov gives is kept over it.
+    const fb = await readBulkBasics(billId).catch(() => null);
+    // A bill that is not on the floor is served from the bulk record alone: no Congress.gov request. A live one (or one the bulk data does not have yet) gets the bulk record first and Congress.gov after.
+    const bulkOnly = !!fb && !(await isLiveBill(env, type, number));
+    let [record, summaries, cosponsors, committees, actions, sapRaw, textVersions, titles] = await Promise.all([
       part(''), part('/summaries?limit=5'), part('/cosponsors?limit=250'), part('/committees'),
       part('/actions?limit=250'), fetchSapMap(env).catch(() => '{}'), part('/text?limit=20'), part('/titles?limit=10'),
     ]);
+    if (fb) {
+      const person = (p) => p && p[0] ? { bioguideId: p[0], firstName: p[1], lastName: p[2], party: p[3], state: p[4], district: p[5] ?? null } : null;
+      let filled = false;
+      if (!record?.bill) {
+        record = { bill: { title: fb.ti || null, introducedDate: fb.in || null, policyArea: fb.pa ? { name: fb.pa } : undefined, latestAction: fb.la && fb.la.x ? { actionDate: fb.la.d, text: fb.la.x } : null, sponsors: fb.sp ? [person(fb.sp)] : [],
+          committeeReports: fb.cr ? [{ citation: fb.cr }] : [], cboCostEstimates: (fb.cb || []).map((e) => ({ pubDate: e.d, title: e.t, description: e.x, url: e.u })) } };
+        filled = true;
+      }
+      if (!cosponsors) { cosponsors = { cosponsors: (fb.co || []).map(person).filter(Boolean), pagination: { count: (fb.co || []).length } }; filled = true; }
+      if (!committees) { committees = { committees: (fb.cm || []).map((c) => ({ name: c.n, chamber: c.c || null, systemCode: c.s || null })) }; filled = true; }
+      if (!summaries && fb.su) { summaries = { summaries: [{ text: fb.su }] }; filled = true; }
+      if (!actions) { actions = { actions: (fb.ac || []).map((a) => ({ actionDate: a.d, text: a.x, type: a.ty, actionCode: a.c })) }; filled = true; }
+      if (!textVersions) { textVersions = { textVersions: (fb.tv || []).slice().sort((a, b) => String(b.d || '').localeCompare(String(a.d || ''))).map((v) => ({ date: v.d, type: v.t, formats: (v.f || []).map((f) => ({ type: f.t, url: f.u })) })) }; filled = true; }
+      // served at once but not kept, and marked partial: the page shows it now and asks again for the Congress.gov answer, which replaces it
+      if (filled && !bulkOnly) degraded = true;
+      if (bulkOnly) recordMissing = false;
+    }
     // keep what was learned: ONE write, once the slow calls have finished (never one now and another after, as the first version did)
     if (_ctx && typeof _ctx.waitUntil === 'function') _ctx.waitUntil((async () => { if (pending.length) await Promise.all(pending); await flushBag(); })());
     else await flushBag();
@@ -3916,7 +3967,7 @@ async function handleSenateBill(env, billId) {
       govinfoPdf: `https://www.govinfo.gov/link/bills/${CURRENT_CONGRESS}/${type}/${number}?link-type=pdf`,
     }), {
       // a section that could not be read: served, but not kept (KV or the browser), so the next opening reads it again
-      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': degraded ? 'no-store' : 'public, max-age=3600', ...(degraded ? { [KV_NO_STORE_HEADER]: '1' } : {}) },
+      headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': degraded ? 'no-store' : bulkOnly ? 'public, max-age=600' : 'public, max-age=3600', ...((degraded || bulkOnly) ? { [KV_NO_STORE_HEADER]: '1' } : {}) },   // a bulk-only answer is cheap to make again: it is not written to KV (a thousand writes a day)
     });
   }, KV_STORAGE_TTL, { browserSeconds: 3600 });
 }
@@ -4061,6 +4112,7 @@ async function handleSenateFloorSchedule(env) {
             parsed.measures.map((m) => ({ ...m, order: m.calendarNo })), 8),
           votes: parsed.votes,
         };
+        await noteLiveBills(env, 'senate', (agenda.measures || []).map((m) => m.measure));
       }
     }
 

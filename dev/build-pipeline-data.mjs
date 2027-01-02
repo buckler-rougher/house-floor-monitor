@@ -40,6 +40,7 @@ export function parseBillStatus(xml) {
 
 // What a bill's card needs that the bulk data has (sponsor, cosponsors, committees, policy area, text versions, the newest CRS summary, and the floor and committee actions the status is read from), in the
 // shape the Worker's fallback reads (basicsEnrichment in worker.js). People are arrays [bioguideId, firstName, lastName, party, state, district] to keep the files small.
+const top = (x) => String(x).replace(/<(titles|actions|summaries|textVersions|cosponsors|committees|amendments|relatedBills|subjects|policyArea|laws|committeeReports|cboCostEstimates|notes|recordedVotes|sponsors)\b[\s\S]*?<\/\1>/g, '');
 export function parseBasics(xml) {
   const x = String(xml || '');
   const b = parseBillStatus(x);
@@ -71,6 +72,8 @@ export function parseBasics(xml) {
   const committee = acts.filter((a) => a.ty === 'Committee' && /reported/i.test(a.x)).slice(0, 6);
   return {
     t: b.t, n: b.n, ti: b.ti,
+    in: field(top(x), 'introducedDate') || null,
+    la: { d: b.d, x: b.a },
     sp: sp ? person(sp) : null,
     co: items(section('cosponsors', x)).map(person),
     cm: committees,
@@ -81,6 +84,8 @@ export function parseBasics(xml) {
       const base = m ? `https://www.congress.gov/${m[1]}/bills/${m[2].toLowerCase()}${m[3]}/${pkg}` : null;
       return { d: field(it, 'date') || null, t: field(it, 'type'), f: base ? [{ t: 'Formatted Text', u: base + '.htm' }, { t: 'PDF', u: base + '.pdf' }] : [] };
     }),
+    cr: field(section('committeeReports', x), 'citation') || null,
+    cb: items(section('cboCostEstimates', x)).map((it) => ({ d: field(it, 'pubDate'), t: field(it, 'title'), x: field(it, 'description'), u: field(it, 'url') })).filter((e) => /^https:\/\/www\.cbo\.gov\//.test(e.u)).sort((a, c) => c.d.localeCompare(a.d)).slice(0, 1),
     su: sums[0] ? sums[0].t : null,
     ac: [...floor, ...committee],
   };
