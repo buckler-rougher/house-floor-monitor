@@ -13922,6 +13922,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .mem-former-tag { display: inline-block; padding: 0 var(--sp-6); border-radius: var(--radius-sm, 4px); background: var(--bg-elevated); color: var(--text-muted); font-size: var(--fs-xs, 0.7rem); letter-spacing: 0.06em; text-transform: uppercase; }
 
 .bx-item .bp-badge { position: absolute; top: var(--sp-12); right: 0; }
-.bx-link { display: block; padding-right: 7rem; }
+.bx-link { display: block; padding-right: 11rem; }
 .bx-meta { display: block; margin-top: var(--sp-4); font-size: var(--fs-base); color: var(--text-muted); }
 @media (max-width: 640px) { .bx-link { padding-right: 0; } .bx-item .bp-badge { position: static; display: inline-block; margin-top: var(--sp-6); } }
