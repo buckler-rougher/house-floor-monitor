@@ -7,6 +7,8 @@
 //   /bill/sample   a made-up bill with every field filled, for judging the layout
 //   /bill/<type>/<number>   the current Congress's bill (the number comes from the clock, lib/congress-clock.js)
 import '../../lib/congress-clock.js';
+import '../_board-util-shim.js';
+import '../../lib/committees.js';
 import { frame, edgeKey } from '../_bill-frame.js';
 import BP from '../../lib/bill-page-render.js';
 import BT from '../../lib/bill-text-render.js';

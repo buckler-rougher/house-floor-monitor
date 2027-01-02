@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { parseFull, indexRow, bestTitle } from '../dev/billstatus-full.mjs';
 const require = createRequire(import.meta.url);
+await import('../functions/_board-util-shim.js');
+await import('../lib/committees.js');
 const BP = require('../lib/bill-page-render.js');
 const BI = require('../lib/bills-index-render.js');
 const BT = require('../lib/bill-text-render.js');
@@ -55,7 +57,7 @@ await ok('the address: type and number are read, junk is not', () => {
 await ok('the page carries every section, in the site\'s style of writing, and nothing from the file can run', () => {
   const r = BP.render(parseFull(xml), { congress: 119, type: 'hr', number: 500 });
   const h = r.html;
-  assert.ok(h.includes('HR 500</span>—Big Act'), 'HR 500—Title, no spaces around the dash');
+  assert.ok(h.includes('>HR 500</span>') && h.includes('<h1 class="bill-modal-title">Big Act') && r.title.startsWith('HR 500—Big Act'), 'the modal\'s header; HR 500—Title with no spaces around the dash in the page title');
   assert.ok(h.includes('PL 119–25'), 'public law with an en dash');
   assert.ok(h.includes('02 January 2026') && h.includes('3:30 PM'), 'dd MMMM yyyy with a leading zero; 12-hour times');
   for (const id of ['summary', 'actions', 'votes', 'cosponsors', 'committees', 'amendments', 'related', 'subjects', 'titles', 'text', 'reports', 'cbo', 'notes', 'authority', 'other']) assert.ok(h.includes(`id="${id}"`), id);
@@ -74,7 +76,7 @@ await ok('the page carries every section, in the site\'s style of writing, and n
 
 await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
   const r = BP.render({ type: 'S', number: '9', congress: '119', title: 'Tiny Act' }, { congress: 119, type: 's', number: 9 });
-  assert.ok(r.html.includes('S 9</span>—Tiny Act') && r.html.includes('not written a summary'));
+  assert.ok(r.html.includes('>S 9</span>') && r.html.includes('bill-modal-title">Tiny Act') && r.html.includes('not written a summary'));
   const nf = BP.notFound({ congress: 119, type: 'hr', number: 99999 });
   assert.ok(nf.html.includes('HR 99999 is not in the data'));
 });
@@ -139,10 +141,10 @@ await ok('the build writes the index beside the chunks, in number order', () => 
 await ok('the name a reader knows: the popular title first, a portion\'s short title never', () => {
   const rec = { type: 'HR', number: '1', titles: [{ titleType: 'Display Title', title: 'An act to provide' }, { titleType: 'Short Titles as Enacted for portions of this bill', title: 'FEHB Protection Act' }, { titleType: 'Popular Titles', title: 'One Big Beautiful Bill Act' }, { titleType: 'Short Title(s) as Passed House', title: 'Passed House Name' }] };
   assert.strictEqual(bestTitle(rec), 'One Big Beautiful Bill Act');
-  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('HR 1</span>—One Big Beautiful Bill Act'));
+  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('bill-modal-title">One Big Beautiful Bill Act'));
   rec.titles.splice(2, 1);
   assert.strictEqual(bestTitle(rec), 'Passed House Name');
-  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('—Passed House Name'));
+  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('bill-modal-title">Passed House Name'));
 });
 
 console.log(`${n} bill page checks passed`);
