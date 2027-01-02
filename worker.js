@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-15';
+const WORKER_BUILD = 'bulk-details-14';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -421,7 +421,7 @@ async function readBulkBasics(billId) {
   let held = _mGet(key);
   if (!held) {
     try {
-      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtl: 900 } }); return r.ok ? await r.text() : 'none'; });   // kept at Cloudflare's edge, so a cold isolate does not wait on GitHub
+      held = await timed('bulk basics file read', async () => { const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }); return r.ok ? await r.text() : 'none'; });
     } catch { held = 'none'; }
     _mSet(key, held, held === 'none' ? 5 * 60_000 : 2 * 3600_000);
   }
@@ -2270,8 +2270,7 @@ async function handleBills(request, env) {
 // The bills answer is cached under two keys by handleBills (full and quick). A build the stream object made from the source is written under the full key (and into this isolate's memory) so a
 // reader of the plain route gets it too instead of a copy up to an hour old. The quick key is left to expire: its readers refetch every 30 seconds in memory and fall back to the full one.
 async function storeBillsBuild(env, body) {
-  // (the list of live bills leaves out a bill already passed or failed: it is not on the floor any more)
-  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string' && !TERMINAL_STATUSES.has(b.congressStatus?.status)) ids.push(b.id); holdOpen(noteLiveBills(env, 'house', ids)); } catch { /* the list is only a hint */ }   // not waited for: it must never slow or stop a build
+  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string') ids.push(b.id); holdOpen(noteLiveBills(env, 'house', ids)); } catch { /* the list is only a hint */ }   // not waited for: it must never slow or stop a build
   try {
     _mSet('bills-weekly-v14', body, 60_000);
     await kvPutIfChanged(env, 'bills-weekly-v14', body, () => env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL }),
@@ -2698,18 +2697,9 @@ async function _fetchBills(request, env) {
       let congressStatus, summary, meta;
       // Both safe wrappers return undefined on transient errors (429, 5xx, network) so callers
       // can distinguish "genuinely no data" (null) from "failed this time" (undefined).
-      let safeFetchSummary = (id) => fetchCongressBillSummary(id, env).catch(() => undefined);
-      let safeFetchMeta    = (id) => fetchBillMeta(id, env).catch(() => undefined);
-      let fetchStatusFor   = (id) => fetchCongressBillStatus(id);
+      const safeFetchSummary = (id) => fetchCongressBillSummary(id, env).catch(() => undefined);
+      const safeFetchMeta    = (id) => fetchBillMeta(id, env).catch(() => undefined);
       if (enrichCached) {
-        // A bill that is not on the floor is re-read from the GovInfo bulk data, never from Congress.gov (a bill the bulk data does not have is still asked of Congress.gov)
-        const bp = billIdToCongressType(bill.id);
-        const bulkRec = bp && !(await isLiveBill(env, bp.type, bp.number)) ? await basicsEnrichment(bill.id).catch(() => null) : null;
-        if (bulkRec) {
-          safeFetchSummary = async () => bulkRec.summary ?? null;
-          safeFetchMeta    = async () => bulkRec.meta ?? undefined;
-          fetchStatusFor   = async () => bulkRec.congressStatus ?? null;
-        }
         congressStatus = enrichCached.congressStatus ?? null;
         // Retry summary/meta when null; Congress.gov may have published since last fetch.
         // Always re-verify a cached terminal status (passed/failed) from Congress.gov; the
@@ -2735,7 +2725,7 @@ async function _fetchBills(request, env) {
             const [summaryResult, newMeta, freshStatus] = await Promise.all([
               needsSummary       ? safeFetchSummary(bill.id)        : Promise.resolve(enrichCached.summary),
               needsMeta          ? safeFetchMeta(bill.id)           : Promise.resolve(enrichCached.meta),
-              needsStatusRefresh ? fetchStatusFor(bill.id)   : Promise.resolve(undefined),
+              needsStatusRefresh ? fetchCongressBillStatus(bill.id) : Promise.resolve(undefined),
             ]);
             // undefined = transient error (don't overwrite cache); null = confirmed no data
             const summaryToCache = summaryResult === undefined ? enrichCached.summary : summaryResult;
@@ -5264,7 +5254,7 @@ async function readPipelineBulk(env) {
   if (held) return held === 'none' ? null : JSON.parse(held);
   let out = null;
   try {
-    const r = await timed('bulk snapshot read', () => fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtl: 300 } }));
+    const r = await timed('bulk snapshot read', () => fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/pipeline-${CURRENT_CONGRESS}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) }));
     if (r.ok) { const j = await r.json(); if (j && j.congress === CURRENT_CONGRESS && j.bills && typeof j.bills === 'object' && j.at) out = j; }
   } catch { out = null; }
   _mSet(key, out ? JSON.stringify(out) : 'none', out ? 30 * 60_000 : 2 * 60_000);
