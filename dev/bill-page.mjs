@@ -31,7 +31,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="{{DESCRIPTION}}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     {{ROBOTS}}
-    <link rel="stylesheet" href="/styles.house.css?v=1d8db4a24b">
+    <link rel="stylesheet" href="/styles.house.css?v=6c30d229d4">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -44,7 +44,7 @@ ${SITE_HEADER.replace('href="/"', 'href="/"')}
     </main>
 
 ${SITE_FOOTER}
-    <script defer src="/lib/util.js?v=af981989c4"></script>
+    <script defer src="/lib/util.js?v=b7959b3e35"></script>
     <script defer src="/lib/site-footer.js?v=034a3531a9"></script>
     <script defer src="/lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="/lib/meridiem.js?v=efa51c7b77"></script>
