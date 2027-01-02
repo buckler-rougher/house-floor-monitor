@@ -9,9 +9,10 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { parseFull } from '../dev/billstatus-full.mjs';
+import { parseFull, indexRow, bestTitle } from '../dev/billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 const BP = require('../lib/bill-page-render.js');
+const BI = require('../lib/bills-index-render.js');
 const BT = require('../lib/bill-text-render.js');
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
@@ -39,7 +40,7 @@ await ok('the build writes gzip chunks by fifty numbers, the same bytes on a sec
   execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out, '--bills-out', bills], { stdio: 'pipe' });
   execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out2, '--bills-out', bills2], { stdio: 'pipe' });
   const f = `bill-119-hr-${BP.chunkOf(500)}.json.gz`;
-  assert.deepStrictEqual(fs.readdirSync(bills), [f]);
+  assert.deepStrictEqual(fs.readdirSync(bills), [f, 'bill-index-119.json.gz']);
   assert.ok(fs.readFileSync(path.join(bills, f)).equals(fs.readFileSync(path.join(bills2, f))));
   assert.strictEqual(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(bills, f))))['500'].sponsors[0].lastName, 'Able');
   assert.strictEqual(BP.fileName(119, 'hr', 500), f);
@@ -95,6 +96,38 @@ await ok('versions come from the text versions\' package names, newest first', (
   const v = BT.versionsOf({ textVersions: [{ type: 'Introduced in House', date: '2026-01-02T05:00:00Z', formats: [{ type: 'PDF', url: 'https://www.congress.gov/119/bills/hr500/BILLS-119hr500ih.pdf' }] }, { type: 'Reported in House', date: '2026-02-12T05:00:00Z', formats: [{ url: 'https://www.congress.gov/119/bills/hr500/BILLS-119hr500rh.htm' }] }] });
   assert.deepStrictEqual(v.map((x) => x.code), ['rh', 'ih']);
   assert.strictEqual(BT.xmlUrl(BT.packageName(119, 'hr', 500, 'ih')), 'https://www.govinfo.gov/content/pkg/BILLS-119hr500ih/xml/BILLS-119hr500ih.xml');
+});
+
+await ok('the index: one row per bill, found by number, words, sponsor and subject, filtered, sorted, paged, and drawn', () => {
+  const rec = parseFull(xml);
+  const row = indexRow(rec);
+  assert.deepStrictEqual(row.slice(0, 8), ['hr', 500, 'Big Act', 'Ann Able', 'R', 'TX', 'Health', '2026-01-02']);
+  assert.strictEqual(row[10], 'law');
+  assert.strictEqual(bestTitle(rec), 'Big Act');
+  const rows = [row, ['s', 9, 'Tiny Act', 'Sam Small', 'D', 'NY', 'Taxation', '2026-02-01', '2026-02-03', 'Read twice.', 'active'], ['hr', 7, 'Other Act', '', '', '', '', '2025-02-01', '2026-03-03', 'Referred.', 'active']];
+  const P = (o) => BI.paramsOf(new URLSearchParams(o));
+  assert.strictEqual(BI.run(rows, P({ q: 'hr500' })).total, 1);
+  assert.strictEqual(BI.run(rows, P({ q: 'small' })).items[0][1], 9);
+  assert.strictEqual(BI.run(rows, P({ q: 'taxation' })).total, 1);
+  assert.strictEqual(BI.run(rows, P({ type: 'hr' })).total, 2);
+  assert.strictEqual(BI.run(rows, P({ status: 'law' })).items[0][1], 500);
+  assert.strictEqual(BI.run(rows, P({})).items[0][1], 7, 'newest action first');
+  assert.deepStrictEqual(BI.exactBill('H.R. 1234'), { type: 'hr', number: 1234 }); assert.deepStrictEqual(BI.exactBill('sjres 5'), { type: 'sjres', number: 5 }); assert.strictEqual(BI.exactBill('health care'), null);
+  const many = Array.from({ length: 95 }, (_, i) => ['hr', i + 1, `Act ${i + 1}`, '', '', '', '', '', '', '', 'active']);
+  const r2 = BI.run(many, P({ sort: 'number', page: '3' }));
+  assert.strictEqual(r2.pages, 3); assert.strictEqual(r2.items.length, 15); assert.strictEqual(r2.items[0][1], 81);
+  const h = BI.render(r2, P({ sort: 'number', page: '3' }), { congress: 119 }).html;
+  assert.ok(h.includes('href="/bill/119/hr/81"') && h.includes('Page 3 of 3') && h.includes('rel="prev"') && !h.includes('rel="next"'));
+  assert.ok(h.includes('HR 81</span>—Act 81') && h.includes('95 bills'));
+  assert.ok(BI.render(BI.run(rows, P({ q: '<script>' })), P({ q: '<script>' }), { congress: 119 }).html.includes('No bill matches') && !BI.render(BI.run(rows, P({ q: '<script>' })), P({ q: '<script>' }), { congress: 119 }).html.includes('<script>'));
+});
+
+await ok('the build writes the index beside the chunks, in number order', () => {
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'bx-src-')), out = fs.mkdtempSync(path.join(os.tmpdir(), 'bx-out-')), bills = path.join(out, 'b');
+  fs.writeFileSync(path.join(src, 'BILLSTATUS-119hr500.xml'), xml);
+  execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out, '--bills-out', bills], { stdio: 'pipe' });
+  const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(bills, 'bill-index-119.json.gz'))));
+  assert.strictEqual(rows.length, 1); assert.strictEqual(rows[0][2], 'Big Act');
 });
 
 console.log(`${n} bill page checks passed`);

@@ -7,6 +7,7 @@
 //   /bill/sample   a made-up bill with every field filled, for judging the layout
 //   /bill/<type>/<number>   the current Congress's bill (the number comes from the clock, lib/congress-clock.js)
 import '../../lib/congress-clock.js';
+import { frame } from '../_bill-frame.js';
 import BP from '../../lib/bill-page-render.js';
 import BT from '../../lib/bill-text-render.js';
 import sample from './sample-record.js';
@@ -68,18 +69,8 @@ export async function onRequest({ request, next, env }) {
     }
   }
 
-  const tpl = await next(new Request(new URL('/bill-template.html', url), { headers: request.headers }));
-  const frame = await tpl.text();
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const noindex = page.sample || status !== 200;
   const body = (page.sample ? '<p class="bp-note">Sample bill: made up to show every part of the page. Real bills live at /bill/hr/1 and so on.</p>' : '') + page.html;
-  const out = frame.replace(/\{\{TITLE\}\}/g, () => esc(page.title)).replace(/\{\{DESCRIPTION\}\}/g, () => esc(page.description)).replace(/\{\{CANONICAL\}\}/g, () => esc(page.canonical || url.origin + url.pathname))
-    .replace('{{ROBOTS}}', noindex ? '<meta name="robots" content="noindex">' : '').replace('{{BODY}}', () => body);
-  const headers = new Headers(tpl.headers);   // the security headers _headers puts on every page
-  for (const h of ['content-length', 'etag', 'content-encoding', 'last-modified']) headers.delete(h);
-  headers.set('content-type', 'text/html; charset=utf-8');
-  headers.set('cache-control', cache);
-  const res = new Response(request.method === 'HEAD' ? null : out, { status, headers });
+  const res = await frame({ request, next }, { ...page, html: body }, status, cache, page.sample || status !== 200);
   if (edge && status === 200 && !page.sample) { try { await edge.put(request, res.clone()); } catch { /* not kept */ } }
   return res;
 }

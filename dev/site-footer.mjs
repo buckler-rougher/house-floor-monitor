@@ -22,6 +22,7 @@ export const SITE_FOOTER = `    <footer class="site-footer">
                 <a class="site-footer-license" href="/jefferson">Jefferson&rsquo;s Manual</a>
                 <a class="site-footer-license" href="/precedents">Precedents</a>
                 <a class="site-footer-license" href="/glossary">Glossary</a>
+                <a class="site-footer-license" href="/bills">Bills</a>
                 <a class="site-footer-license" href="/#members" data-open-members>Members</a>
                 <a class="site-footer-license" href="/#committees" data-open-committees>Committees</a>
             </nav>
