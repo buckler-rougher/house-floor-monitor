@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { parseFull } from '../dev/billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 const BP = require('../lib/bill-page-render.js');
+const BT = require('../lib/bill-text-render.js');
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
 const xml = fs.readFileSync(new URL('./bill-pages/BILLSTATUS-119hr500.xml', import.meta.url), 'utf8');
@@ -75,6 +76,24 @@ await ok('a bill with almost nothing in it still draws, and an unknown bill gets
   assert.ok(r.html.includes('S 9</span>—Tiny Act') && r.html.includes('not written a summary'));
   const nf = BP.notFound({ congress: 119, type: 'hr', number: 99999 });
   assert.ok(nf.html.includes('HR 99999 is not in the data'));
+});
+
+await ok('the bill text is drawn from GovInfo\'s XML: enum and header lead the first words, nesting kept, quoted amendments as quotes, cross-references as words, escaped', () => {
+  const t = BT.render(fs.readFileSync(new URL('./bill-pages/BILLS-119hr500ih.xml', import.meta.url), 'utf8'));
+  assert.strictEqual(t.head.legisNum, 'H. R. 500'); assert.strictEqual(t.head.officialTitle, 'To do a thing for many people.'); assert.strictEqual(t.sections, 3);
+  assert.ok(t.html.includes('<p class="bt-p bt-heading"><span class="bt-enum">1.</span> <span class="bt-header">Short title</span></p><p class="bt-p">This Act may be cited as the'));
+  assert.ok(t.html.includes('<span class="bt-short">Big Act</span>'));
+  assert.ok(/<div class="bt-subsection"[^>]*><p class="bt-p"><span class="bt-enum">\(a\)<\/span> <span class="bt-header">In general<\/span> The Secretary/.test(t.html));
+  assert.ok(t.html.includes('section 1395 of title 42, United States Code') && t.html.includes('the thing</span> &amp; <em>more</em>:'));
+  assert.ok(t.html.includes('<blockquote class="bt-quoted">') && t.html.includes('New words.'));
+  assert.ok(!/dc:title|119 HR 500 IH/.test(t.html), 'the metadata block is not text');
+  assert.strictEqual(BT.render('<html></html>'), null);
+});
+
+await ok('versions come from the text versions\' package names, newest first', () => {
+  const v = BT.versionsOf({ textVersions: [{ type: 'Introduced in House', date: '2026-01-02T05:00:00Z', formats: [{ type: 'PDF', url: 'https://www.congress.gov/119/bills/hr500/BILLS-119hr500ih.pdf' }] }, { type: 'Reported in House', date: '2026-02-12T05:00:00Z', formats: [{ url: 'https://www.congress.gov/119/bills/hr500/BILLS-119hr500rh.htm' }] }] });
+  assert.deepStrictEqual(v.map((x) => x.code), ['rh', 'ih']);
+  assert.strictEqual(BT.xmlUrl(BT.packageName(119, 'hr', 500, 'ih')), 'https://www.govinfo.gov/content/pkg/BILLS-119hr500ih/xml/BILLS-119hr500ih.xml');
 });
 
 console.log(`${n} bill page checks passed`);

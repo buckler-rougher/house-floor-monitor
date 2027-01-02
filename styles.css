@@ -14951,3 +14951,24 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bp-foot { color: var(--text-muted); font-size: var(--fs-base); margin: var(--sp-20) 0 0; }
 @media (max-width: 560px) { .bp-action { grid-template-columns: 1fr; gap: var(--sp-2); } .bp-section-inner { padding-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .bp-section > summary::before, .bp-pill, .bp-section-title { transition: none; } }
+.bp-read { text-decoration: none; background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--accent-blue); border-color: color-mix(in srgb, var(--accent-blue) 30%, transparent); transition: background var(--dur-150) ease, border-color var(--dur-150) ease; }
+.bp-read:hover { background: color-mix(in srgb, var(--accent-blue) 22%, transparent); border-color: var(--accent-blue); }
+.bp-versions { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: 0 0 var(--sp-20); }
+.bp-version { text-decoration: none; padding: 3px 10px; }
+.bp-version:hover { background: rgba(255, 255, 255, 0.12); color: var(--text-primary); }
+.bp-version.is-current { color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 14%, transparent); }
+.bt { font-size: var(--fs-lg); line-height: 1.7; color: var(--text-secondary); border-top: 1px solid var(--border-color); padding-top: var(--sp-16); }
+.bt .bt-p { margin: 0 0 var(--sp-8); color: var(--text-primary); }
+.bt .bt-text { margin: 0 0 var(--sp-8); }
+.bt .bt-enum { font-family: var(--font-mono); font-weight: 600; color: var(--text-muted); }
+.bt .bt-header { font-weight: 600; color: var(--text-primary); }
+.bt-subsection, .bt-paragraph, .bt-subparagraph, .bt-clause, .bt-subclause, .bt-item, .bt-subitem { margin-left: var(--sp-20); }
+.bt-quoted { margin: var(--sp-8) 0 var(--sp-12) var(--sp-8); padding-left: var(--sp-16); border-left: 2px solid var(--border-color); }
+.bt .bt-short, .bt .bt-term, .bt .bt-act { font-weight: 600; }
+.bt .bt-strike { text-decoration: line-through; }
+.bt .bt-table { overflow-x: auto; font-family: var(--font-mono); font-size: var(--fs-base); color: var(--text-secondary); }
+.bt .bt-heading { font-size: var(--fs-lg); margin-top: var(--sp-24); }
+.bt .bt-heading .bt-header { text-transform: uppercase; letter-spacing: 0.04em; }
+.bt .bt-heading .bt-header::after { content: "."; }
+.bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
+.bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
