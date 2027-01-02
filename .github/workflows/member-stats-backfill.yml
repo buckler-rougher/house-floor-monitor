@@ -4,6 +4,8 @@
 name: Build earlier Congresses' Member vote records
 
 on:
+  push:
+    branches: [claude/member-stats-try]
   workflow_dispatch:
     inputs:
       congresses:
