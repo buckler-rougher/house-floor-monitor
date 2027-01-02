@@ -64,5 +64,19 @@ await ok('when Congress.gov answers, its record replaces the bulk one and the an
   assert.strictEqual(b.latestAction, 'newer');
 });
 
+await ok('an earlier Congress is asked for by number: its own record, never the current Congress\'s bulk file, and never live', async () => {
+  const asked = [];
+  const before = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { asked.push(String(u)); if (String(u).includes('/bill/117/s/4080') && !/\/bill\/117\/s\/4080\//.test(String(u))) return new Response(JSON.stringify({ bill: { title: 'Old Act', sponsors: [] } }), { status: 200 }); return before(u, o); };
+  const r = await worker.fetch(new Request('https://api.evanhollander.org/house-floor/api/senate/bill?id=s4080&congress=117'), env, { waitUntil() {} });
+  const b = await r.json();
+  globalThis.fetch = before;
+  assert.strictEqual(b.congress, 117);
+  assert.strictEqual(b.title, 'Old Act');
+  assert.strictEqual(b.live, false);
+  assert.ok(b.congressUrl.includes('117th-congress'));
+  assert.ok(!asked.some((u) => u.includes('basics-119')), 'no bulk file of another Congress');
+});
+
 console.log(`\n${n} passed`);
 process.exit(0);
