@@ -1,4 +1,4 @@
-# Refresh the snapshot behind "Waiting for the floor" every hour.
+# Refresh the snapshot behind "Waiting for the floor" and the bill basics every hour, and every 15 minutes on a day either chamber meets (dev/session-today.mjs works that out from the House Calendar and the Senate's floor schedule; nothing is typed in).
 #
 # WHY: the bills waiting on a calendar, or in the other chamber, are days old by nature. They used to be paged out of Congress.gov's bill lists (four list calls every run, and a first fill of thousands of pages), a
 # share of the key's 5,000 requests an hour. GovInfo's BILLSTATUS bulk data (https://www.govinfo.gov/bulkdata/BILLSTATUS) carries each bill's latest action and costs no API requests, so this job reads
@@ -13,7 +13,7 @@ name: Refresh pipeline snapshot
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '2,17,32,47 * * * *'   # every 15 minutes; a run outside the hourly slot stops at once unless a chamber meets today
   workflow_dispatch:
 
 permissions:
@@ -32,9 +32,16 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Decide whether to run now
+        id: gate
+        run: |
+          minute=$(date -u +%M | sed 's/^0//')
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$minute" -ge 15 ] && [ "$minute" -lt 30 ]; }; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=$(node dev/session-today.mjs)" >> "$GITHUB_OUTPUT"; fi
       - name: Read the bulk data
+        if: steps.gate.outputs.run == 'true'
         run: node dev/build-pipeline-data.mjs --out out
       - name: Publish what changed
+        if: steps.gate.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
