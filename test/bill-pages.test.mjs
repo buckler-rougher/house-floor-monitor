@@ -73,7 +73,7 @@ await ok('the page carries every section, in the site\'s style of writing, and n
   for (const id of ['summary', 'actions', 'votes', 'cosponsors', 'committees', 'amendments', 'related', 'subjects', 'titles', 'text', 'reports', 'cbo', 'notes', 'authority', 'other']) assert.ok(h.includes(`id="${id}"`), id);
   assert.ok(h.includes('withdrew 01 February 2026') && h.includes('Original'), 'cosponsor dates and withdrawals');
   assert.ok(h.includes('href="/bill/119/s/77"'), 'a related bill is a link to its own page');
-  assert.ok(h.includes('roll call 9') && h.includes('calendar H00 no. 12') && h.includes('code 8000'));
+  assert.ok(h.includes('roll call 9') && h.includes('calendar H00 no. 12') && !h.includes('code 8000'), 'action codes are not shown');
   assert.ok(h.includes('someNewField'), 'a field nothing reads is still listed');
   assert.ok(!/<script|onclick|alert\(1\)/i.test(h), 'no markup from the file runs');
   assert.ok(h.includes('<em>thing</em>'), 'the summary keeps its emphasis');
@@ -104,6 +104,14 @@ await ok('the big steps across the top of Actions come from the actions: done, n
   assert.strictEqual(steps({ type: 'HRES', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral'), a('2025-01-03', 'Agreed to in House: On agreeing to the resolution Agreed to by the Yeas and Nays: 220 - 205', 'Floor')] }, 'hres'), 'Introduced:done Committee:done Agreed to:done');
   assert.strictEqual(steps({ type: 'HR', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral'), a('2025-01-03', 'Reported by the Committee on Rules', 'Committee'), a('2025-01-04', 'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205', 'Floor')] }, 'hr'), 'Introduced:done Committee:done Passed House:done Passed Senate:current President:todo Law:todo');
   assert.strictEqual(steps({ type: 'HCONRES', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral')] }, 'hconres'), 'Introduced:done Committee:current Passed House:todo Passed Senate:todo');
+});
+
+await ok('one step recorded under several action codes is one row, with its types joined and no codes or source labels', () => {
+  const dup = (type, code) => ({ actionDate: '2025-07-04', text: 'Became Public Law No: 119-21.', type, actionCode: code, sourceSystem: { name: 'Library of Congress' } });
+  const r = BP.render({ type: 'HR', number: '1', originChamber: 'House', laws: [{ type: 'Public Law', number: '119-21' }], actions: [dup('President', 'E40000'), dup('BecameLaw', '36000'), { actionDate: '2025-07-04', text: 'Signed by President.', type: 'President', actionCode: 'E30000' }, { actionDate: '2025-07-04', text: 'Signed by President.', type: 'BecameLaw', actionCode: '36000' }] }, { congress: 119, type: 'hr', number: 1 }).html;
+  assert.strictEqual((r.match(/<li class="bp-action"/g) || []).length, 2, 'four records, two steps');
+  assert.ok(!/E40000|36000|Library of Congress/.test(r.slice(r.indexOf('id="actions"'))), 'no codes or source labels');
+  assert.ok(r.includes('data-kinds="law"'));
 });
 
 await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
