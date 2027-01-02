@@ -33,7 +33,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="{{DESCRIPTION}}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     {{ROBOTS}}
-    <link rel="stylesheet" href="/styles.house.css?v=bd3f95f06b">
+    <link rel="stylesheet" href="/styles.house.css?v=b4dde5ab03">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -71,7 +71,7 @@ ${SITE_FOOTER}
     <script defer src="/lib/bill-page.js?v=2614045c6b"></script>
     <script defer src="/lib/bill-sections.js"></script>
     <script defer src="/lib/bill-windows.js"></script>
-    <script defer src="/lib/bills-index.js?v=d2f6c8368b"></script>
+    <script defer src="/lib/bills-index.js?v=43e45c621e"></script>
 </body>
 </html>
 `;
