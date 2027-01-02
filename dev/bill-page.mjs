@@ -33,7 +33,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="{{DESCRIPTION}}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     {{ROBOTS}}
-    <link rel="stylesheet" href="/styles.house.css?v=ee047108e3">
+    <link rel="stylesheet" href="/styles.house.css?v=3771155663">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">

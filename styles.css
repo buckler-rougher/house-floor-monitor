@@ -14972,7 +14972,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bt .bt-heading .bt-header::after { content: "."; }
 .bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
 .bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
-.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; }
 .bt-toc li { font-size: var(--fs-lg); line-height: 1.5; padding: 2px 0; }
 .bt-toc a { color: var(--text-secondary); text-decoration: none; transition: color var(--dur-150) ease; }
 .bt-toc a:hover { color: var(--accent-green); }

@@ -4,7 +4,7 @@
 // (lib/bills-index-render.js): complete HTML, so it works with no script. A query that is one bill's number ("HR 1234") goes straight to that bill. Finished pages are kept at the edge ten minutes.
 import '../lib/congress-clock.js';
 import BI from '../lib/bills-index-render.js';
-import { frame } from './_bill-frame.js';
+import { frame, edgeKey } from './_bill-frame.js';
 
 const RELEASE = 'https://github.com/buckler-rougher/house-floor-monitor/releases/download/bill-data';
 
@@ -17,7 +17,7 @@ export async function onRequest({ request, next }) {
   if (exact && !params.type && !params.status && !params.policy) return Response.redirect(`${url.origin}/bill/${congress}/${exact.type}/${exact.number}`, 302);
 
   const edge = typeof caches !== 'undefined' && caches.default && request.method === 'GET' ? caches.default : null;
-  if (edge) { const hit = await edge.match(request); if (hit) return hit; }
+  if (edge) { const hit = await edge.match(edgeKey(request)); if (hit) return hit; }
   let page, status = 200, cache = 'public, max-age=300, s-maxage=600';
   try {
     const r = await fetch(`${RELEASE}/bill-index-${congress}.json.gz`, { redirect: 'follow', signal: AbortSignal.timeout(8000), cf: { cacheTtl: 600, cacheEverything: true } });
@@ -31,6 +31,6 @@ export async function onRequest({ request, next }) {
   }
   // a results page with a query or a filter is not worth indexing (the bills themselves are)
   const res = await frame({ request, next }, page, status, cache, status !== 200 || !!(params.q || params.type || params.status || params.policy || params.page > 1));
-  if (edge && status === 200) { try { await edge.put(request, res.clone()); } catch { /* not kept */ } }
+  if (edge && status === 200) { try { await edge.put(edgeKey(request), res.clone()); } catch { /* not kept */ } }
   return res;
 }
