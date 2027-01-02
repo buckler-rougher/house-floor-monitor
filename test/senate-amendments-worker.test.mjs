@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
 // The Worker's /api/senate/amendments over a mock Congress.gov: the bill's amendments list, each amendment's record read for its sponsor (thirty a run, kept by update time, so a
-// second ask reads none), `pending` says how many are left, rows in number order with the status Congress.gov's latest action gives, an unrecognised id is a 400 and no key a 503.
+// second ask reads none), `pending` says how many are left, rows in number order with the status Congress.gov's latest action gives, an unrecognized id is a 400 and no key a 503.
 // No network.
 
 import assert from 'node:assert';

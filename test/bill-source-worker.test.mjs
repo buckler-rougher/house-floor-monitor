@@ -53,7 +53,7 @@ await ok('a bill nothing has been stored for answers 404 and asks Congress.gov f
   assert.strictEqual(asked.length, 0);
 });
 
-await ok('an unrecognised id is a 400', async () => {
+await ok('an unrecognized id is a 400', async () => {
   assert.strictEqual((await call('bill-source?id=nope')).status, 400);
 });
 
