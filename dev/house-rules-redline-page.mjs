@@ -3,7 +3,7 @@
 //
 //   node dev/house-rules-redline-page.mjs
 //
-// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in dev/hres5/base-119.json with the operations in dev/rules-redline-changes.mjs applied, and checked against the
+// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in dev/hres5/house-rule-clauses-119.js with the operations in dev/rules-redline-changes.mjs applied, and checked against the
 // resolution's own quoted text). Nothing here is written by hand or by a model. Every rule and clause is on the page; the ones the resolution touches carry the redline.
 import fs from 'node:fs';
 import { SITE_FOOTER } from './site-footer.mjs';
@@ -12,9 +12,10 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+require(path.join(root, 'dev/hres5/house-rule-clauses-119.js'));
 require(path.join(root, 'lib/house-rules-redline.js'));
 const RM = require(path.join(root, 'lib/rule-modal.js'));
-const DOC = JSON.parse(fs.readFileSync(path.join(root, 'dev/hres5/base-119.json'), 'utf8'));   // the 119th rules, frozen: the daily rebuild (dev/house-rules-refresh.mjs) replaces lib/house-rule-clauses.js with the 120th's the day that pamphlet appears, and the redline is against the 119th either way
+const DOC = globalThis.HouseRuleClauses;
 const RL = globalThis.HouseRulesRedline;
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -61,7 +62,9 @@ function rows(segs, status) {
     return `                <div class="rules-page-row${/^\(\d{1,2}\)$/.test(m ? m[1] : '') ? ' lv1' : ''}${onlyDel}${onlyIns}"><div class="rules-page-lab">${lab}</div><div class="rules-page-text">${rh}</div></div>`;
   }).join('\n');
 }
-const note = (c) => { const ch = RL.changes.find((x) => x.id === c.change.split(',')[0]); return ch ? `<span class="rl-cite">${esc(ch.cite)}</span> ${esc(ch.title)}` : ''; };
+// "Sec. 2(f)" links to the draft's PDF, opened at the page the section begins on with its heading searched for (the PDF open parameters #page= and #search=; a viewer that ignores the search still opens the page)
+const pdfLink = (ch) => `<a class="rl-cite" href="${esc(RL.source.url)}#page=${ch.page}&amp;search=${encodeURIComponent(ch.find)}" target="_blank" rel="noopener" title="Open the draft resolution's PDF at this section (page ${ch.page})">${esc(ch.cite)}</a>`;
+const note = (c) => { const ch = RL.changes.find((x) => x.id === c.change.split(',')[0]); return ch ? `${pdfLink(ch)} ${esc(ch.title)}` : ''; };
 const STATUS = { new: 'New clause', removed: 'Struck', renumbered: 'Renumbered', changed: '' };
 
 const rulesWith = ROMAN.filter((r) => DOC.rules[r] || RL.newRules[r]);
@@ -100,7 +103,7 @@ ${clauses}
         </section>`;
 }).join('\n\n');
 
-const changeList = RL.changes.map((c) => `<li><span class="rl-cite">${esc(c.cite)}</span> ${esc(c.title)} <span class="rl-at">${c.at.map((a) => { const [r, n] = a.split('.'); return `<a href="#${n ? clauseId(r, n) : ruleId(r)}">${esc(n ? `${r}.${n}` : `Rule ${r}`)}</a>`; }).join(', ')}</span></li>`).join('\n');
+const changeList = RL.changes.map((c) => `<li>${pdfLink(c)} ${esc(c.title)} <span class="rl-at">${c.at.map((a) => { const [r, n] = a.split('.'); return `<a href="#${n ? clauseId(r, n) : ruleId(r)}">${esc(n ? `${r}.${n}` : `Rule ${r}`)}</a>`; }).join(', ')}</span></li>`).join('\n');
 
 const title = 'Rules of the House: 120th Congress draft redline | Monitoring the House Floor';
 const desc = 'The Rules of the House of Representatives for the 119th Congress, the changes the 120th Congress draft resolution would make, and the rules as amended, clause by clause.';
@@ -124,31 +127,32 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=0771650d30">
+    <link rel="stylesheet" href="styles.house.css?v=3771155663">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <script src="lib/api-base.js?v=90709dd754"></script>
 </head>
 <body>
 ${SITE_HEADER}
 
-    <main class="rules-page rl-page" data-view="redline" data-scope="all">
+    <main class="rules-page rl-page" data-view="redline" data-scope="all" data-draft-date="${esc(RL.source.date)}">
         <div class="rules-page-intro">
             <div class="rules-page-top">
-                <div class="rules-page-eyebrow">119th Congress to 120th Congress draft</div>
-                <span class="panel-source">Source: <a href="${esc(RL.source.url)}" target="_blank" rel="noopener">Draft resolution (House Democrats)</a></span>
+                <div class="rules-page-eyebrow" data-rl="eyebrow">119th Congress to 120th Congress draft</div>
+                <span class="panel-source">Source: <a href="${esc(RL.source.url)}" target="_blank" rel="noopener" data-rl="source">Draft resolution (House Democrats)</a></span>
             </div>
             <h1>Rules of the House: redline</h1>
             <div class="rules-page-meta">
                 <span><b>${RL.changes.length}</b> changes</span>
                 <span><b>${touched}</b> of <b>${clauseTotal}</b> clauses changed</span>
-                <span class="rules-page-date">Draft dated <b>${esc(dateText(RL.source.date))}</b></span>
+                <span class="rules-page-date" data-rl="meta">Draft dated <b>${esc(dateText(RL.source.date))}</b></span>
             </div>
             <div class="rl-switch-row">
                 <div class="bills-sort-switcher rl-switch" role="group" aria-label="Which version of the rules to show">
                     <button type="button" class="bills-sort-btn" data-view="old" aria-pressed="false">119th rules</button>
                     <button type="button" class="bills-sort-btn active" data-view="redline" aria-pressed="true">Redline</button>
-                    <button type="button" class="bills-sort-btn" data-view="new" aria-pressed="false">120th draft</button>
+                    <button type="button" class="bills-sort-btn" data-view="new" aria-pressed="false" data-rl="pill">120th draft</button>
                 </div>
                 <div class="bills-sort-switcher rl-switch rl-scope" role="group" aria-label="Which clauses to show">
                     <button type="button" class="bills-sort-btn active" data-scope="all" aria-pressed="true">All clauses</button>
@@ -158,7 +162,7 @@ ${SITE_HEADER}
         </div>
 
         <div class="rl-lede">
-            <p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p>
+            <div class="rl-status-lede" data-rl="lede"><p>This is a <b>draft</b> resolution for the 120th Congress (${esc(dateText(RL.source.date))}); it is not yet adopted. Section 2 amends the standing rules; those changes are shown here against the 119th Congress's rules, word for word from the draft. The draft's separate orders (sections 3 to 5) are not rules text and are not shown.</p></div>
             <aside class="rl-disclosure" aria-label="How this redline was made">
                 <h2>Made with AI</h2>
                 <p>The redline and the 120th draft version of the rules on this page were created with artificial intelligence (AI) from the original draft from the Rules Committee. The 119th rules are the House's own text, unchanged.</p>
@@ -188,6 +192,7 @@ ${SITE_FOOTER}
     <script defer src="lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="lib/rules-page.js?v=c84d64cf60"></script>
     <script defer src="lib/rules-redline.js?v=052a82284d"></script>
+    <script defer src="lib/rules-redline-status.js?v=3a20ba3eab"></script>
     <script defer src="lib/page-search.js?v=91aa893dd6"></script>
 </body>
 </html>

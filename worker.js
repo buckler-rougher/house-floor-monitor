@@ -6,6 +6,10 @@
 import './lib/bill-id.js';
 // Which Congress and session it is, by the clock (noon Eastern on 3 January): lib/congress-clock.js, shared with both boards.
 import './lib/congress-clock.js';
+import './lib/rules-redline-status.js';
+import './lib/rules-redline-passages.js';
+// When a law appoints a different day for a new Congress to convene (it has, 1995 to 2015): lib/convening-law.js, read by refreshConvening() below.
+import './lib/convening-law.js';
 import './lib/crec-index.js';
 // Measures added to the weekly schedule by hand (the admin page): see lib/manual-bills.mjs.
 import { manualRows, cleanAddition, withAddition, withoutAddition } from './lib/manual-bills.mjs';
@@ -290,6 +294,7 @@ function initRuntimeGlobals(env) {
   // Recompute with the live clock; the module-load value is wrong on Workers
   // (frozen epoch clock during global init) and a DO isolate can outlive a Jan 3 rollover.
   CURRENT_CONGRESS = computeCurrentCongress();
+  void refreshConvening(env);   // a Durable Object isolate never goes through handleRequest: it learns of a moved convening day here (the next call uses it)
 }
 
 // ── Congress.gov quota ──────────────────────────────────────────────────────────────────────────────────────────
@@ -5076,6 +5081,38 @@ const congressCall = async (url) => {
   return r.ok ? r.json() : null;
 };
 
+// What the redline page (house-rules-redline.html) should call the 120th Congress's rules resolution: a draft (nothing introduced yet), introduced, agreed to, or rejected, and whether the text the House
+// has matches the draft the redline was made from. Read from Congress.gov (lib/rules-redline-status.js does the reading); cached in KV for ten minutes until the House has decided, then for hours.
+// With no key, or nothing found, the answer is { state: 'draft' } and the page keeps the wording it was built with. An error is a 502 and the page does the same.
+async function handleRulesRedlineStatus(env) {
+  const json = (o, age) => new Response(JSON.stringify(o), { headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${age}` } });
+  const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  if (!_congressApiKey) return json({ state: 'draft' }, 300);
+  const R = globalThis.RulesRedlineStatus;
+  return kvCache(env, 'rules-redline-status-v1', 21600, async () => {
+    try {
+      const list = await congressCall('https://api.congress.gov/v3/bill/120/hres?limit=250&sort=updateDate+desc');
+      const res = R.findResolution((list && list.bills) || []);
+      if (!res) return json({ state: 'draft', at: Date.now() }, 300);
+      const base = `https://api.congress.gov/v3/bill/120/hres/${res.number}`;
+      const acts = await congressCall(`${base}/actions?limit=250`);
+      const { state, date } = R.classify((acts && acts.actions) || []);
+      // the newest text version, as Congress.gov's own formatted text, compared with the draft
+      let same = null;
+      try {
+        const tv = await congressCall(`${base}/text`);
+        const v = ((tv && tv.textVersions) || []).filter((x) => x.date).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+        const f = v && (v.formats || []).find((x) => /formatted text/i.test(x.type || ''));
+        if (f && /^https:\/\/www\.congress\.gov\//.test(f.url)) {
+          const page = await fetch(f.url, { headers: { 'User-Agent': 'house-floor-monitor' }, signal: AbortSignal.timeout(9000) });
+          if (page.ok) { const c = R.compare((await page.text()).replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' '), globalThis.RulesRedlinePassages); same = c ? c.same : null; }
+        }
+      } catch { /* no text to compare: same stays null, and the page says the text was not compared */ }
+      return json({ state, number: res.number, date, same, url: `https://www.congress.gov/bill/120th-congress/house-resolution/${res.number}`, at: Date.now() }, state === 'introduced' ? 300 : 1800);
+    } catch (e) { return fail(502, e.message); }
+  }, 21600, { browserSeconds: 300, ttlOf: (b) => { try { const o = JSON.parse(b); return (o.state === 'agreed' || o.state === 'failed') && (o.state === 'failed' || o.same !== null) ? 0 : 600; } catch { return 600; } } });
+}
+
 async function handleSenateCommitteeMeetings(env) {
   const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   if (!_congressApiKey) return fail(503, 'committee meetings: no Congress.gov key configured');
@@ -8667,8 +8704,82 @@ async function probeCongressApi() {
   }
 }
 
+
+// ── When the next Congress convenes ─────────────────────────────────────────────────────────────────
+// Noon on 3 January unless a law appoints another day (lib/convening-law.js). Between August of the even year and the day it begins, the Worker looks at the outgoing Congress's joint
+// resolutions for one titled "Appointing the day for the convening of the first session of the One Hundred [Nth] Congress", reads the enacted text, and keeps the moment in KV
+// (`convening-law-v1`). Every request applies what is kept to the clock (lib/congress-clock.js setStarts), and /api/congress-clock serves it to the pages. Nothing found means the default.
+const CONVENING_KEY = 'convening-law-v1';
+const CONVENING_FOUND_RECHECK_MS = 24 * 3600e3;
+const CONVENING_NONE_RECHECK_MS = 3 * 3600e3;
+async function discoverConveningLaw(target) {
+  const CL = globalThis.ConveningLaw, FALL = Date.UTC(new Date(globalThis.CongressClock.startMs(target)).getUTCFullYear() - 1, 7, 1);
+  const since = new Date(FALL).toISOString().replace(/\.\d+Z$/, 'Z');
+  for (const type of ['hjres', 'sjres']) {
+    const list = await congressCall(`https://api.congress.gov/v3/bill/${target - 1}/${type}?limit=250&sort=updateDate+desc&fromDateTime=${since}`);
+    for (const b of (list && list.bills) || []) {
+      if (!CL.isTitle(b.title) || CL.congressOf(b.title) !== target) continue;
+      if (!/became public law|signed by president|public law no/i.test((b.latestAction && b.latestAction.text) || '')) continue;   // a resolution not yet law appoints nothing
+      const tv = await congressCall(`https://api.congress.gov/v3/bill/${target - 1}/${type}/${b.number}/text?limit=10`);
+      const versions = (tv && tv.textVersions) || [];
+      const best = versions.find((v) => /enrolled/i.test(v.type)) || versions[0];
+      const file = ((best || {}).formats || []).find((f) => /formatted text/i.test(f.type))?.url || '';
+      const pkg = (file.match(/(BILLS-[A-Za-z0-9]+)\.htm$/) || [])[1];
+      if (!pkg) continue;
+      const textUrl = `https://www.govinfo.gov/content/pkg/${pkg}/html/${pkg}.htm`;
+      const got = CL.parse(await fetchSource(textUrl, 'convening resolution text'));
+      if (got && got.congress === target) return { congress: target, ms: got.ms, iso: got.iso, bill: `${type.toUpperCase()} ${b.number}`, textUrl };
+    }
+  }
+  return null;
+}
+let _conveningRun = null;
+// Only /api/congress-clock (asked by every page on load, and hourly) goes to Congress.gov to look for the law (`discover`); every other route just applies what is kept, and makes no upstream call.
+function refreshConvening(env, discover) { return _conveningRun || (_conveningRun = refreshConveningNow(env, discover).finally(() => { _conveningRun = null; })); }   // one at a time per isolate
+async function refreshConveningNow(env, discover) {
+  const CC = globalThis.CongressClock;
+  try {
+    const target = CURRENT_CONGRESS + 1;
+    let rec = null;
+    const mem = _mGet(CONVENING_KEY);
+    if (mem) rec = JSON.parse(mem);
+    else {
+      let raw = null; try { raw = env?.HLS_CACHE ? await env.HLS_CACHE.get(CONVENING_KEY, 'json') : null; } catch { raw = null; }
+      // `starts` (Congress => moment) outlives the Congress it was found for: once the new Congress has begun, the moved day must still be what says when it began
+      rec = raw && raw.forCongress === target ? raw : { forCongress: target, found: null, checkedAt: 0, starts: (raw && raw.starts) || {} };
+      if (!rec.starts) rec.starts = {};
+      _mSet(CONVENING_KEY, JSON.stringify(rec), 5 * 60_000);
+    }
+    const inWindow = Date.now() > CC.startMs(target) - 240 * 86400e3 && Date.now() < CC.startMs(target);   // August of the even year until it begins
+    const due = Date.now() - (rec.checkedAt || 0) > (rec.found ? CONVENING_FOUND_RECHECK_MS : CONVENING_NONE_RECHECK_MS);
+    if (discover && inWindow && due && _congressApiKey) {
+      let found = null, ok = true;
+      try { found = await discoverConveningLaw(target); } catch (e) { ok = false; console.warn('[convening]', e.message); }
+      if (ok) {
+        const prevStarts = rec.starts || {};
+        const starts = { ...prevStarts }; if (found) starts[target] = found.ms; else delete starts[target];
+        rec = { forCongress: target, found, checkedAt: Date.now(), starts };
+        // written when a law was found (about once a day) or one has gone; "nothing found" stays in the isolate's memory, so it costs no KV write (the free tier allows 1,000 a day)
+        if (env?.HLS_CACHE && (found || Object.keys(starts).length !== Object.keys(prevStarts).length)) { try { await env.HLS_CACHE.put(CONVENING_KEY, JSON.stringify(rec), { expirationTtl: KV_STORAGE_TTL }); } catch { /* found again */ } }
+      } else rec = { ...rec, checkedAt: Date.now() - CONVENING_NONE_RECHECK_MS + 15 * 60_000 };   // Congress.gov failed: try again in 15 minutes
+      _mSet(CONVENING_KEY, JSON.stringify(rec), rec.found ? 60 * 60_000 : CONVENING_NONE_RECHECK_MS);
+    }
+    CC.setStarts(rec.starts || {});
+    CURRENT_CONGRESS = computeCurrentCongress();
+    return rec;
+  } catch (e) { console.warn('[convening]', e.message); return null; }
+}
+async function handleCongressClock(env) {
+  const rec = await refreshConvening(env, true);
+  const found = rec && rec.found;
+  return new Response(JSON.stringify({ now: Date.now(), congress: CURRENT_CONGRESS, starts: (rec && rec.starts) || {}, source: found ? { bill: found.bill, textUrl: found.textUrl, iso: found.iso } : null }), {
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+  });
+}
+
 async function handleRequest(request, env) {
   initRuntimeGlobals(env);
+  await refreshConvening(env);
   if (!_congressApiKey) {
     console.warn('[house-floor] CONGRESS_API_KEY is empty; bill modal enrichment (summaries, sponsors, cosponsors, committees) is disabled. Set it with `wrangler secret put CONGRESS_API_KEY`.');
   }
@@ -8714,12 +8825,16 @@ async function handleRequest(request, env) {
     return await handleAdminWhipLabel(request, env);
   } else if (path === '/api/admin/congress-quota' && request.method === 'GET') {
     return await handleAdminCongressQuota(request, env);
+  } else if (path === '/api/congress-clock' && request.method === 'GET') {
+    return await handleCongressClock(env);
   } else if (path === '/api/whip-label' && request.method === 'GET') {
     return await handleWhipLabel(request, env);
   } else if (path === '/api/panel-notices' && request.method === 'GET') {
     return await handlePanelNotices(request, env);
   } else if (path === '/api/bill-overrides' && request.method === 'GET') {
     return await handleBillOverrides(request, env);
+  } else if (path === '/api/rules-redline-status' && request.method === 'GET') {
+    return await handleRulesRedlineStatus(env);
   } else if (path === '/api/whats-new' && request.method === 'GET') {
     return await handleWhatsNew(request, env);
   } else if (path === '/api/voting-days-source' && request.method === 'GET') {

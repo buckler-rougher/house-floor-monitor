@@ -39,7 +39,7 @@ jobs:
           if [ "${{ github.event_name }}" != "schedule" ] || { [ "$minute" -ge 15 ] && [ "$minute" -lt 30 ]; }; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=$(node dev/session-today.mjs)" >> "$GITHUB_OUTPUT"; fi
       - name: Read the bulk data
         if: steps.gate.outputs.run == 'true'
-        run: node dev/build-pipeline-data.mjs --out out
+        run: node dev/build-pipeline-data.mjs --out out --bills-out bills-out
       - name: Publish what changed
         if: steps.gate.outputs.run == 'true'
         env:
@@ -62,6 +62,34 @@ jobs:
             ok=0
             for try in 1 2 3; do
               if xargs gh release upload pipeline-data --clobber < "$b"; then ok=1; break; fi
+              sleep $((try * 10))
+            done
+            [ "$ok" = 1 ] || failed=1
+          done
+          exit $failed
+      # THE BILL PAGES (/bill/<congress>/<type>/<number>, functions/bill/[[path]].js): every bill's whole record, fifty numbers to a gzip file, in a release of its own (a release holds at most 1,000 assets; this one holds about 350 a Congress).
+      - name: Publish the bill pages' data
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view bill-data >/dev/null 2>&1 || gh release create bill-data --title "Bill page data" --notes "Rebuilt by .github/workflows/pipeline-data.yml from GovInfo BILLSTATUS: every field of every bill, fifty bill numbers to a file. Read by the bill pages (functions/bill/[[path]].js)."
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/bill-data" --jq '.id' > bill_release_id.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$(cat bill_release_id.txt)/assets?per_page=100" --jq '.[] | "\(.name) \(.digest)"' > bill_remote.txt || : > bill_remote.txt
+          : > bill_upload.txt
+          for f in bills-out/*.json.gz; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f"); sum="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+            grep -qxF "$n $sum" bill_remote.txt || echo "$f" >> bill_upload.txt
+          done
+          echo "uploading $(wc -l < bill_upload.txt) bill files"
+          split -l 15 bill_upload.txt bbatch_
+          failed=0
+          for b in bbatch_*; do
+            [ -e "$b" ] || continue
+            ok=0
+            for try in 1 2 3; do
+              if xargs gh release upload bill-data --clobber < "$b"; then ok=1; break; fi
               sleep $((try * 10))
             done
             [ "$ok" = 1 ] || failed=1
