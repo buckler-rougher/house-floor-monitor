@@ -10,7 +10,7 @@
 //
 // HOW THE FILES ARE READ: the per-type zip (BILLSTATUS-<congress>-<type>.zip) when GovInfo offers it, else the directory listing and one file per bill, only the ones whose modified time moved since the last
 // run (the times are kept in pipeline-files-<congress>.json beside the snapshot). --from-dir reads a folder of BILLSTATUS xml files instead (the test, and a way to try it by hand).
-// GovInfo states no update schedule; the files change in batches at least daily, so the job runs every six hours.
+// GovInfo states no update schedule; the files change in batches at least daily, so the job runs every hour.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,10 +38,53 @@ export function parseBillStatus(xml) {
   return { t: type, n, ti: get('title'), d: la ? get('actionDate', la[1]) || null : null, a, u: stamps[stamps.length - 1] || null };
 }
 
+// What a bill's card needs that the bulk data has (sponsor, cosponsors, committees, policy area, text versions, the newest CRS summary, and the floor and committee actions the status is read from), in the
+// shape the Worker's fallback reads (basicsEnrichment in worker.js). People are arrays [bioguideId, firstName, lastName, party, state, district] to keep the files small.
+export function parseBasics(xml) {
+  const x = String(xml || '');
+  const b = parseBillStatus(x);
+  if (!b) return null;
+  const items = (block) => [...String(block || '').matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+  const field = (src, tag) => { const m = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(src || ''); return m ? unxml(m[1].replace(/<!\[CDATA\[|\]\]>/g, '')) : ''; };
+  const section = (tag, src) => { const m = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(src); return m ? m[1] : ''; };
+  const person = (it) => [field(it, 'bioguideId'), field(it, 'firstName'), field(it, 'lastName'), field(it, 'party'), field(it, 'state'), field(it, 'district') || null];
+  const noActions = x.replace(/<actions>[\s\S]*?<\/actions>/, '');
+  const sp = items(section('sponsors', x))[0];
+  // a committee holds its activities (Referred to, Reported by, ...) as <item>s of their own, so they are read off before the committees are split
+  const committees = [...section('committees', noActions).matchAll(/<item>((?:(?!<item>)[\s\S])*?)(?:<activities>([\s\S]*?)<\/activities>)?\s*<\/item>/g)]
+    .map((m) => ({ n: field(m[1], 'name'), c: field(m[1], 'chamber') || null, s: field(m[1], 'systemCode') || null, a: items(m[2]).map((a) => field(a, 'name')).filter(Boolean) })).filter((c) => c.n);
+  const sums = [...x.matchAll(/<summary>([\s\S]*?)<\/summary>/g)].map((m) => ({ u: field(m[1], 'updateDate'), t: field(m[1], 'text').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })).filter((m) => m.t).sort((a, c) => c.u.localeCompare(a.u));
+  const acts = items(section('actions', x).replace(/<committees>[\s\S]*?<\/committees>|<recordedVotes>[\s\S]*?<\/recordedVotes>|<sourceSystem>[\s\S]*?<\/sourceSystem>/g, ''))
+    .map((it) => ({ d: field(it, 'actionDate'), tm: field(it, 'actionTime'), x: field(it, 'text'), ty: field(it, 'type'), c: field(it, 'actionCode') || null }));
+  acts.sort((a, c) => (c.d + c.tm).localeCompare(a.d + a.tm));   // newest first, as the API lists them
+  const floor = acts.filter((a) => a.ty === 'Floor').slice(0, 12);
+  const committee = acts.filter((a) => a.ty === 'Committee' && /reported/i.test(a.x)).slice(0, 6);
+  return {
+    t: b.t, n: b.n, ti: b.ti,
+    sp: sp ? person(sp) : null,
+    co: items(section('cosponsors', x)).map(person),
+    cm: committees,
+    pa: field(section('policyArea', x.replace(/<subjects>[\s\S]*?<\/subjects>/, '')), 'name') || null,
+    // a version holds a list of formats, each an <item> of its own, so a version is found by the <formats> that closes it
+    tv: [...section('textVersions', x).matchAll(/<item>((?:(?!<item>)[\s\S])*?)<formats>([\s\S]*?)<\/formats>/g)].map((m) => ({ d: field(m[1], 'date') || null, t: field(m[1], 'type'), f: items(m[2]).map((f) => ({ t: field(f, 'type'), u: field(f, 'url') })) })),
+    su: sums[0] ? sums[0].t : null,
+    ac: [...floor, ...committee],
+  };
+}
+
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : d; };
 const BASE = 'https://www.govinfo.gov/bulkdata';
 const UA = { 'User-Agent': 'house-floor-monitor pipeline snapshot (github.com/buckler-rougher/house-floor-monitor)' };
 
+const BASICS_CHUNK = 50;   // bills a file of basics holds (by number), so the Worker reads about 100 KB to find one
+let BASICS = null;          // type -> chunk index -> { number: basics }, filled while reading when a run asks for it
+function keepBasics(xml) {
+  if (!BASICS) return;
+  const b = parseBasics(xml);
+  if (!b) return;
+  const k = Math.floor((Number(b.n) - 1) / BASICS_CHUNK), t = b.t.toLowerCase();
+  ((BASICS[t] ||= {})[k] ||= {})[b.n] = b;
+}
 function keepMatching(rec, into) {
   if (!rec) return;
   const k = `${rec.t}:${rec.n}`;
@@ -49,7 +92,7 @@ function keepMatching(rec, into) {
 }
 function readDir(dir, into) {
   let files = 0;
-  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.xml$/i.test(f.name)) { files++; keepMatching(parseBillStatus(fs.readFileSync(p, 'utf8')), into); } } };
+  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.xml$/i.test(f.name)) { files++; const xml = fs.readFileSync(p, 'utf8'); keepMatching(parseBillStatus(xml), into); keepBasics(xml); } } };
   walk(dir);
   return files;
 }
@@ -94,7 +137,7 @@ async function readListing(congress, type, into, prevFiles, files) {
       if (prevFiles[`${type}/${name}`] && prevFiles[`${type}/${name}`] === mod) continue;   // unchanged since the last run: the snapshot already has (or rightly lacks) it
       const xml = await get(f.link || `${BASE}/BILLSTATUS/${congress}/${type}/${name}`);
       read++;
-      keepMatching(parseBillStatus(xml), into);
+      keepMatching(parseBillStatus(xml), into); keepBasics(xml);
     }
   };
   await Promise.all(Array.from({ length: 10 }, work));
@@ -115,6 +158,7 @@ async function main() {
   const fromDir = arg('from-dir', '');
   const prevWhere = arg('prev', 'https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data');
   fs.mkdirSync(out, { recursive: true });
+  BASICS = {};
   const bills = {}, counts = {}, files = {};
   var prevBills = {};
   let source;
@@ -138,6 +182,14 @@ async function main() {
   const body = { congress, at: new Date().toISOString(), source, counts, bills };
   const file = path.join(out, `pipeline-${congress}.json`);
   fs.writeFileSync(file, JSON.stringify(body));
+  // the basics files: one per type and run of 50 bill numbers, keys in number order so an unchanged chunk is byte for byte the same (the workflow uploads only the ones that differ)
+  let chunks = 0;
+  // (only from whole zips or folders: the listing path skips unchanged files, and a chunk half filled would replace a whole one)
+  if (source !== 'listing') for (const [t, byChunk] of Object.entries(BASICS)) for (const [k, nums] of Object.entries(byChunk)) {
+    const sorted = Object.fromEntries(Object.keys(nums).sort((a, c) => a - c).map((n) => { const { t: _t, n: _n, ...rest } = nums[n]; return [n, rest]; }));
+    fs.writeFileSync(path.join(out, `basics-${congress}-${t}-${k}.json`), JSON.stringify(sorted)); chunks++;
+  }
+  counts.basicsFiles = chunks;
   const same = JSON.stringify(Object.entries(bills).sort()) === JSON.stringify(Object.entries(prevBills).sort());
   console.log(`${same && !fromDir ? 'unchanged' : 'changed'} ${Object.keys(bills).length} bills kept (${source}); ${JSON.stringify(counts)}`);
 }

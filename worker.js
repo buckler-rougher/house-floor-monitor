@@ -349,6 +349,49 @@ async function cgFetch(url, init) {
   cgPersist(false);
   return r;
 }
+// Too little quota to spend on enriching bills one by one: paused after a 429, or fewer than CG_BULK_BELOW requests left. The boards then fill each bill's basics from the bulk snapshot (below).
+const CG_BULK_BELOW = 1000;
+function cgConstrained() {
+  const now = Date.now();
+  return _cgq.pausedUntil > now || (_cgq.remaining !== null && _cgq.remaining < CG_BULK_BELOW && now - _cgq.at < 10 * 60_000);
+}
+// A bill's basics from GovInfo's BILLSTATUS (dev/build-pipeline-data.mjs writes basics-<congress>-<type>-<k>.json, fifty bill numbers a file, to the `pipeline-data` release): sponsor, cosponsors, committees, policy
+// area, text version, the newest CRS summary and the floor and committee actions the status is read from. Used when Congress.gov cannot be asked (cgConstrained) or did not answer, so a card is never left blank;
+// Congress.gov refines it on a later rebuild, since a bill filled this way is not kept. A file is held in memory two hours, and a missing one five minutes.
+async function readBulkBasics(billId) {
+  const parsed = billIdToCongressType(billId);
+  if (!parsed) return null;
+  const k = Math.floor((Number(parsed.number) - 1) / 50);
+  const key = `bulk-basics-${CURRENT_CONGRESS}-${parsed.type}-${k}`;
+  let held = _mGet(key);
+  if (!held) {
+    try {
+      const r = await fetch(`https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data/basics-${CURRENT_CONGRESS}-${parsed.type}-${k}.json`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+      held = r.ok ? await r.text() : 'none';
+    } catch { held = 'none'; }
+    _mSet(key, held, held === 'none' ? 5 * 60_000 : 2 * 3600_000);
+  }
+  if (held === 'none') return null;
+  try { return JSON.parse(held)[String(Number(parsed.number))] || null; } catch { return null; }
+}
+async function basicsEnrichment(billId) {
+  const r = await readBulkBasics(billId);
+  if (!r) return null;
+  const who = (p) => p && p[0] ? { bioguideId: p[0], firstName: p[1], lastName: p[2], party: p[3], state: p[4], district: p[5] ?? null } : null;
+  const actions = (r.ac || []).map((a) => ({ actionDate: a.d, text: a.x, type: a.ty, actionCode: a.c }));
+  let floorStatus = null;
+  for (const a of actions) { if (a.type === 'Floor') floorStatus = congressFloorStatus(a); if (floorStatus) break; }
+  const tv = latestTextVersion({ textVersions: (r.tv || []).slice().sort((a, b) => String(b.d || '').localeCompare(String(a.d || ''))).map((v) => ({ date: v.d, type: v.t, formats: (v.f || []).map((f) => ({ type: f.t, url: f.u })) })) });
+  const summary = r.su ? r.su.replace(/^(?:H\.R\.|S\.|H\.Res\.|S\.Res\.|H\.Con\.Res\.|S\.Con\.Res\.|H\.J\.Res\.|S\.J\.Res\.)\s*\d+(?:\s*\([^)]*\))?\s*[—–\-:]\s*/i, '') : null;
+  const meta = {
+    sponsor: who(r.sp) || undefined,
+    cosponsors: (r.co || []).map(who).filter(Boolean), cosponsorsComplete: true,
+    committees: (r.cm || []).map((c) => ({ name: c.n, chamber: c.c || null, systemCode: c.s || null })).slice(0, 3),
+    policyArea: r.pa || null,
+    textVersionUrl: tv.url, textVersionType: tv.type, textVersionDate: tv.date,
+  };
+  return { title: r.ti || null, congressStatus: { ...floorStatus, committeeReport: pickCommitteeReport(actions) }, summary: summary && summary.length > 20 ? summary : null, meta: meta.sponsor || meta.cosponsors.length || meta.committees.length ? meta : null };
+}
 async function handleAdminCongressQuota(request, env) {
   if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
   const headers = { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -952,7 +995,7 @@ function offScheduleBills(onSchedule, titles, statuses, dates = {}, moments = {}
   return out;
 }
 
-export { congressAt, pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature };
+export { congressAt, pickBillsWeekStart, extractBillStatusesFromProceedings, offScheduleBills, congressFloorStatus, congressStatusIsThisWeek, proceedingsSignature, basicsEnrichment, cgConstrained };
 
 // ── Proceedings → Bill Status ────────────────────────────────────────────────
 // Convert a Congress.gov bill URL to our canonical bill ID string.
@@ -2593,67 +2636,80 @@ async function _fetchBills(request, env) {
         const chk = { ...(enrichCached.checked || {}) };
         const nowMs = Date.now();
         const due = (part) => !chk[part] || nowMs - chk[part] >= ENRICH_RECHECK_MS[part];
-        const needsSummary            = !enrichCached.summary && due('summary');
+        const lowQuota                = cgConstrained();   // nothing is asked of Congress.gov while there is too little quota: the bulk basics below fill the gaps
+        const needsSummary            = !enrichCached.summary && due('summary') && !lowQuota;
         // Re-fetch meta when missing, or when the cached entry predates committeeReportUrl
         // support (key absent entirely; null means "checked, no report").
         // Also when the cosponsors list may have been cut at the old limit of 100 (exactly 100 and not marked complete): only
         // the few bills that large are read again, not every cached bill.
         const needsMeta               = (!enrichCached.meta || !('committeeReportUrl' in enrichCached.meta) || !('cboCostEstimateUrl' in enrichCached.meta) || !('textVersionUrl' in enrichCached.meta) || !('ruleUrl' in enrichCached.meta) || !('policyArea' in enrichCached.meta)
-                                        || (enrichCached.meta.cosponsors?.length >= 100 && !enrichCached.meta.cosponsorsComplete)) && due('meta');
+                                        || (enrichCached.meta.cosponsors?.length >= 100 && !enrichCached.meta.cosponsorsComplete)) && due('meta') && !lowQuota;
         const needsCommitteeReport    = !('committeeReport' in (enrichCached.congressStatus || {}));
         const needsStatusVerify       = TERMINAL_STATUSES.has(enrichCached.congressStatus?.status);
-        const needsStatusRefresh      = (needsCommitteeReport || needsStatusVerify) && due('status');
+        const needsStatusRefresh      = (needsCommitteeReport || needsStatusVerify) && due('status') && !lowQuota;
+        // The card is drawn from what is held; what is due to be asked again is asked behind the answer and kept for the next rebuild (a recheck is never worth holding the board for).
         if (needsSummary || needsMeta || needsStatusRefresh) {
-          const [summaryResult, newMeta, freshStatus] = await Promise.all([
-            needsSummary       ? safeFetchSummary(bill.id)        : Promise.resolve(enrichCached.summary),
-            needsMeta          ? safeFetchMeta(bill.id)           : Promise.resolve(enrichCached.meta),
-            needsStatusRefresh ? fetchCongressBillStatus(bill.id) : Promise.resolve(undefined),
-          ]);
-          // undefined = transient error (don't overwrite cache); null = confirmed no data
-          const summaryToCache = summaryResult === undefined ? enrichCached.summary : summaryResult;
-          const metaToCache    = newMeta      === undefined ? enrichCached.meta    : newMeta;
-          summary = summaryResult === undefined ? enrichCached.summary : summaryResult;
-          meta    = newMeta === undefined ? enrichCached.meta : newMeta;
-          // freshStatus != null: replace the full congressStatus (floor action + committeeReport)
-          // so a false-positive terminal status gets corrected with the live API result.
-          if (freshStatus != null) {
-            congressStatus = freshStatus;
-          }
-          // what was asked is marked as asked now; an ask that failed (undefined, or a status of null) is tried again in ten minutes
-          const mark = (asked, ok, part) => { if (asked) chk[part] = ok ? nowMs : nowMs - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS; };
-          mark(needsSummary, summaryResult !== undefined, 'summary'); mark(needsMeta, newMeta !== undefined, 'meta'); mark(needsStatusRefresh, freshStatus != null, 'status');
-          if (summaryToCache || metaToCache || freshStatus != null || needsSummary || needsMeta || needsStatusRefresh) {
-            await setCachedBillEnrichment(env, bill.id, { congressStatus, summary: summaryToCache, meta: metaToCache, checked: chk });
-          }
-        } else {
-          summary = enrichCached.summary;
-          meta    = enrichCached.meta;
+          holdOpen((async () => {
+            const [summaryResult, newMeta, freshStatus] = await Promise.all([
+              needsSummary       ? safeFetchSummary(bill.id)        : Promise.resolve(enrichCached.summary),
+              needsMeta          ? safeFetchMeta(bill.id)           : Promise.resolve(enrichCached.meta),
+              needsStatusRefresh ? fetchCongressBillStatus(bill.id) : Promise.resolve(undefined),
+            ]);
+            // undefined = transient error (don't overwrite cache); null = confirmed no data
+            const summaryToCache = summaryResult === undefined ? enrichCached.summary : summaryResult;
+            const metaToCache    = newMeta      === undefined ? enrichCached.meta    : newMeta;
+            // freshStatus != null: replace the full congressStatus (floor action + committeeReport) so a false-positive terminal status gets corrected with the live API result.
+            const statusToCache  = freshStatus != null ? freshStatus : enrichCached.congressStatus;
+            // what was asked is marked as asked now; an ask that failed (undefined, or a status of null) is tried again in ten minutes
+            const mark = (asked, ok, part) => { if (asked) chk[part] = ok ? nowMs : nowMs - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS; };
+            mark(needsSummary, summaryResult !== undefined, 'summary'); mark(needsMeta, newMeta !== undefined, 'meta'); mark(needsStatusRefresh, freshStatus != null, 'status');
+            await setCachedBillEnrichment(env, bill.id, { congressStatus: statusToCache, summary: summaryToCache, meta: metaToCache, checked: chk });
+          })());
         }
+        summary = enrichCached.summary;
+        meta    = enrichCached.meta;
+
       } else {
-        let summaryResult, metaResult;
-        [congressStatus, summaryResult, metaResult] = await Promise.all([
-          fetchCongressBillStatus(bill.id),
-          safeFetchSummary(bill.id),
-          safeFetchMeta(bill.id),
-        ]);
-        // undefined = transient error; don't cache as null so next request retries
-        summary = summaryResult ?? null;
-        meta    = metaResult ?? null;
-        // fetchCongressBillStatus reserves null for a transient failure: a bill
-        // it actually checked comes back as an object, even when both fields
-        // inside are null. So null here means the API was not reached, and
-        // persisting it would record "no floor action" for a bill that may have
-        // passed. handleBills then serves that entry for an hour, which is the
-        // shape of outage the bills cache key was bumped to clear. Skip the
-        // write entirely and let the next request retry all three.
-        if (congressStatus !== null) {
-          const t0 = Date.now(), retry = (ok, part) => ok ? t0 : t0 - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS;
-          await setCachedBillEnrichment(env, bill.id, {
-            congressStatus,
-            summary: summaryResult !== undefined ? summaryResult : null,
-            meta:    metaResult    !== undefined ? metaResult    : null,
-            checked: { summary: retry(summaryResult !== undefined, 'summary'), meta: retry(metaResult !== undefined, 'meta'), status: t0 },
-          });
+        // The first read of a bill, and the keeping of it, as one piece that can finish after the answer has gone out. When the bulk data can already fill the card, the answer waits for it only ENRICH_WAIT_MS:
+        // a cold Worker (staging keeps nothing between starts) used to hold the whole board until Congress.gov had answered for every bill, about six requests each.
+        const early = await basicsEnrichment(bill.id).catch(() => null);
+        // Too little quota to ask about a bill nobody has asked about yet, and the bulk data has it: nothing is sent and nothing is kept, so a later rebuild asks when there is quota. A bill the bulk data does not
+        // have yet (new since its last refresh) is still asked for: a card must have details one way or the other.
+        const skipAsk = cgConstrained() && !!early;
+        const readIt = skipAsk ? Promise.resolve(null) : (async () => {
+          const [st, sm, mt] = await Promise.all([fetchCongressBillStatus(bill.id), safeFetchSummary(bill.id), safeFetchMeta(bill.id)]);
+          // fetchCongressBillStatus reserves null for a transient failure: a bill it actually checked comes back as an object, even when both fields inside are null. So null means the API was not reached,
+          // and persisting it would record "no floor action" for a bill that may have passed. handleBills then serves that entry for an hour. Skip the write and let the next request retry all three.
+          if (st !== null) {
+            const t0 = Date.now(), retry = (ok, part) => ok ? t0 : t0 - ENRICH_RECHECK_MS[part] + ENRICH_RETRY_MS;
+            await setCachedBillEnrichment(env, bill.id, {
+              congressStatus: st,
+              summary: sm !== undefined ? sm : null,
+              meta:    mt !== undefined ? mt : null,
+              checked: { summary: retry(sm !== undefined, 'summary'), meta: retry(mt !== undefined, 'meta'), status: t0 },
+            });
+          }
+          return { st, sm, mt };
+        })();
+        let got;
+        if (skipAsk) got = null;
+        else if (early) { holdOpen(readIt); got = await Promise.race([readIt.catch(() => null), new Promise((r) => setTimeout(() => r(null), ENRICH_WAIT_MS))]); }
+        else got = await readIt;
+        if (got) {
+          congressStatus = got.st;
+          // undefined = transient error; not kept as null, so the next request retries
+          summary = got.sm ?? null;
+          meta    = got.mt ?? null;
+        }
+      }
+      // whatever Congress.gov could not give (no quota, a failed ask, a summary it lacks) comes from GovInfo's bulk data when that has it, so a card is not left blank
+      if (!congressStatus || !summary || !meta || !bill.title) {
+        const fb = await basicsEnrichment(bill.id).catch(() => null);
+        if (fb) {
+          if (!congressStatus) congressStatus = fb.congressStatus;
+          if (!summary) summary = fb.summary;
+          if (!meta) meta = fb.meta;
+          if (!bill.title && fb.title) bill.title = fb.title;
         }
       }
       if (congressStatus) {
@@ -4687,6 +4743,16 @@ async function handleCalendarCommittees(env) {
       let st = {}, raw0 = '';
       try { raw0 = (env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || ''; st = JSON.parse(raw0 || '{}') || {}; } catch { st = {}; }
       const slug = (id) => { const m = /^(H\.R\.|H\.J\.Res\.)\s*(\d+)$/.exec(id || ''); return m ? [m[1] === 'H.R.' ? 'hr' : 'hjres', m[2]] : null; };
+      // the bulk data has every bill's committees (and what each did with it), so most of these cost no Congress.gov request and need no batches; only what it lacks is asked of Congress.gov below
+      await Promise.all(cal.filter((b) => slug(b.id) && !st[b.id]).map(async (b) => {
+        try {
+          const raw = await readBulkBasics(b.id);
+          const all = ((raw && raw.cm) || []).filter((c) => c.n && c.c !== 'Senate');
+          if (!all.length) return;
+          const rep = all.filter((c) => (c.a || []).some((x) => /reported/i.test(x)));
+          st[b.id] = (rep.length ? rep : all).map((c) => c.n);
+        } catch { /* asked of Congress.gov below */ }
+      }));
       const todo = cal.filter((b) => slug(b.id) && !st[b.id]);
       const batch = todo.slice(0, 30);
       for (let i = 0; i < batch.length; i += 6) {
@@ -5010,6 +5076,15 @@ async function handleSenateAmendments(env, billId) {
   }, 120, { browserSeconds: 20, ttlOf: (b) => { try { return JSON.parse(b).pending ? 15 : 0; } catch { return 0; } } });
 }
 
+// Keeps a promise running after the answer has gone out (the Worker's waitUntil; in the Durable Object it simply carries on), and never lets its failure surface.
+function holdOpen(p) {
+  const q = Promise.resolve(p).catch(() => {});
+  try { if (_ctx && typeof _ctx.waitUntil === 'function') _ctx.waitUntil(q); } catch { /* it runs anyway */ }
+  return q;
+}
+const PIPELINE_API_WAIT_MS = 1500;
+const ENRICH_WAIT_MS = 2500;   // how long a bill's first read from Congress.gov is waited for when the bulk data can already fill its card
+
 // THE BULK SNAPSHOT of those bills: .github/workflows/pipeline-data.yml reads GovInfo's BILLSTATUS bulk data (dev/build-pipeline-data.mjs) and publishes the bills whose latest action puts them on a
 // board (pipeline-<congress>.json, an asset of the `pipeline-data` release; the repository is public). These lists are not live (a bill waits on a calendar, or in the other chamber, for days), so they
 // do not need Congress.gov at all: the Worker reads the snapshot, and asks Congress.gov only for what changed in the House's own two bill types since the snapshot. The snapshot is kept in memory for half
@@ -5059,31 +5134,36 @@ async function handleChamberPipeline(env, board) {
         }
       };
       // with a snapshot only the House's own bills are asked for (a House bill's calendar and its trip to the Senate can happen between snapshots), and only from the snapshot on
-      const types = bulk ? ['hjres', 'hr'] : ['hjres', 'sjres', 's', 'hr'];
-      for (const type of types) {
-        // the lists give updateDate as a bare day ("2026-02-04") for a bill, a full stamp for others: either goes back as a stamp (a bare day with a Z on it is not a date the API reads)
-        const cur = st.cursors[type] || (bulk ? new Date(Date.parse(bulk.at) - 2 * 86400000).toISOString() : start);
-        const from = /^\d{4}-\d\d-\d\d$/.test(cur) ? cur + 'T00:00:00Z' : cur.slice(0, 19) + 'Z';
-        const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}?limit=250&sort=updateDate+asc&fromDateTime=${from}`;
-        // the first page says how many there are; the rest are asked for six at a time (one after another took two minutes for the House's 11,000 bills). A page that fails ends this
-        // type's reading for the run, not the run: what was read in order up to it is kept, and the cursor carries on from there.
-        let first = null;
-        try { first = pages < budget ? await congressCall(base) : null; pages++; } catch { first = null; }
-        if (!first) { done[type] = false; continue; }
-        take(type, first);
-        const total = Number(first.pagination?.count || (first.bills || []).length);
-        const offsets = [];
-        for (let o = 250; o < total; o += 250) offsets.push(o);
-        let ok = true, processed = 0;
-        for (let i = 0; i < offsets.length && ok && pages < budget; i += 6) {
-          const group = offsets.slice(i, i + Math.min(6, budget - pages));
-          pages += group.length;
-          const got = await Promise.all(group.map((o) => congressCall(`${base}&offset=${o}`).catch(() => null)));
-          for (const json of got) { if (!json) { ok = false; break; } take(type, json); processed++; }
+      // What Congress.gov adds to the snapshot (the House's own bills changed since it) is read while the answer is built, but with a snapshot the answer does not wait for it longer than PIPELINE_API_WAIT_MS:
+      // the columns go out from the snapshot and what was read so far, and the read finishes behind them and is kept for the next run. Without a snapshot the read is the only source, so it is waited for.
+      const apiWork = (async () => {
+        const types = bulk ? ['hjres', 'hr'] : ['hjres', 'sjres', 's', 'hr'];
+        for (const type of types) {
+          // the lists give updateDate as a bare day ("2026-02-04") for a bill, a full stamp for others: either goes back as a stamp (a bare day with a Z on it is not a date the API reads)
+          const cur = st.cursors[type] || (bulk ? new Date(Date.parse(bulk.at) - 2 * 86400000).toISOString() : start);
+          const from = /^\d{4}-\d\d-\d\d$/.test(cur) ? cur + 'T00:00:00Z' : cur.slice(0, 19) + 'Z';
+          const base = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}?limit=250&sort=updateDate+asc&fromDateTime=${from}`;
+          // the first page says how many there are; the rest are asked for six at a time (one after another took two minutes for the House's 11,000 bills). A page that fails ends this
+          // type's reading for the run, not the run: what was read in order up to it is kept, and the cursor carries on from there.
+          let first = null;
+          try { first = pages < budget ? await congressCall(base) : null; pages++; } catch { first = null; }
+          if (!first) { done[type] = false; continue; }
+          take(type, first);
+          const total = Number(first.pagination?.count || (first.bills || []).length);
+          const offsets = [];
+          for (let o = 250; o < total; o += 250) offsets.push(o);
+          let ok = true, processed = 0;
+          for (let i = 0; i < offsets.length && ok && pages < budget; i += 6) {
+            const group = offsets.slice(i, i + Math.min(6, budget - pages));
+            pages += group.length;
+            const got = await Promise.all(group.map((o) => congressCall(`${base}&offset=${o}`).catch(() => null)));
+            for (const json of got) { if (!json) { ok = false; break; } take(type, json); processed++; }
+          }
+          done[type] = ok && processed === offsets.length;
         }
-        done[type] = ok && processed === offsets.length;
-      }
-      { const out = JSON.stringify(st); if (env?.HLS_CACHE && out !== raw0) { try { await env.HLS_CACHE.put(key, out, { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } } }   // unchanged state is not written back: a poll that learned nothing costs no KV write
+        { const out = JSON.stringify(st); if (env?.HLS_CACHE && out !== raw0) { try { await env.HLS_CACHE.put(key, out, { expirationTtl: KV_STORAGE_TTL }); } catch { /* read again */ } } }   // unchanged state is not written back: a poll that learned nothing costs no KV write
+      })();
+      if (bulk) { holdOpen(apiWork); await Promise.race([apiWork.catch(() => {}), new Promise((r) => setTimeout(r, PIPELINE_API_WAIT_MS))]); } else await apiWork;
       const names = { HR: 'H.R.', S: 'S.', HJRES: 'H.J.Res.', SJRES: 'S.J.Res.' };
       const cols = { calendar: [], from: [] };
       // the snapshot's bills and the ones read since, the newer record of each
@@ -5098,7 +5178,7 @@ async function handleChamberPipeline(env, board) {
       // newest first; in the "from" column the bills the other chamber AMENDED lead (they come back for a vote on the amendment, which is a different ask from a bill passed untouched)
       const lead = (b) => (b.tag === 'amended' ? 0 : 1);
       for (const k of Object.keys(cols)) cols[k].sort((x, y) => lead(x) - lead(y) || String(y.d || '').localeCompare(String(x.d || '')) || String(x.id).localeCompare(String(y.id)));
-      const complete = Object.values(done).every(Boolean);
+      const complete = bulk ? true : Object.values(done).every(Boolean);   // with a snapshot the lists are whole; the read since is only what changed
       return new Response(JSON.stringify({ at: Date.now(), board, complete, bulkAt: bulk ? bulk.at : null, calendar: cols.calendar, from: cols.from }), {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${complete ? 120 : 10}` },
       });

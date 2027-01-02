@@ -1,8 +1,10 @@
-# Refresh the snapshot behind "Waiting for the floor" every six hours.
+# Refresh the snapshot behind "Waiting for the floor" every hour.
 #
 # WHY: the bills waiting on a calendar, or in the other chamber, are days old by nature. They used to be paged out of Congress.gov's bill lists (four list calls every run, and a first fill of thousands of pages), a
 # share of the key's 5,000 requests an hour. GovInfo's BILLSTATUS bulk data (https://www.govinfo.gov/bulkdata/BILLSTATUS) carries each bill's latest action and costs no API requests, so this job reads
 # it, keeps the bills that belong on a board (lib/pipeline.js), and publishes them. GovInfo states no update schedule; its files change in batches at least daily.
+#
+# ALSO: the basics of every bill (sponsor, cosponsors, committees, summary, floor actions), which the Worker falls back to when Congress.gov cannot be asked (quota low or paused), so a card is never blank.
 #
 # WHERE THE RESULT GOES: pipeline-<congress>.json, an asset of the `pipeline-data` release (not a commit: `main` wants a pull request with green tests, and a release asset triggers no deploy). The Worker reads it
 # (readPipelineBulk in worker.js) and asks Congress.gov only for the House's own bills since the file's date. With no file the Worker reads everything from Congress.gov as it always did.
@@ -11,7 +13,7 @@ name: Refresh pipeline snapshot
 
 on:
   schedule:
-    - cron: '17 1,7,13,19 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,14 +33,19 @@ jobs:
         with:
           node-version: '22'
       - name: Read the bulk data
-        id: build
-        run: |
-          node dev/build-pipeline-data.mjs --out out | tee result.txt
-          if grep -q '^changed' result.txt; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
-      - name: Publish
-        if: steps.build.outputs.changed == 'true'
+        run: node dev/build-pipeline-data.mjs --out out
+      - name: Publish what changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view pipeline-data >/dev/null 2>&1 || gh release create pipeline-data --title "Pipeline snapshot" --notes "Rebuilt by .github/workflows/pipeline-data.yml from GovInfo BILLSTATUS. Read by the Worker (/api/pipeline)."
-          gh release upload pipeline-data out/*.json --clobber
+          gh release view pipeline-data >/dev/null 2>&1 || gh release create pipeline-data --title "Pipeline snapshot" --notes "Rebuilt by .github/workflows/pipeline-data.yml from GovInfo BILLSTATUS. Read by the Worker (/api/pipeline, and a bill's card when Congress.gov cannot be asked)."
+          # the snapshot (pipeline-<congress>.json) and the basics files (basics-<congress>-<type>-<k>.json, fifty bills each): only the files whose checksum differs from the release's are uploaded
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/pipeline-data" --jq '.id' > release_id.txt
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$(cat release_id.txt)/assets?per_page=100" --jq '.[] | "\(.name) \(.digest)"' > remote.txt || : > remote.txt
+          : > upload.txt
+          for f in out/*.json; do
+            n=$(basename "$f"); sum="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+            grep -qxF "$n $sum" remote.txt || echo "$f" >> upload.txt
+          done
+          echo "uploading $(wc -l < upload.txt) of $(ls out/*.json | wc -l) files"
+          if [ -s upload.txt ]; then xargs -n 40 gh release upload pipeline-data --clobber < upload.txt; fi
