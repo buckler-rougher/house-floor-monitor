@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-17';
+const WORKER_BUILD = 'bulk-details-18';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -430,6 +430,26 @@ async function fastPathOn(env) {
 }
 const fastNow = () => _mGet(FAST_KEY) === '1';   // the last read, for code with no env to hand
 
+// Reads ahead, with the fast path on, the bulk files behind the bills a Waiting-for-the-floor answer lists, so the click on one finds its file at Cloudflare's edge. It never changes what the panel
+// answers: it is not awaited, a failure is counted and swallowed, and it asks for at most PREFETCH_MAX files (50 bills each) per answer, whichever bills are listed. It is not part of the bills rebuild.
+const PREFETCH_MAX = 8;
+const _prefetch = { runs: 0, files: 0, errors: 0 };
+async function prefetchBulkFiles(ids) {
+  try {
+    _prefetch.runs++;
+    const seen = new Set(), pick = [];
+    for (const id of ids) {
+      const p = billIdToCongressType(id);
+      if (!p) continue;
+      const k = `${p.type}-${Math.floor((Number(p.number) - 1) / 50)}`;
+      if (seen.has(k)) continue;
+      seen.add(k); pick.push(id);
+      if (pick.length >= PREFETCH_MAX) break;
+    }
+    await Promise.all(pick.map(async (id) => { try { _prefetch.files++; await readBulkBasics(id); } catch { _prefetch.errors++; } }));
+  } catch { _prefetch.errors++; }
+}
+
 async function readBulkBasics(billId) {
   const parsed = billIdToCongressType(billId);
   if (!parsed) return null;
@@ -465,7 +485,7 @@ async function basicsEnrichment(billId) {
 }
 // What the bulk data looks like to this Worker right now, for /api/health and /admin: when the snapshot the GitHub job published was made, and whether the live-bills list (which bills are on the floor) exists
 async function dataStatus(env) {
-  const out = { fastPath: await fastPathOn(env), billsBuild: await readBillsBuild(env), snapshotAt: null, snapshotAgeMinutes: null, liveList: { present: false, house: 0, senate: 0, at: null } };
+  const out = { fastPath: await fastPathOn(env), prefetch: { ..._prefetch }, billsBuild: await readBillsBuild(env), snapshotAt: null, snapshotAgeMinutes: null, liveList: { present: false, house: 0, senate: 0, at: null } };
   try { const b = await readPipelineBulk(env); if (b && b.at) { out.snapshotAt = b.at; out.snapshotAgeMinutes = Math.round((Date.now() - Date.parse(b.at)) / 60000); } } catch { /* unknown */ }
   try {
     let raw = _mGet(LIVE_KEY);
@@ -5371,6 +5391,7 @@ async function handleChamberPipeline(env, board) {
       const lead = (b) => (b.tag === 'amended' ? 0 : 1);
       for (const k of Object.keys(cols)) cols[k].sort((x, y) => lead(x) - lead(y) || String(y.d || '').localeCompare(String(x.d || '')) || String(x.id).localeCompare(String(y.id)));
       const complete = bulk ? true : Object.values(done).every(Boolean);   // with a snapshot the lists are whole; the read since is only what changed
+      try { if (bulk && await fastPathOn(env)) holdOpen(prefetchBulkFiles([...cols.calendar, ...cols.from].map((b) => b.id))); } catch { /* the panel's answer does not depend on it */ }
       return new Response(JSON.stringify({ at: Date.now(), board, complete, bulkAt: bulk ? bulk.at : null, calendar: cols.calendar, from: cols.from }), {
         headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${complete ? 120 : 10}` },
       });
