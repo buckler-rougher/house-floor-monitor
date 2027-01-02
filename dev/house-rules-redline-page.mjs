@@ -3,7 +3,7 @@
 //
 //   node dev/house-rules-redline-page.mjs
 //
-// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in lib/house-rule-clauses.js with the operations in dev/rules-redline-changes.mjs applied, and checked against the
+// The pieces come from lib/house-rules-redline.js (dev/rules-redline.mjs: the 119th clauses in dev/hres5/house-rule-clauses-119.js with the operations in dev/rules-redline-changes.mjs applied, and checked against the
 // resolution's own quoted text). Nothing here is written by hand or by a model. Every rule and clause is on the page; the ones the resolution touches carry the redline.
 import fs from 'node:fs';
 import { SITE_FOOTER } from './site-footer.mjs';
@@ -62,7 +62,9 @@ function rows(segs, status) {
     return `                <div class="rules-page-row${/^\(\d{1,2}\)$/.test(m ? m[1] : '') ? ' lv1' : ''}${onlyDel}${onlyIns}"><div class="rules-page-lab">${lab}</div><div class="rules-page-text">${rh}</div></div>`;
   }).join('\n');
 }
-const note = (c) => { const ch = RL.changes.find((x) => x.id === c.change.split(',')[0]); return ch ? `<span class="rl-cite">${esc(ch.cite)}</span> ${esc(ch.title)}` : ''; };
+// "Sec. 2(f)" links to the draft's PDF, opened at the page the section begins on with its heading searched for (the PDF open parameters #page= and #search=; a viewer that ignores the search still opens the page)
+const pdfLink = (ch) => `<a class="rl-cite" href="${esc(RL.source.url)}#page=${ch.page}&amp;search=${encodeURIComponent(ch.find)}" target="_blank" rel="noopener" title="Open the draft resolution's PDF at this section (page ${ch.page})">${esc(ch.cite)}</a>`;
+const note = (c) => { const ch = RL.changes.find((x) => x.id === c.change.split(',')[0]); return ch ? `${pdfLink(ch)} ${esc(ch.title)}` : ''; };
 const STATUS = { new: 'New clause', removed: 'Struck', renumbered: 'Renumbered', changed: '' };
 
 const rulesWith = ROMAN.filter((r) => DOC.rules[r] || RL.newRules[r]);
@@ -101,7 +103,7 @@ ${clauses}
         </section>`;
 }).join('\n\n');
 
-const changeList = RL.changes.map((c) => `<li><span class="rl-cite">${esc(c.cite)}</span> ${esc(c.title)} <span class="rl-at">${c.at.map((a) => { const [r, n] = a.split('.'); return `<a href="#${n ? clauseId(r, n) : ruleId(r)}">${esc(n ? `${r}.${n}` : `Rule ${r}`)}</a>`; }).join(', ')}</span></li>`).join('\n');
+const changeList = RL.changes.map((c) => `<li>${pdfLink(c)} ${esc(c.title)} <span class="rl-at">${c.at.map((a) => { const [r, n] = a.split('.'); return `<a href="#${n ? clauseId(r, n) : ruleId(r)}">${esc(n ? `${r}.${n}` : `Rule ${r}`)}</a>`; }).join(', ')}</span></li>`).join('\n');
 
 const title = 'Rules of the House: 120th Congress draft redline | Monitoring the House Floor';
 const desc = 'The Rules of the House of Representatives for the 119th Congress, the changes the 120th Congress draft resolution would make, and the rules as amended, clause by clause.';
@@ -125,7 +127,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
-    <link rel="stylesheet" href="styles.house.css?v=c655db4996">
+    <link rel="stylesheet" href="styles.house.css?v=d03b447d92">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
