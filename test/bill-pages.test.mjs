@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+//
+// A bill's own page (/bill/<congress>/<type>/<number>): the bulk file is read whole (dev/billstatus-full.mjs), written into fifty-number gzip chunks (dev/build-pipeline-data.mjs --bills-out), and drawn as HTML
+// (lib/bill-page-render.js) by the Pages function (functions/bill/[[path]].js). No network.
+import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { parseFull } from '../dev/billstatus-full.mjs';
+const require = createRequire(import.meta.url);
+const BP = require('../lib/bill-page-render.js');
+let n = 0;
+const ok = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
+const xml = fs.readFileSync(new URL('./bill-pages/BILLSTATUS-119hr500.xml', import.meta.url), 'utf8');
+
+await ok('the whole file is kept: lists are arrays, nested lists stay nested, counters and duplicated blocks are dropped, unknown fields survive', () => {
+  const r = parseFull(xml);
+  assert.strictEqual(r.type, 'HR'); assert.strictEqual(r.number, '500');
+  assert.strictEqual(r.cosponsors.length, 2); assert.strictEqual(r.cosponsors[1].sponsorshipWithdrawnDate, '2026-02-01');
+  assert.strictEqual(r.committees[0].subcommittees[0].activities[0].name, 'Referred to');
+  assert.strictEqual(r.committees[0].activities.length, 2);
+  assert.strictEqual(r.actions.length, 3); assert.strictEqual(r.actions[0].recordedVotes[0].rollNumber, '9');
+  assert.strictEqual(r.actions[1].calendarNumber[0].number, '12');
+  assert.strictEqual(r.laws[0].number, '119-25'); assert.strictEqual(r.amendments.length, 1); assert.strictEqual(r.relatedBills[0].relationshipDetails[0].type, 'Identical bill');
+  assert.strictEqual(r.subjects.legislativeSubjects.length, 2); assert.strictEqual(r.summaries.length, 1); assert.strictEqual(r.titles.length, 3); assert.strictEqual(r.textVersions[0].formats.length, 2);
+  assert.strictEqual(r.committeeReports[0].citation, 'H. Rept. 119-200'); assert.strictEqual(r.cboCostEstimates[0].description, 'As ordered reported & amended.'); assert.strictEqual(r.notes[0].text, 'Some note here.');
+  assert.strictEqual(r.someNewField, 'kept anyway');
+  assert.ok(!/actionTypeCounts|dublinCore|updateDateIncludingText/.test(JSON.stringify(r)));
+  assert.strictEqual(parseFull('<x/>'), null);
+});
+
+await ok('the build writes gzip chunks by fifty numbers, the same bytes on a second run', () => {
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-src-')), out = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-out-')), out2 = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-out-')), bills = path.join(out, 'b'), bills2 = path.join(out2, 'b');
+  fs.writeFileSync(path.join(src, 'BILLSTATUS-119hr500.xml'), xml);
+  execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out, '--bills-out', bills], { stdio: 'pipe' });
+  execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out2, '--bills-out', bills2], { stdio: 'pipe' });
+  const f = `bill-119-hr-${BP.chunkOf(500)}.json.gz`;
+  assert.deepStrictEqual(fs.readdirSync(bills), [f]);
+  assert.ok(fs.readFileSync(path.join(bills, f)).equals(fs.readFileSync(path.join(bills2, f))));
+  assert.strictEqual(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(bills, f))))['500'].sponsors[0].lastName, 'Able');
+  assert.strictEqual(BP.fileName(119, 'hr', 500), f);
+});
+
+await ok('the address: type and number are read, junk is not', () => {
+  assert.deepStrictEqual(BP.parsePath('/bill/119/hr/500'), { congress: 119, type: 'hr', number: 500 });
+  assert.deepStrictEqual(BP.parsePath('/bill/119/SJRES/3/'), { congress: 119, type: 'sjres', number: 3 });
+  for (const bad of ['/bill/119/xx/1', '/bill/119/hr/', '/bill/119/hr/1/2', '/bill/x/hr/1', '/bill']) assert.strictEqual(BP.parsePath(bad), null, bad);
+});
+
+await ok('the page carries every section, in the site\'s style of writing, and nothing from the file can run', () => {
+  const r = BP.render(parseFull(xml), { congress: 119, type: 'hr', number: 500 });
+  const h = r.html;
+  assert.ok(h.includes('HR 500</span>—Big Act'), 'HR 500—Title, no spaces around the dash');
+  assert.ok(h.includes('PL 119–25'), 'public law with an en dash');
+  assert.ok(h.includes('02 January 2026') && h.includes('3:30 PM'), 'dd MMMM yyyy with a leading zero; 12-hour times');
+  for (const id of ['summary', 'actions', 'votes', 'cosponsors', 'committees', 'amendments', 'related', 'subjects', 'titles', 'text', 'reports', 'cbo', 'notes', 'authority', 'other']) assert.ok(h.includes(`id="${id}"`), id);
+  assert.ok(h.includes('withdrew 01 February 2026') && h.includes('Original'), 'cosponsor dates and withdrawals');
+  assert.ok(h.includes('href="/bill/119/s/77"'), 'a related bill is a link to its own page');
+  assert.ok(h.includes('roll call 9') && h.includes('calendar H00 no. 12') && h.includes('code 8000'));
+  assert.ok(h.includes('someNewField'), 'a field nothing reads is still listed');
+  assert.ok(!/<script|onclick|alert\(1\)/i.test(h), 'no markup from the file runs');
+  assert.ok(h.includes('<em>thing</em>'), 'the summary keeps its emphasis');
+  assert.ok(h.includes('119th-congress/house-bill/500'));
+  assert.strictEqual(r.canonical, 'https://house-floor.evanhollander.org/bill/119/hr/500');
+  assert.ok(r.description.length <= 280 && /Sponsor: Rep\. Able/.test(r.description));
+  // the first and the last action are in the right order (newest first)
+  assert.ok(h.indexOf('Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205 (Roll') < h.indexOf('Referred to the House Committee'));
+});
+
+await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
+  const r = BP.render({ type: 'S', number: '9', congress: '119', title: 'Tiny Act' }, { congress: 119, type: 's', number: 9 });
+  assert.ok(r.html.includes('S 9</span>—Tiny Act') && r.html.includes('not written a summary'));
+  const nf = BP.notFound({ congress: 119, type: 'hr', number: 99999 });
+  assert.ok(nf.html.includes('HR 99999 is not in the data'));
+});
+
+console.log(`${n} bill page checks passed`);
