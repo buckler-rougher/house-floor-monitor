@@ -26,6 +26,8 @@ const MEMBER_PHOTO_PLACEHOLDER = `<svg viewBox="0 0 28 28" width="100%" height="
 // Current Congress number; auto-advances on Jan 3 of each odd year.
 // 119th started Jan 3, 2025; 120th starts Jan 3, 2027; no code change needed.
 const CURRENT_CONGRESS = CongressClock.congressAt(Date.now());   // noon Eastern on 3 January of each odd year: lib/congress-clock.js, loaded before this file
+// A law can move the day a Congress convenes (lib/convening-law.js, found by the Worker): ask it, and reload at the moment the Congress changes, so every link and label is the new one's, open tab or not.
+CongressClock.watch('https://api.evanhollander.org/house-floor/api/congress-clock', () => location.reload());
 // Ordinal slug for congress.gov URLs, e.g. "119th-congress", "121st-congress"
 const CURRENT_CONGRESS_SLUG = (function(n) {
     const s = n % 100;
