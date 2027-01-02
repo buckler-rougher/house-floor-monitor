@@ -11531,7 +11531,12 @@ html.replay-mode .weather-panel { display: none; }
 /* PANEL SKELETONS: while a list panel waits for its first answer it shows rows shaped like the real ones (a name, a date, and for appropriations the five-step track), and the panel's
    source line says what it is waiting on ("Loading from Congress.gov..", from the span's data-loading). Both go the moment the renderer replaces the list: the skeleton is the list's own
    first content, and the source line comes back because the panel no longer holds one. */
-.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); }
+/* The loading skeleton shows only if loading lasts: for the first 300 ms it is invisible, so an answer that comes straight back replaces nothing at all (a skeleton flashing up and being swapped for the data was jarring);
+   after that it eases in. What replaces it eases in too (setIfChanged adds .is-filling). */
+.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); animation: skeleton-in 200ms ease 300ms both; }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+.is-filling { animation: fill-in 240ms ease both; }
+@media (prefers-reduced-motion: reduce) { .panel-skeleton { animation: none; } .is-filling { animation: none; } }
 .panel-skeleton > i { display: block; position: relative; height: 40px; }
 .panel-skeleton > i::before, .panel-skeleton > i::after { content: ''; position: absolute; top: 0; height: 12px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.13), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: pending-shimmer 1.4s linear infinite; }
 .panel-skeleton > i::before { left: 0; width: 150px; }
@@ -14967,7 +14972,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bt .bt-heading .bt-header::after { content: "."; }
 .bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
 .bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
-.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; }
 .bt-toc li { font-size: var(--fs-lg); line-height: 1.5; padding: 2px 0; }
 .bt-toc a { color: var(--text-secondary); text-decoration: none; transition: color var(--dur-150) ease; }
 .bt-toc a:hover { color: var(--accent-green); }

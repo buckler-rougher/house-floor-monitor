@@ -10714,7 +10714,10 @@ html.replay-mode .weather-panel { display: none; }
 @keyframes pending-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .is-pending::before { animation: none; } }
 
-.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); }
+.panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); animation: skeleton-in 200ms ease 300ms both; }
+@keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+.is-filling { animation: fill-in 240ms ease both; }
+@media (prefers-reduced-motion: reduce) { .panel-skeleton { animation: none; } .is-filling { animation: none; } }
 .panel-skeleton > i { display: block; position: relative; height: 40px; }
 .panel-skeleton > i::before, .panel-skeleton > i::after { content: ''; position: absolute; top: 0; height: 12px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.13), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: pending-shimmer 1.4s linear infinite; }
 .panel-skeleton > i::before { left: 0; width: 150px; }
@@ -13750,7 +13753,7 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .bt .bt-heading .bt-header::after { content: "."; }
 .bt-subsection > .bt-p:first-child .bt-header::after { content: ".\2014"; font-weight: 400; color: var(--text-muted); }
 .bt-division > .bt-heading, .bt-title > .bt-heading, .bt-subtitle > .bt-heading { font-size: 1rem; margin-top: var(--sp-32); letter-spacing: 0.06em; }
-.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.bt-toc { list-style: none; margin: 0; padding: 0; max-height: 42vh; overflow-y: auto; }
 .bt-toc li { font-size: var(--fs-lg); line-height: 1.5; padding: 2px 0; }
 .bt-toc a { color: var(--text-secondary); text-decoration: none; transition: color var(--dur-150) ease; }
 .bt-toc a:hover { color: var(--accent-green); }

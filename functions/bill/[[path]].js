@@ -7,7 +7,7 @@
 //   /bill/sample   a made-up bill with every field filled, for judging the layout
 //   /bill/<type>/<number>   the current Congress's bill (the number comes from the clock, lib/congress-clock.js)
 import '../../lib/congress-clock.js';
-import { frame } from '../_bill-frame.js';
+import { frame, edgeKey } from '../_bill-frame.js';
 import BP from '../../lib/bill-page-render.js';
 import BT from '../../lib/bill-text-render.js';
 import sample from './sample-record.js';
@@ -34,7 +34,7 @@ export async function onRequest({ request, next, env }) {
 
   // a finished page is kept at the edge: a bill changes at most hourly, and drawing a long bill's text is the costliest thing this does
   const edge = typeof caches !== 'undefined' && caches.default && request.method === 'GET' ? caches.default : null;
-  if (edge) { const hit = await edge.match(request); if (hit) return hit; }
+  if (edge) { const hit = await edge.match(edgeKey(request)); if (hit) return hit; }
 
   let page, status = 200, cache = 'public, max-age=300, s-maxage=600';
   const sp = /^\/bill\/sample(\/text)?\/?$/.exec(url.pathname);
@@ -59,7 +59,7 @@ export async function onRequest({ request, next, env }) {
             if (r.ok) t = BT.render(await r.text());
           } catch { /* the page says the text could not be read, and links the PDF */ }
           page = BP.renderText(rec, ref, t, versions, code);
-          if (!t) { status = 503; cache = 'no-store'; } else cache = 'public, max-age=3600, s-maxage=86400';
+          if (!t) { status = 503; cache = 'no-store'; } else cache = 'public, max-age=300, s-maxage=86400';
         }
       } else if (rec) page = BP.render(rec, ref);
       else { page = BP.notFound(ref); status = 404; cache = 'public, max-age=300'; }
@@ -71,6 +71,6 @@ export async function onRequest({ request, next, env }) {
 
   const body = (page.sample ? '<p class="bp-note">Sample bill: made up to show every part of the page. Real bills live at /bill/hr/1 and so on.</p>' : '') + page.html;
   const res = await frame({ request, next }, { ...page, html: body }, status, cache, page.sample || status !== 200);
-  if (edge && status === 200 && !page.sample) { try { await edge.put(request, res.clone()); } catch { /* not kept */ } }
+  if (edge && status === 200 && !page.sample) { try { await edge.put(edgeKey(request), res.clone()); } catch { /* not kept */ } }
   return res;
 }

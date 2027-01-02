@@ -83,7 +83,7 @@ export const personName = (p) => (p && (p.fullName || [p.firstName, p.lastName].
 const arrOf = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 export function bestTitle(rec) {
   const titles = arrOf(rec.titles);
-  const rank = (t) => { const x = String(t.titleType || ''); return /short title/i.test(x) ? (/enacted/i.test(x) ? 5 : /passed senate|engrossed in senate/i.test(x) ? 4 : /passed house|engrossed in house/i.test(x) ? 4 : /reported/i.test(x) ? 3 : 2) : 0; };
+  const rank = (t) => { const x = String(t.titleType || ''); if (/portions of this bill/i.test(x)) return 0; if (/popular title/i.test(x)) return 6; return /short title/i.test(x) ? (/enacted/i.test(x) ? 5 : /passed senate|engrossed in senate|passed house|engrossed in house/i.test(x) ? 4 : /reported|placed on|from /i.test(x) ? 3 : 2) : 0; };
   const shortT = titles.filter((t) => rank(t) && t.title).sort((a, b) => rank(b) - rank(a))[0];
   const official = (titles.find((t) => /official title/i.test(t.titleType || '') && /as introduced/i.test(t.titleType || '')) || titles.find((t) => /official title/i.test(t.titleType || '')) || {}).title;
   return (shortT && shortT.title) || (titles.find((t) => /display title/i.test(t.titleType || '')) || {}).title || rec.title || official || '';
