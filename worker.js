@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-13';
+const WORKER_BUILD = 'bulk-details-14';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -446,6 +446,18 @@ async function basicsEnrichment(billId) {
   };
   return { title: r.ti || null, congressStatus: { ...floorStatus, committeeReport: pickCommitteeReport(actions) }, summary: summary && summary.length > 20 ? summary : null, meta: meta.sponsor || meta.cosponsors.length || meta.committees.length ? meta : null };
 }
+// What the bulk data looks like to this Worker right now, for /api/health and /admin: when the snapshot the GitHub job published was made, and whether the live-bills list (which bills are on the floor) exists
+async function dataStatus(env) {
+  const out = { snapshotAt: null, snapshotAgeMinutes: null, liveList: { present: false, house: 0, senate: 0, at: null } };
+  try { const b = await readPipelineBulk(env); if (b && b.at) { out.snapshotAt = b.at; out.snapshotAgeMinutes = Math.round((Date.now() - Date.parse(b.at)) / 60000); } } catch { /* unknown */ }
+  try {
+    let raw = _mGet(LIVE_KEY);
+    if (!raw && env?.HLS_CACHE) raw = await env.HLS_CACHE.get(LIVE_KEY);
+    const cur = raw ? JSON.parse(raw) : null;
+    if (cur) out.liveList = { present: true, house: (cur.house || []).length, senate: (cur.senate || []).length, at: cur.at ? new Date(cur.at).toISOString() : null };
+  } catch { /* unknown */ }
+  return out;
+}
 async function handleAdminCongressQuota(request, env) {
   if (!scheduleAuthorized(request, env) && env?.STAGING !== '1') return notFound(request);
   const headers = { ...corsForRequest(request), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -455,7 +467,7 @@ async function handleAdminCongressQuota(request, env) {
   // the newer reading wins: the one this isolate took, or the one the Durable Object saved
   const best = here.at && (!kept || !kept.at || here.at >= kept.at) ? here : (kept || here);
   // `timings` are the Durable Object's (saved with the quota reading: it does the bills rebuild), `timingsHere` this instance's own, which are the routes a page asked for
-  return new Response(JSON.stringify({ build: WORKER_BUILD, keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, timings: (kept && kept.timings) || [], timingsHere: here.timings, now: Date.now() }), { status: 200, headers });
+  return new Response(JSON.stringify({ build: WORKER_BUILD, data: await dataStatus(env), keyPresent: !!env?.CONGRESS_API_KEY, staging: env?.STAGING === '1', ...best, timings: (kept && kept.timings) || [], timingsHere: here.timings, now: Date.now() }), { status: 200, headers });
 }
 
 // The one stream object everyone connects to. It is long-lived and keeps the code it STARTED with while it has connections, so a deploy that changes what it builds (the bills payload) can leave it
@@ -9140,6 +9152,7 @@ async function handleRequest(request, env) {
     return new Response(JSON.stringify({
       status: 'ok',
       build: WORKER_BUILD,
+      data: await dataStatus(env),
       timestamp: new Date().toISOString(),
       sourceOfTruth: 'durable-object',
       stream: streamStatus,
