@@ -96,6 +96,14 @@ await ok('a live bill: the bill window\'s Congress.gov answer is laid over the b
   assert.ok(rec.latestAction.text !== 'Became Public Law No: 1.', 'the record itself is not changed');
 });
 
+await ok('the big steps across the top of Actions come from the actions: done, next, ahead; a simple resolution has no second chamber or President', () => {
+  const steps = (r, type) => [...BP.render(r, { congress: 119, type, number: 5 }).html.matchAll(/bp-step (done|current|todo)"><span[^>]*><\/span><span class="bp-step-label">([^<]*)/g)].map((m) => `${m[2]}:${m[1]}`).join(' ');
+  const a = (d, text, type) => ({ actionDate: d, text, type });
+  assert.strictEqual(steps({ type: 'HRES', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral'), a('2025-01-03', 'Agreed to in House: On agreeing to the resolution Agreed to by the Yeas and Nays: 220 - 205', 'Floor')] }, 'hres'), 'Introduced:done Committee:done Agreed to:done');
+  assert.strictEqual(steps({ type: 'HR', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral'), a('2025-01-03', 'Reported by the Committee on Rules', 'Committee'), a('2025-01-04', 'Passed/agreed to in House: On passage Passed by the Yeas and Nays: 220 - 205', 'Floor')] }, 'hr'), 'Introduced:done Committee:done Passed House:done Passed Senate:current President:todo Law:todo');
+  assert.strictEqual(steps({ type: 'HCONRES', number: '5', originChamber: 'House', actions: [a('2025-01-02', 'Introduced in House', 'IntroReferral')] }, 'hconres'), 'Introduced:done Committee:current Passed House:todo Passed Senate:todo');
+});
+
 await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
   const r = BP.render({ type: 'S', number: '9', congress: '119', title: 'Tiny Act' }, { congress: 119, type: 's', number: 9 });
   assert.ok(r.html.includes('>S 9</span>') && r.html.includes('bill-modal-title">Tiny Act') && r.html.includes('not written a summary'));
