@@ -192,6 +192,9 @@ await ok('the search reads plain English: Congress, kind, status, sponsor, party
   assert.deepStrictEqual(R('laws about health'), [3]);
   assert.deepStrictEqual(R('bills from republicans'), [3]);
   assert.deepStrictEqual(R('from Smith'), [1, 2]);
+  assert.deepStrictEqual(R('health zebra'), [1, 3], 'no measure has both words: the closest, not an empty page');
+  assert.deepStrictEqual(R('laws about honoring veterans'), [2], 'no law fits, so the status is left out rather than an empty page');
+  assert.deepStrictEqual(R('zebra'), [], 'one word that matches nothing is still nothing');
 });
 
 await ok('the build writes the index beside the chunks, in number order', () => {
