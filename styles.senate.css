@@ -6410,7 +6410,13 @@ font-family: var(--font-mono);
   @media (prefers-reduced-motion: reduce) {
     .is-pending::before { animation: none; }
   }
-  .panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); }
+  .panel-skeleton { display: grid; gap: var(--sp-14); padding: var(--sp-16) var(--sp-24); animation: skeleton-in 200ms ease 300ms both; }
+  @keyframes skeleton-in { from { opacity: 0; } to { opacity: 1; } }
+  .is-filling { animation: fill-in 240ms ease both; }
+  @media (prefers-reduced-motion: reduce) {
+    .panel-skeleton { animation: none; }
+    .is-filling { animation: none; }
+  }
   .panel-skeleton > i { display: block; position: relative; height: 40px; }
   .panel-skeleton > i::before, .panel-skeleton > i::after { content: ''; position: absolute; top: 0; height: 12px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.05), rgba(255,255,255,0.13), rgba(255,255,255,0.05)); background-size: 200% 100%; animation: pending-shimmer 1.4s linear infinite; }
   .panel-skeleton > i::before { left: 0; width: 150px; }
