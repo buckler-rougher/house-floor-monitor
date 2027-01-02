@@ -1,0 +1,13 @@
+# TRIAL ONLY (bill pages): draws a few real bills' text with lib/bill-text-render.js and prints what it found. Never merged.
+name: Bill text try
+on:
+  push:
+    branches: ['claude/bill-pages-try2']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: node dev/check-bill-text.mjs BILLS-119hr1enr BILLS-119hr1ih BILLS-119s1is BILLS-119hres5ih BILLS-119hr5371enr BILLS-119hjres1ih
