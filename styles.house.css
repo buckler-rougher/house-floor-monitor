@@ -13914,3 +13914,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .bp-cos-head, .bp-cos-list { padding-inline: var(--sp-8); }
 .bp-cos-list { margin: 0; }
 .bp-cos-head, .bp-cos-list { padding-inline: var(--sp-10); }
+
+.bp-overview .bill-modal-action-text { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.bp-overview .bill-modal-foot, .bp-overview .bill-modal-section { min-width: 0; max-width: 100%; }
