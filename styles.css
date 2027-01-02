@@ -15076,3 +15076,10 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bp-committees { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-8) var(--sp-6); }
 .bp-committee { max-width: 100%; }
 .bp-committee-note { max-width: 24rem; }
+
+/* cosponsors: photo, name, then the party tag and state together (no header of their own), all left aligned; only the joined date is right aligned */
+.bp-cos-head, .bp-cos { grid-template-columns: 28px 15rem 7rem minmax(0, 1fr); }
+.bp-cos-id { display: inline-flex; align-items: center; gap: var(--sp-8); }
+@media (max-width: 640px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 7rem; } .bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { grid-column: 2 / -1; justify-self: start; text-align: left; } .bp-cos-head .bp-cos-date { display: none; } }
+.bp-cos-head, .bp-cos { grid-template-columns: 28px 11rem 7rem minmax(0, 1fr); }
+.bp-cos-id .absentee-state { line-height: 1; }
