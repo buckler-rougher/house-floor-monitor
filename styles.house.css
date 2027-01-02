@@ -13839,3 +13839,12 @@ body:has(.rules-page-rule) { overflow-x: clip; }
 .bp-authority-src { font-size: var(--fs-sm); color: var(--text-muted); }
 .bp-authority-src a { color: inherit; }
 @media (max-width: 560px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 2.2em 3.6em; } .bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { grid-column: 2 / -1; text-align: left; } .bp-cos-head .bp-cos-date { display: none; } }
+
+.bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 4.2em 4.5em 14em; justify-items: start; }
+.bp-cos-head > span, .bp-cos > span { min-width: 0; white-space: nowrap; }
+.bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { justify-self: end; text-align: right; }
+.bp-cos-name { white-space: normal !important; }
+@media (max-width: 560px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 3.6em 4em; } .bp-cos-head .bp-cos-date, .bp-cos .bp-cos-date { grid-column: 2 / -1; justify-self: start; text-align: left; } }
+
+.bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 3.5rem 4.5rem 13rem; }
+@media (max-width: 560px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr) 3rem 4rem; } }
