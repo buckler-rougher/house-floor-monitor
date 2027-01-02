@@ -78,6 +78,8 @@ await ok('the page carries every section, in the site\'s style of writing, and n
   assert.ok(!/<script|onclick|alert\(1\)/i.test(h), 'no markup from the file runs');
   assert.ok(h.includes('<em>thing</em>'), 'the summary keeps its emphasis');
   assert.ok(h.includes('119th-congress/house-bill/500'));
+  const rows = (h.match(/<li class="bp-action"[^>]*>/g) || []).filter((x) => /data-kinds/.test(x));
+  assert.ok(rows.length > 0 && rows.every((x) => /data-key=/.test(x)), 'every action row has a data-key (lib/clamp-list.js counts only rows that have one: without it nothing is clamped)');
   assert.strictEqual(r.canonical, 'https://house-floor.evanhollander.org/bill/119/hr/500');
   assert.ok(r.description.length <= 280 && /Sponsor: Rep\. Able/.test(r.description));
   // the first and the last action are in the right order (newest first)
