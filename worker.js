@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-11';
+const WORKER_BUILD = 'bulk-details-12';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -5268,7 +5268,9 @@ async function handleChamberPipeline(env, board) {
       // What Congress.gov adds to the snapshot (the House's own bills changed since it) is read while the answer is built, but with a snapshot the answer does not wait for it longer than PIPELINE_API_WAIT_MS:
       // the columns go out from the snapshot and what was read so far, and the read finishes behind them and is kept for the next run. Without a snapshot the read is the only source, so it is waited for.
       const apiWork = (async () => {
-        const types = bulk ? ['hjres', 'hr'] : ['hjres', 'sjres', 's', 'hr'];
+        // a snapshot under an hour and a half old is the answer: the job runs every 15 minutes on a session day and hourly otherwise, so the read since it is only for a stale one
+        const fresh = bulk && Date.now() - Date.parse(bulk.at) < 90 * 60_000;
+        const types = fresh ? [] : bulk ? ['hjres', 'hr'] : ['hjres', 'sjres', 's', 'hr'];
         for (const type of types) {
           // the lists give updateDate as a bare day ("2026-02-04") for a bill, a full stamp for others: either goes back as a stamp (a bare day with a Z on it is not a date the API reads)
           const cur = st.cursors[type] || (bulk ? new Date(Date.parse(bulk.at) - 2 * 86400000).toISOString() : start);
