@@ -9,6 +9,7 @@
 import '../../lib/congress-clock.js';
 import '../_board-util-shim.js';
 import '../../lib/committees.js';
+import '../../lib/congress-bills.js';
 import { frame, edgeKey } from '../_bill-frame.js';
 import BP from '../../lib/bill-page-render.js';
 import BT from '../../lib/bill-text-render.js';
@@ -74,7 +75,7 @@ export async function onRequest({ request, next, env }) {
           page = BP.renderText(rec, ref, t, versions, code);
           if (!t) { status = 503; cache = 'no-store'; } else cache = 'public, max-age=300, s-maxage=86400';
         }
-      } else if (rec) { const o = BP.applyLive(rec, live); page = BP.render(o.rec, ref, { live: o.used }); if (o.used) cache = 'public, max-age=60, s-maxage=120'; }
+      } else if (rec) { const o = BP.applyLive(rec, live); page = BP.render(o.rec, ref, { live: o.used, links: live && !live.error && /congress\.gov/.test(String(live.source || '')) ? { sapUrl: live.sapUrl, ruleUrl: live.ruleUrl, ruleTitle: live.ruleTitle } : null }); if (o.used) cache = 'public, max-age=60, s-maxage=120'; }
       else { page = BP.notFound(ref); status = 404; cache = 'public, max-age=300'; }
     } catch {
       page = { title: 'Bill page unavailable', description: 'The bill data could not be read just now.', html: '<article class="bp"><h1 class="bp-title">This bill page could not be loaded</h1><p class="bp-note">The stored bill data did not answer. Try again in a minute.</p></article>' };

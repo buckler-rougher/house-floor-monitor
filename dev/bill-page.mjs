@@ -68,7 +68,8 @@ ${SITE_FOOTER}
     <script defer src="/lib/source-pop.js"></script>
     <script defer src="/lib/toc.js?v=b352a74a11"></script>
     <script defer src="/lib/meridiem.js?v=efa51c7b77"></script>
-    <script defer src="/lib/bill-page.js?v=67049291cd"></script>
+    <script defer src="/lib/bill-page.js?v=de684d3eba"></script>
+    <script defer src="/lib/bill-sections.js"></script>
     <script defer src="/lib/bill-windows.js"></script>
     <script defer src="/lib/bills-index.js?v=121a46381e"></script>
 </body>
