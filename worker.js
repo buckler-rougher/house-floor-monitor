@@ -8834,6 +8834,8 @@ async function handleRequest(request, env) {
     return await handleAdminCongressQuota(request, env);
   } else if (path === '/api/congress-clock' && request.method === 'GET') {
     return await handleCongressClock(env);
+  } else if (path === '/api/admin/congress-quota' && request.method === 'GET') {
+    return await handleAdminCongressQuota(request, env);
   } else if (path === '/api/whip-label' && request.method === 'GET') {
     return await handleWhipLabel(request, env);
   } else if (path === '/api/panel-notices' && request.method === 'GET') {
