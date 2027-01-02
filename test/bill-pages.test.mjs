@@ -54,6 +54,15 @@ await ok('the address: type and number are read, junk is not', () => {
   for (const bad of ['/bill/119/xx/1', '/bill/119/hr/', '/bill/119/hr/1/2', '/bill/x/hr/1', '/bill']) assert.strictEqual(BP.parsePath(bad), null, bad);
 });
 
+await ok('no asset in the bill pages\' template is a relative path (they are served from deep addresses like /bill/119/hr/1/text)', () => {
+  const t = fs.readFileSync(new URL('../bill-template.html', import.meta.url), 'utf8');
+  const bad = [...t.matchAll(/\b(?:src|href)="([^"]*)"/g)].map((m) => m[1]).filter((u) => u && !/^(\/|https?:|#|\{\{|mailto:|data:)/.test(u));
+  assert.deepStrictEqual(bad, []);
+  const r = BP.render(parseFull(xml), { congress: 119, type: 'hr', number: 500 }).html;
+  assert.deepStrictEqual([...r.matchAll(/\b(?:src|href)="(?!\/|https?:|#|mailto:|data:)([^"]*)"/g)].map((m) => m[1]), []);
+  assert.ok(!/src\s*=\s*'(?!\/)[a-z-]+\.svg'/.test(fs.readFileSync(new URL('../lib/site-footer.js', import.meta.url), 'utf8')), 'the footer script swaps in a root-relative logo');
+});
+
 await ok('the page carries every section, in the site\'s style of writing, and nothing from the file can run', () => {
   const r = BP.render(parseFull(xml), { congress: 119, type: 'hr', number: 500 });
   const h = r.html;

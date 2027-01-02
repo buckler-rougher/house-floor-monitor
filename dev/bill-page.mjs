@@ -39,7 +39,7 @@ const html = `<!DOCTYPE html>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
 </head>
 <body>
-${SITE_HEADER.replace('href="/"', 'href="/"')}
+${SITE_HEADER.replace('src="house-logo.svg"', 'src="/house-logo.svg"')}
 
     <main class="bp-page">
 {{BODY}}
@@ -47,7 +47,7 @@ ${SITE_HEADER.replace('href="/"', 'href="/"')}
 
 ${SITE_FOOTER}
     <script defer src="/lib/util.js?v=b7959b3e35"></script>
-    <script defer src="/lib/site-footer.js?v=034a3531a9"></script>
+    <script defer src="/lib/site-footer.js?v=415cfb658c"></script>
     <script defer src="/lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="/lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="/lib/actions.js"></script>
