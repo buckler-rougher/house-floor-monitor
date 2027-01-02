@@ -26,6 +26,17 @@ async function readChunk(ref) {
   return { chunk: json };
 }
 
+// The bill window's answer for a live bill (the Worker merges Congress.gov, kept in KV, over the bulk record): the page lays it over the GovInfo record so it never disagrees with the modal. A bill that is not live, a slow Worker, or
+// an answer without Congress.gov leaves the bulk record as it was, and nothing here is waited on for long.
+async function readLive(ref, url) {
+  if (ref.congress !== globalThis.CongressClock.congressAt(Date.now())) return null;
+  const api = /staging/.test(url.hostname) ? 'https://api-staging.evanhollander.org' : 'https://api.evanhollander.org';
+  try {
+    const r = await fetch(`${api}/house-floor/api/senate/bill?id=${encodeURIComponent(`${ref.type}${ref.number}`)}`, { signal: AbortSignal.timeout(2500), cf: { cacheTtl: 60, cacheEverything: true } });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
 export async function onRequest({ request, next, env }) {
   const url = new URL(request.url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
@@ -49,7 +60,7 @@ export async function onRequest({ request, next, env }) {
   else if (ref.congress > clock.congressAt(Date.now()) || ref.number < 1) { page = BP.notFound(ref); status = 404; cache = 'public, max-age=300'; }
   else {
     try {
-      const got = await readChunk(ref);
+      const [got, live] = await Promise.all([readChunk(ref), ref.text ? null : readLive(ref, url)]);
       const rec = got.chunk && got.chunk[String(ref.number)];
       if (rec && ref.text) {
         const versions = BT.versionsOf(rec), code = ref.version || (versions[0] && versions[0].code);
@@ -63,7 +74,7 @@ export async function onRequest({ request, next, env }) {
           page = BP.renderText(rec, ref, t, versions, code);
           if (!t) { status = 503; cache = 'no-store'; } else cache = 'public, max-age=300, s-maxage=86400';
         }
-      } else if (rec) page = BP.render(rec, ref);
+      } else if (rec) { const o = BP.applyLive(rec, live); page = BP.render(o.rec, ref, { live: o.used }); if (o.used) cache = 'public, max-age=60, s-maxage=120'; }
       else { page = BP.notFound(ref); status = 404; cache = 'public, max-age=300'; }
     } catch {
       page = { title: 'Bill page unavailable', description: 'The bill data could not be read just now.', html: '<article class="bp"><h1 class="bp-title">This bill page could not be loaded</h1><p class="bp-note">The stored bill data did not answer. Try again in a minute.</p></article>' };
