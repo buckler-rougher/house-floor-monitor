@@ -15090,3 +15090,6 @@ body:has(.rules-page-rule) { overflow-x: clip; }   /* the bands run past the col
 .bp-cos-who { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--sp-4) var(--sp-10); min-width: 0; white-space: normal !important; }
 .bp-cos-who .bp-cos-name { white-space: normal; }
 @media (max-width: 640px) { .bp-cos-head, .bp-cos { grid-template-columns: 28px minmax(0, 1fr); } .bp-cos-head .bp-cos-date { display: none; } .bp-cos .bp-cos-date { grid-column: 2; justify-self: start; text-align: left; } }
+
+/* a section with nothing in it: the modal's plain muted empty line */
+.bp-empty { margin: 0; font-size: var(--fs-base); color: var(--text-muted); }

@@ -33,7 +33,7 @@ const html = `<!DOCTYPE html>
     <meta name="twitter:description" content="{{DESCRIPTION}}">
     <meta name="twitter:image" content="https://house-floor.evanhollander.org/house-social.webp">
     {{ROBOTS}}
-    <link rel="stylesheet" href="/styles.house.css?v=eafd23ba79">
+    <link rel="stylesheet" href="/styles.house.css?v=4396139721">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -47,6 +47,20 @@ ${SITE_HEADER.replace('src="house-logo.svg"', 'src="/house-logo.svg"')}
 
 ${SITE_FOOTER}
     <script defer src="/lib/util.js?v=b7959b3e35"></script>
+    <script defer src="/lib/api-base.js"></script>
+    <script defer src="/lib/congress-clock.js"></script>
+    <script defer src="/lib/bill-id.js"></script>
+    <script defer src="/lib/focus-trap.js"></script>
+    <script defer src="/lib/segmented.js"></script>
+    <script defer src="/lib/search-field.js"></script>
+    <script defer src="/lib/clamp-list.js"></script>
+    <script defer src="/lib/empty-state.js"></script>
+    <script defer src="/lib/committees.js"></script>
+    <script defer src="/lib/committee-filter.js"></script>
+    <script defer src="/lib/member-stats-core.js"></script>
+    <script defer src="/lib/crec-index.js"></script>
+    <script defer src="/lib/members.js"></script>
+    <script defer src="/lib/committee-window.js"></script>
     <script defer src="/lib/site-footer.js?v=415cfb658c"></script>
     <script defer src="/lib/ai-pref.js?v=47bc5558bc"></script>
     <script defer src="/lib/scroll-fade.js?v=409062b89e"></script>
@@ -54,7 +68,8 @@ ${SITE_FOOTER}
     <script defer src="/lib/source-pop.js"></script>
     <script defer src="/lib/toc.js?v=b352a74a11"></script>
     <script defer src="/lib/meridiem.js?v=efa51c7b77"></script>
-    <script defer src="/lib/bill-page.js?v=bd825d9e63"></script>
+    <script defer src="/lib/bill-page.js?v=67049291cd"></script>
+    <script defer src="/lib/bill-windows.js"></script>
     <script defer src="/lib/bills-index.js?v=121a46381e"></script>
 </body>
 </html>
