@@ -15,7 +15,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
+import { parseFull } from './billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 const Pipeline = require('../lib/pipeline.js');
 const Clock = require('../lib/congress-clock.js');
@@ -92,7 +94,16 @@ const UA = { 'User-Agent': 'house-floor-monitor pipeline snapshot (github.com/bu
 
 const BASICS_CHUNK = 50;   // bills a file of basics holds (by number), so the Worker reads about 100 KB to find one
 let BASICS = null;          // type -> chunk index -> { number: basics }, filled while reading when a run asks for it
+let FULL = null;            // the same shape, whole records for the bill pages (dev/billstatus-full.mjs), when a run has --bills-out
+function keepFull(xml) {
+  if (!FULL) return;
+  const r = parseFull(xml);
+  if (!r) return;
+  const k = Math.floor((Number(r.number) - 1) / BASICS_CHUNK), t = String(r.type).toLowerCase();
+  ((FULL[t] ||= {})[k] ||= {})[r.number] = r;
+}
 function keepBasics(xml) {
+  keepFull(xml);
   if (!BASICS) return;
   const b = parseBasics(xml);
   if (!b) return;
@@ -173,6 +184,8 @@ async function main() {
   const prevWhere = arg('prev', 'https://github.com/buckler-rougher/house-floor-monitor/releases/download/pipeline-data');
   fs.mkdirSync(out, { recursive: true });
   BASICS = {};
+  const billsOut = arg('bills-out', '');
+  if (billsOut) FULL = {};
   const bills = {}, counts = {}, files = {};
   var prevBills = {};
   let source;
@@ -204,6 +217,16 @@ async function main() {
     fs.writeFileSync(path.join(out, `basics-${congress}-${t}-${k}.json`), JSON.stringify(sorted)); chunks++;
   }
   counts.basicsFiles = chunks;
+  // the bill pages' files: bill-<congress>-<type>-<k>.json.gz, the same fifty-number chunks, every field the bulk file holds. Gzip writes no timestamp here, so an unchanged chunk is the same bytes (the workflow uploads only the ones that differ).
+  if (FULL && source !== 'listing') {
+    fs.mkdirSync(billsOut, { recursive: true });
+    let n = 0;
+    for (const [t, byChunk] of Object.entries(FULL)) for (const [k, nums] of Object.entries(byChunk)) {
+      const sorted = Object.fromEntries(Object.keys(nums).sort((a, c) => a - c).map((x) => [x, nums[x]]));
+      fs.writeFileSync(path.join(billsOut, `bill-${congress}-${t}-${k}.json.gz`), zlib.gzipSync(JSON.stringify(sorted), { level: 9 })); n++;
+    }
+    counts.billFiles = n;
+  }
   const same = JSON.stringify(Object.entries(bills).sort()) === JSON.stringify(Object.entries(prevBills).sort());
   console.log(`${same && !fromDir ? 'unchanged' : 'changed'} ${Object.keys(bills).length} bills kept (${source}); ${JSON.stringify(counts)}`);
 }
