@@ -98,6 +98,9 @@ await ok('a live bill: the bill window\'s Congress.gov answer is laid over the b
 await ok('a bill with almost nothing in it still draws, and an unknown bill gets a plain not-found page', () => {
   const r = BP.render({ type: 'S', number: '9', congress: '119', title: 'Tiny Act' }, { congress: 119, type: 's', number: 9 });
   assert.ok(r.html.includes('>S 9</span>') && r.html.includes('bill-modal-title">Tiny Act') && r.html.includes('not written a summary'));
+  for (const id of ['actions', 'votes', 'cosponsors', 'amendments', 'related', 'subjects', 'titles', 'text', 'reports', 'cbo', 'notes', 'authority']) assert.ok(r.html.includes(`id="${id}"`), `${id} is shown even when empty`);
+  assert.ok(r.html.includes('bp-empty">None'), 'an empty section says None');
+  assert.ok(!/congress\.gov\/member/.test(r.html), 'members open the Members window, not Congress.gov');
   const nf = BP.notFound({ congress: 119, type: 'hr', number: 99999 });
   assert.ok(nf.html.includes('HR 99999 is not in the data'));
 });
