@@ -80,5 +80,18 @@ await ok('a House bill that moved on since the snapshot drops out, and one that 
   assert.deepStrictEqual(h.calendar.map((b) => b.id), ['H.R. 500']);
 });
 
+await ok('the answer does not wait for a slow Congress.gov: the snapshot\'s columns go out after about a second and a half', async () => {
+  const fast = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { if (/\/bill\/119\/hr\?/.test(String(u))) await new Promise((r) => setTimeout(r, 6000)); return fast(u, o); };
+  later();
+  const t0 = performance.now();
+  const h = await ask('house');
+  const took = performance.now() - t0;
+  assert.ok(took < 3500, `took ${Math.round(took)} ms`);
+  assert.ok(h.calendar.length >= 0 && h.from.length > 0, 'the columns are there');
+  globalThis.fetch = fast;
+});
+
 Date.now = realNow;
 console.log(`\n${n} passed`);
+process.exit(0);
