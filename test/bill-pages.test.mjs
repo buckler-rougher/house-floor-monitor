@@ -83,6 +83,9 @@ await ok('the bill text is drawn from GovInfo\'s XML: enum and header lead the f
   const t = BT.render(fs.readFileSync(new URL('./bill-pages/BILLS-119hr500ih.xml', import.meta.url), 'utf8'));
   assert.strictEqual(t.head.legisNum, 'H. R. 500'); assert.strictEqual(t.head.officialTitle, 'To do a thing for many people.'); assert.strictEqual(t.sections, 2, 'a section inside a quoted amendment is not this bill\'s');
   assert.deepStrictEqual(t.toc.map((x) => x.label), ['Sec. 1. Short title', 'Sec. 2. Thing'], 'the contents list the bill\'s own sections, not the quoted ones');
+  assert.strictEqual(t.side, 2); assert.ok(/id="[^"]+" data-toc="Sec\. 2\. Thing"/.test(t.html), 'the side list\'s entries are marked where they stand');
+  assert.strictEqual(BT.sideToc([{ depth: 0, label: 'A', id: 'a' }, { depth: 1, label: 'T1', id: 't1' }, { depth: 1, label: 'T2', id: 't2' }]).length, 3);
+  assert.strictEqual(BT.sideToc(Array.from({ length: 80 }, (_, i) => ({ depth: 4, label: 's' + i, id: 's' + i }))).length, 0, 'eighty sections are too many for a side list');
   assert.ok(t.html.includes('<p class="bt-p bt-heading"><span class="bt-enum">1.</span> <span class="bt-header">Short title</span></p><p class="bt-p">This Act may be cited as the'));
   assert.ok(t.html.includes('<span class="bt-short">Big Act</span>'));
   assert.ok(/<div class="bt-subsection"[^>]*><p class="bt-p"><span class="bt-enum">\(a\)<\/span> <span class="bt-header">In general<\/span> The Secretary/.test(t.html));
@@ -128,6 +131,15 @@ await ok('the build writes the index beside the chunks, in number order', () => 
   execFileSync('node', ['dev/build-pipeline-data.mjs', '--congress', '119', '--from-dir', src, '--out', out, '--bills-out', bills], { stdio: 'pipe' });
   const rows = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(bills, 'bill-index-119.json.gz'))));
   assert.strictEqual(rows.length, 1); assert.strictEqual(rows[0][2], 'Big Act');
+});
+
+await ok('the name a reader knows: the popular title first, a portion\'s short title never', () => {
+  const rec = { type: 'HR', number: '1', titles: [{ titleType: 'Display Title', title: 'An act to provide' }, { titleType: 'Short Titles as Enacted for portions of this bill', title: 'FEHB Protection Act' }, { titleType: 'Popular Titles', title: 'One Big Beautiful Bill Act' }, { titleType: 'Short Title(s) as Passed House', title: 'Passed House Name' }] };
+  assert.strictEqual(bestTitle(rec), 'One Big Beautiful Bill Act');
+  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('HR 1</span>—One Big Beautiful Bill Act'));
+  rec.titles.splice(2, 1);
+  assert.strictEqual(bestTitle(rec), 'Passed House Name');
+  assert.ok(BP.render(rec, { congress: 119, type: 'hr', number: 1 }).html.includes('—Passed House Name'));
 });
 
 console.log(`${n} bill page checks passed`);

@@ -49,8 +49,10 @@ ${SITE_FOOTER}
     <script defer src="/lib/util.js?v=b7959b3e35"></script>
     <script defer src="/lib/site-footer.js?v=034a3531a9"></script>
     <script defer src="/lib/ai-pref.js?v=47bc5558bc"></script>
+    <script defer src="/lib/scroll-fade.js?v=409062b89e"></script>
+    <script defer src="/lib/toc.js?v=b352a74a11"></script>
     <script defer src="/lib/meridiem.js?v=efa51c7b77"></script>
-    <script defer src="/lib/bill-page.js?v=346c29ae93"></script>
+    <script defer src="/lib/bill-page.js?v=8643a99d80"></script>
     <script defer src="/lib/bills-index.js?v=121a46381e"></script>
 </body>
 </html>
