@@ -25,7 +25,7 @@ async function get(url) {
 const SOURCES = {
   'clerk-member-file': async () => {
     const r = await get('https://clerk.house.gov/xml/lists/MemberData.xml');
-    const head = r.text.slice(0, 4000);
+    const head = r.text;   // the title-info block may come before or after the member list
     return { status: r.status, congress: tag(head, 'congress-num'), text: tag(head, 'congress-text'), session: tag(head, 'session'), published: (head.match(/publish-date="([^"]*)"/) || [])[1] || tag(head, 'publish-date'), lastModified: r.lm, etag: r.etag, bytes: r.text.length };
   },
   'senate-senators-file': async () => {
