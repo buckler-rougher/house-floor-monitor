@@ -183,6 +183,8 @@ await ok('the search reads plain English: Congress, kind, status, sponsor, party
   assert.strictEqual(Q('House resolutions sponsored by Rep. Pingree').sponsor, 'pingree');
   assert.strictEqual(Q('veterans').free, 'veterans');
   assert.strictEqual(Q('hr 5 from 15').congress, 0, 'a number that is not a Congress is left alone');
+  assert.deepStrictEqual([Q('war powers passed 119').congress, Q('war powers passed 119').free, Q('war powers passed 119').status], [119, 'war powers', 'passed']);
+  assert.strictEqual(Q('hr 119').congress, 0); assert.strictEqual(Q('section 108 war powers').congress, 0); assert.strictEqual(Q('119 veterans').congress, 119);
   const rows = [['hr', 1, 'Health Act', 'John Smith', 'D', 'NY', 'Health', '2025-01-01', '2025-02-01', 'x', 'active'], ['hres', 2, 'Honoring veterans', 'John Smith', 'D', 'NY', 'Armed Forces', '2025-01-01', '2025-02-02', 'x', 'passed'], ['s', 3, 'Health care costs', 'Jane Doe', 'R', 'TX', 'Health', '2025-01-01', '2025-02-03', 'x', 'law']];
   const R = (q) => BI.run(rows, BI.paramsOf(new URLSearchParams({ q })), 120).items.map((r) => r[1]).sort();
   assert.deepStrictEqual(R('resolutions from john smith'), [2]);
