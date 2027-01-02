@@ -44,15 +44,25 @@ export function parseBasics(xml) {
   const x = String(xml || '');
   const b = parseBillStatus(x);
   if (!b) return null;
-  const items = (block) => [...String(block || '').matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+  // the <item>s at the top level of a block, whatever is nested inside them (a committee holds subcommittees and activities as <item>s of their own)
+  const items = (block) => {
+    const src = String(block || ''), out = [];
+    let depth = 0, from = 0;
+    for (const m of src.matchAll(/<(\/?)item>/g)) {
+      if (!m[1]) { if (depth++ === 0) from = m.index + m[0].length; } else if (--depth === 0) out.push(src.slice(from, m.index));
+    }
+    return out;
+  };
   const field = (src, tag) => { const m = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(src || ''); return m ? unxml(m[1].replace(/<!\[CDATA\[|\]\]>/g, '')) : ''; };
   const section = (tag, src) => { const m = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(src); return m ? m[1] : ''; };
   const person = (it) => [field(it, 'bioguideId'), field(it, 'firstName'), field(it, 'lastName'), field(it, 'party'), field(it, 'state'), field(it, 'district') || null];
   const noActions = x.replace(/<actions>[\s\S]*?<\/actions>/, '');
   const sp = items(section('sponsors', x))[0];
-  // a committee holds its activities (Referred to, Reported by, ...) as <item>s of their own, so they are read off before the committees are split
-  const committees = [...section('committees', noActions).matchAll(/<item>((?:(?!<item>)[\s\S])*?)(?:<activities>([\s\S]*?)<\/activities>)?\s*<\/item>/g)]
-    .map((m) => ({ n: field(m[1], 'name'), c: field(m[1], 'chamber') || null, s: field(m[1], 'systemCode') || null, a: items(m[2]).map((a) => field(a, 'name')).filter(Boolean) })).filter((c) => c.n);
+  // a committee holds its subcommittees and its activities (Referred to, Reported by, ...) as <item>s of their own: the committee is the top-level item, its activities are read off first
+  const committees = items(section('committees', noActions)).map((it) => ({
+    n: field(it.replace(/<(subcommittees|activities)>[\s\S]*?<\/\1>/g, ''), 'name'), c: field(it.replace(/<(subcommittees|activities)>[\s\S]*?<\/\1>/g, ''), 'chamber') || null,
+    s: field(it.replace(/<(subcommittees|activities)>[\s\S]*?<\/\1>/g, ''), 'systemCode') || null, a: items(section('activities', it)).map((a) => field(a, 'name')).filter(Boolean),
+  })).filter((c) => c.n);
   const sums = [...x.matchAll(/<summary>([\s\S]*?)<\/summary>/g)].map((m) => ({ u: field(m[1], 'updateDate'), t: field(m[1], 'text').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })).filter((m) => m.t).sort((a, c) => c.u.localeCompare(a.u));
   const acts = items(section('actions', x).replace(/<committees>[\s\S]*?<\/committees>|<recordedVotes>[\s\S]*?<\/recordedVotes>|<sourceSystem>[\s\S]*?<\/sourceSystem>/g, ''))
     .map((it) => ({ d: field(it, 'actionDate'), tm: field(it, 'actionTime'), x: field(it, 'text'), ty: field(it, 'type'), c: field(it, 'actionCode') || null }));
@@ -65,8 +75,12 @@ export function parseBasics(xml) {
     co: items(section('cosponsors', x)).map(person),
     cm: committees,
     pa: field(section('policyArea', x.replace(/<subjects>[\s\S]*?<\/subjects>/, '')), 'name') || null,
-    // a version holds a list of formats, each an <item> of its own, so a version is found by the <formats> that closes it
-    tv: [...section('textVersions', x).matchAll(/<item>((?:(?!<item>)[\s\S])*?)<formats>([\s\S]*?)<\/formats>/g)].map((m) => ({ d: field(m[1], 'date') || null, t: field(m[1], 'type'), f: items(m[2]).map((f) => ({ t: field(f, 'type'), u: field(f, 'url') })) })),
+    // the link a reader follows, in the forms Congress.gov gives (Formatted Text, PDF), made from the package name in the bulk data's own url (BILLS-119hr5004ih)
+    tv: items(section('textVersions', x)).map((it) => {
+      const pkg = (/BILLS-\d+[a-z]+\d+[a-z]+\d*/i.exec(it) || [])[0], m = pkg && /^BILLS-(\d+)([a-z]+)(\d+)/i.exec(pkg);
+      const base = m ? `https://www.congress.gov/${m[1]}/bills/${m[2].toLowerCase()}${m[3]}/${pkg}` : null;
+      return { d: field(it, 'date') || null, t: field(it, 'type'), f: base ? [{ t: 'Formatted Text', u: base + '.htm' }, { t: 'PDF', u: base + '.pdf' }] : [] };
+    }),
     su: sums[0] ? sums[0].t : null,
     ac: [...floor, ...committee],
   };

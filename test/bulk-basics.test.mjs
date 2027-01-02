@@ -17,7 +17,7 @@ const ok = async (name, fn) => { await fn(); n++; console.log('ok  ' + name); };
 const xml = `<billStatus><bill><number>500</number><updateDate>2026-03-02T10:00:00Z</updateDate><type>HR</type><title>Big Act</title>
 <sponsors><item><bioguideId>A000001</bioguideId><fullName>Rep. A</fullName><firstName>Ann</firstName><lastName>Able</lastName><party>R</party><state>TX</state><district>3</district></item></sponsors>
 <cosponsors><item><bioguideId>B000002</bioguideId><firstName>Bob</firstName><lastName>Baker</lastName><party>D</party><state>CA</state><district>5</district><sponsorshipDate>2026-01-01</sponsorshipDate></item></cosponsors>
-<committees><item><systemCode>hsif00</systemCode><name>Energy and Commerce Committee</name><chamber>House</chamber><type>Standing</type><activities><item><name>Referred to</name><date>2026-01-02</date></item></activities></item></committees>
+<committees><item><systemCode>hsif00</systemCode><name>Energy and Commerce Committee</name><chamber>House</chamber><type>Standing</type><subcommittees><item><systemCode>hsif14</systemCode><name>Health Subcommittee</name><activities><item><name>Referred to</name><date>2026-01-03</date></item></activities></item></subcommittees><activities><item><name>Referred to</name><date>2026-01-02</date></item></activities></item></committees>
 <policyArea><name>Health</name></policyArea><subjects><policyArea><name>Other</name></policyArea></subjects>
 <summaries><summary><versionCode>00</versionCode><actionDate>2026-02-01</actionDate><updateDate>2026-02-02T00:00:00Z</updateDate><text><![CDATA[<p><strong>H.R. 500 — Big Act</strong></p><p>This bill does a thing for many people.</p>]]></text></summary></summaries>
 <textVersions><item><type>Introduced in House</type><date>2026-01-01T05:00:00Z</date><formats><item><type>Formatted Text</type><url>https://www.congress.gov/119/bills/hr500/BILLS-119hr500ih.htm</url></item></formats></item><item><type>Reported in House</type><date>2026-02-12T05:00:00Z</date><formats><item><type>Formatted Text</type><url>https://www.congress.gov/119/bills/hr500/BILLS-119hr500rh.htm</url></item></formats></item></textVersions>
@@ -52,7 +52,7 @@ await ok('the Worker turns a bill\'s basics into the enrichment shape: status fr
   assert.strictEqual(e.meta.cosponsors[0].party, 'D');
   assert.strictEqual(e.meta.committees[0].name, 'Energy and Commerce Committee');
   assert.strictEqual(e.meta.policyArea, 'Health');
-  assert.ok(e.meta.textVersionUrl.endsWith('hr500rh.htm'), 'the newest version');
+  assert.strictEqual(e.meta.textVersionUrl, 'https://www.congress.gov/119/bills/hr500/BILLS-119hr500rh.pdf', 'the newest version, as Congress.gov gives it (its PDF first)');
   assert.strictEqual(e.summary, 'Big Act This bill does a thing for many people.');
   assert.strictEqual(e.title, 'Big Act');
 });
