@@ -92,6 +92,15 @@ await ok('the answer does not wait for a slow Congress.gov: the snapshot\'s colu
   globalThis.fetch = fast;
 });
 
+await ok('a snapshot under an hour and a half old is the whole answer: Congress.gov is not asked at all', async () => {
+  t += 40 * 60 * 1000;   // past the snapshot's kept copy and the pipeline cache
+  snapshot.at = new Date(t - 10 * 60 * 1000).toISOString();
+  calls = [];
+  const h = await ask('house');
+  assert.ok(h.complete && h.calendar.length >= 1);
+  assert.strictEqual(calls.filter((c) => c.includes('api.congress.gov')).length, 0, calls.join(' '));
+});
+
 Date.now = realNow;
 console.log(`\n${n} passed`);
 process.exit(0);
