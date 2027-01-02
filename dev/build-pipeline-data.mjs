@@ -17,7 +17,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
-import { parseFull } from './billstatus-full.mjs';
+import { parseFull, indexRow } from './billstatus-full.mjs';
 const require = createRequire(import.meta.url);
 const Pipeline = require('../lib/pipeline.js');
 const Clock = require('../lib/congress-clock.js');
@@ -101,7 +101,9 @@ function keepFull(xml) {
   if (!r) return;
   const k = Math.floor((Number(r.number) - 1) / BASICS_CHUNK), t = String(r.type).toLowerCase();
   ((FULL[t] ||= {})[k] ||= {})[r.number] = r;
+  (INDEX[r.congress] ||= []).push(indexRow(r));
 }
+const INDEX = {};   // congress -> one row per bill, for the bill index (/bills)
 // the four types the boards and a card's fallback read; the resolutions (hres, sres, hconres, sconres) are read for the bill pages alone
 const BOARD_TYPES = new Set(['hr', 'hjres', 's', 'sjres']);
 function keepBasics(xml) {
@@ -226,6 +228,11 @@ async function main() {
     for (const [t, byChunk] of Object.entries(FULL)) for (const [k, nums] of Object.entries(byChunk)) {
       const sorted = Object.fromEntries(Object.keys(nums).sort((a, c) => a - c).map((x) => [x, nums[x]]));
       fs.writeFileSync(path.join(billsOut, `bill-${congress}-${t}-${k}.json.gz`), zlib.gzipSync(JSON.stringify(sorted), { level: 9 })); n++;
+    }
+    // the index the /bills page searches: one row per bill, in number order so an unchanged index is the same bytes
+    for (const [c, rows] of Object.entries(INDEX)) {
+      rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]));
+      fs.writeFileSync(path.join(billsOut, `bill-index-${c}.json.gz`), zlib.gzipSync(JSON.stringify(rows), { level: 9 })); n++;
     }
     counts.billFiles = n;
   }
