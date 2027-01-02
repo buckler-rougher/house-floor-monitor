@@ -306,7 +306,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-9';
+const WORKER_BUILD = 'bulk-details-10';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -396,6 +396,9 @@ async function noteLiveBills(env, side, ids) {
 }
 // true when the bill is live, or when nothing is known (no list yet): never guess a bill is quiet
 async function isLiveBill(env, type, number) {
+  return Promise.race([isLiveBillNow(env, type, number), new Promise((res) => setTimeout(() => res(true), 1500))]);   // never waits long for the list: no answer means live
+}
+async function isLiveBillNow(env, type, number) {
   try {
     let raw = _mGet(LIVE_KEY);
     if (!env?.HLS_CACHE && env?.STAGING === '1' && env.DOMEWATCH_STREAM_COORDINATOR) env = { ...env, HLS_CACHE: stagingKv(env) };
@@ -2255,7 +2258,7 @@ async function handleBills(request, env) {
 // The bills answer is cached under two keys by handleBills (full and quick). A build the stream object made from the source is written under the full key (and into this isolate's memory) so a
 // reader of the plain route gets it too instead of a copy up to an hour old. The quick key is left to expire: its readers refetch every 30 seconds in memory and fall back to the full one.
 async function storeBillsBuild(env, body) {
-  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string') ids.push(b.id); await noteLiveBills(env, 'house', ids); } catch { /* the list is only a hint */ }
+  try { const j = JSON.parse(body); const ids = []; for (const v of Object.values(j || {})) if (Array.isArray(v)) for (const b of v) if (b && typeof b.id === 'string') ids.push(b.id); holdOpen(noteLiveBills(env, 'house', ids)); } catch { /* the list is only a hint */ }   // not waited for: it must never slow or stop a build
   try {
     _mSet('bills-weekly-v14', body, 60_000);
     await kvPutIfChanged(env, 'bills-weekly-v14', body, () => env.HLS_CACHE.put('bills-weekly-v14', JSON.stringify({ body, cachedAt: Date.now() }), { expirationTtl: KV_STORAGE_TTL }),
@@ -4133,7 +4136,7 @@ async function handleSenateFloorSchedule(env) {
             parsed.measures.map((m) => ({ ...m, order: m.calendarNo })), 8),
           votes: parsed.votes,
         };
-        await noteLiveBills(env, 'senate', (agenda.measures || []).map((m) => m.measure));
+        holdOpen(noteLiveBills(env, 'senate', (agenda.measures || []).map((m) => m.measure)));   // not waited for
       }
     }
 
