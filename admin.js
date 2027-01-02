@@ -456,6 +456,7 @@
     if (j.last429) parts.push('The last refusal was at ' + cqClock(j.last429) + '.');
     if (j.staging) parts.push('This is the staging Worker.');
     if (j.build) parts.push('Worker build: ' + j.build + '.');
+    if (j.data) parts.push('GovInfo snapshot: ' + (j.data.snapshotAt ? j.data.snapshotAt.slice(0, 16).replace('T', ' ') + ' UTC, ' + j.data.snapshotAgeMinutes + ' minutes old' : 'none found') + '. Live-bills list: ' + (j.data.liveList && j.data.liveList.present ? j.data.liveList.house + ' House, ' + j.data.liveList.senate + ' Senate' : 'not written yet (every bill counts as live)') + '.');
     $('cq-more').textContent = parts.join(' ');
     const rows = (list) => (list || []).map((t) => String(t.name).padEnd(34) + String(t.n).padStart(6) + String(t.avg).padStart(8) + String(t.max).padStart(8) + String(t.last).padStart(8)).join('\n') || '(nothing yet)';
     $('cq-t').textContent = 'Background (Durable Object)\n' + rows(j.timings) + '\n\nThis instance (page requests)\n' + rows(j.timingsHere);
