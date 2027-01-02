@@ -52,7 +52,7 @@ ${SITE_FOOTER}
     <script defer src="/lib/scroll-fade.js?v=409062b89e"></script>
     <script defer src="/lib/toc.js?v=b352a74a11"></script>
     <script defer src="/lib/meridiem.js?v=efa51c7b77"></script>
-    <script defer src="/lib/bill-page.js?v=8643a99d80"></script>
+    <script defer src="/lib/bill-page.js?v=a203375cc9"></script>
     <script defer src="/lib/bills-index.js?v=121a46381e"></script>
 </body>
 </html>
