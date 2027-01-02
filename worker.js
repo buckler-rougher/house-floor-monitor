@@ -301,7 +301,7 @@ function initRuntimeGlobals(env) {
 // What it saw is kept in KV (`congress-quota-v1`) at most every ten minutes, and at once when a pause begins or ends, so /admin can show it from any isolate.
 // Each isolate counts and pauses for itself; the Durable Object that rebuilds the bills is where nearly all the calls come from.
 // Says which Worker code is running (shown in /admin under Congress.gov quota, and by /api/health): bump it with a change someone has to be able to tell is live.
-const WORKER_BUILD = 'bulk-details-4';
+const WORKER_BUILD = 'bulk-details-5';
 // Where the time goes: each step that can be slow adds its duration here (count, total, slowest, latest), by name. /admin shows the slowest kinds; the Durable Object, which does most of the work, saves
 // them with the quota reading, so the page sees its steps and not only its own.
 const _tim = new Map();
@@ -5109,7 +5109,10 @@ async function handleSenateAmendments(env, billId) {
       let st = {};
       let raw0 = ''; try { raw0 = (env?.HLS_CACHE && await env.HLS_CACHE.get(key)) || ''; st = JSON.parse(raw0 || '{}'); } catch { st = {}; }
       const items = [];
-      let next = `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}/amendments?limit=250`;
+      // A bill that is not on the floor and already has its amendments stored is answered from the store: no Congress.gov request (the amendments are not in the bulk files, but they do not move while the bill sits)
+      const stored = Object.keys(st).length > 0 && !(await isLiveBill(env, type, number));
+      if (stored) for (const k of Object.keys(st)) items.push({ type: st[k].d?.type || 'SAMDT', number: k, updateDate: st[k].u });
+      let next = stored ? null : `https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${type}/${number}/amendments?limit=250`;
       for (let page = 0; next && page < 4; page++) {
         const json = await congressCall(next.replace(/[?&](format|api_key)=[^&]*/g, ''));
         if (!json) break;
@@ -5318,6 +5321,9 @@ async function handleDischargePetitions(env) {
           const parsed = p.billNumber && billIdToCongressType(p.billNumber);
           if (!parsed) return;
           try {
+            // the bulk record first: a petition's bill is not on the floor until the motion is called up, and then it is live
+            const fb = await readBulkBasics(p.billNumber).catch(() => null);
+            if (fb && fb.la && fb.la.x && !(await isLiveBill(env, parsed.type, parsed.number))) { counts[p.id].action = { text: fb.la.x, date: fb.la.d || null, at: Date.now() }; changed = true; return; }
             const r = await cgFetch(`https://api.congress.gov/v3/bill/${CURRENT_CONGRESS}/${parsed.type}/${parsed.number}?format=json&api_key=${_congressApiKey}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
             if (!r.ok) return;
             const la = (await r.json())?.bill?.latestAction;
