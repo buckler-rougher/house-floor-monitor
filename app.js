@@ -3742,7 +3742,8 @@ function applyCongressBanner() {
     const day = window.__replay && window.__replay.day;
     if (day && day.congress && day.session) { el.textContent = `${BoardUtil.congressName(day.congress)} • Session ${day.session}`; return; }
     // By the clock, not the Clerk's member file: that file changes when the Clerk publishes it, which is not necessarily at noon on 3 January.
-    el.textContent = CongressClock.now().banner;
+    const now = CongressClock.now();
+    el.textContent = `${BoardUtil.congressName(now.congress)} • Session ${now.session}`;
 }
 window.applyCongressBanner = applyCongressBanner;
 
